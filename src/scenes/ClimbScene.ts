@@ -6,13 +6,13 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HUT_REST_MIN, restInHut, tickBody, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, restInHut, SICK, SLEEP_FROM_HOUR, sleepAtStop, tickBody, WAKE_HOUR, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
-import { blockAt, type DayWeather } from '../game/weather';
-import { button, card, meter, text } from '../ui/widgets';
+import { blockAt, rollWeather, type DayWeather } from '../game/weather';
+import { button, card, coins, meter, text } from '../ui/widgets';
 import { TrailLife } from './TrailLife';
 
 const VIEW_W = 1280;
@@ -33,6 +33,8 @@ const PEAK_Y = 560;
 const PEAK_PARALLAX = 0.04;
 
 const DAY_START_MIN = 6 * 60;
+/** Base price of a night in a hut, with dinner and breakfast; scaled by hut altitude like everything else. */
+const NIGHT_PRICE = 60;
 
 /** The hut door sits this far right of the station's x. */
 const DOOR_DX = 40;
@@ -52,7 +54,10 @@ interface Rise {
 type Ending = 'summit' | 'collapse' | 'turnedBack';
 
 export class ClimbScene extends Phaser.Scene {
-  private weather!: DayWeather;
+  /** One forecast per day of the climb; day 1 is the one shown at base camp. */
+  private days: DayWeather[] = [];
+  /** Highest point since the last night's sleep, for "climb high, sleep low". */
+  private dayMaxM = 0;
   private m!: Mountain;
   private def!: HikerDef;
   private rises: Rise[] = [];
@@ -103,13 +108,13 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   init(data: { weather: DayWeather; mountainId: MountainId }): void {
-    this.weather = data.weather;
+    this.days = [data.weather];
     this.m = mountain(data.mountainId);
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.body = freshBody();
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, paused: false, ended: false, resting: false, lastStep: 0 });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, lastStep: 0 });
   }
 
   create(): void {
@@ -164,7 +169,7 @@ export class ClimbScene extends Phaser.Scene {
     cam.startFollow(this.hikerGfx, true, 0.08, 0.08, -160, 150);
     cam.preRender();
     this.camStartY = cam.scrollY;
-    this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${this.weather.blocks[0] === 'rain' ? 'It is raining.' : 'Clear skies.'}`);
+    this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${this.days[0].blocks[0] === 'rain' ? 'It is raining.' : 'Clear skies.'}`);
   }
 
   // ------------------------------------------------------------------
@@ -311,11 +316,11 @@ export class ClimbScene extends Phaser.Scene {
     const m = Math.floor(this.minutes % 60);
     const sky = this.sky();
     const names = [sky.hot ? 'Hot sun' : '', sky.rain ? 'Rain' : '', sky.cold ? 'Cold' : ''].filter(Boolean);
-    this.clockText.setText(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${names.length ? names.join(' · ') : 'Clear'}`);
+    this.clockText.setText(`Day ${Math.floor(this.minutes / 1440) + 1} · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${names.length ? names.join(' · ') : 'Clear'}`);
     const w = weatherEffect({ ...sky, trait: this.def.trait });
     [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
     this.altText.setText(`${Math.round(this.alt(this.x)).toLocaleString('en-US')} m`);
-    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : ''].filter(Boolean);
+    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : ''].filter(Boolean);
     this.statusText.setText(status.join(' · '));
   }
 
@@ -402,8 +407,8 @@ export class ClimbScene extends Phaser.Scene {
     c.add(card(this, 360, 100, 560, 520));
     c.add(text(this, 392, 126, `${st.name} hut · ${st.m.toLocaleString('en-US')} m`, 20, PAL.deep, '600'));
     c.add(text(this, 392, 158, 'Everything here is carried up the mountain, so prices rise with altitude.', 13, PAL.muted));
-    c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''}`, 14, PAL.deep));
-    c.add(text(this, 888, 126, `${save.coins} coins`, 16, PAL.deep, '600').setOrigin(1, 0));
+    c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''} · Used to ${Math.round(b.ceilingM).toLocaleString('en-US')} m`, 14, PAL.deep));
+    c.add(text(this, 888, 126, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
 
     c.add(button(this, 392, 222, 240, 38, `Rest inside · ${HUT_REST_MIN} min`, () => {
       this.body = restInHut(this.body, this.def.trait, st.m);
@@ -412,12 +417,25 @@ export class ClimbScene extends Phaser.Scene {
       this.toast('You rest inside. Stamina restored and clothes dried.');
       this.renderHut(st);
     }, { primary: true }));
-    c.add(text(this, 648, 232, 'Dries you off and refills stamina', 12, PAL.muted));
+    const night = hutPrice(NIGHT_PRICE, this.m, st.m);
+    const canSleep = this.hourOfDay() >= SLEEP_FROM_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
+    c.add(button(this, 648, 222, 240, 38, `Stay the night · ${night}`, () => {
+      const r = sleepAtStop(this.body, { trait: this.def.trait, sleepM: st.m, dayMaxM: this.dayMaxM, minutes: this.minutes, meals: true });
+      save.coins -= night;
+      persist();
+      this.body = r.body;
+      this.minutes = r.minutes;
+      this.dayMaxM = st.m;
+      sound.sfx('rustle');
+      this.toast(`Dinner, a night's sleep and breakfast. Day ${Math.floor(this.minutes / 1440) + 1}, 06:00.`);
+      this.renderHut(st);
+    }, { enabled: canSleep && save.coins >= night }));
+    c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${canSleep ? '' : ' (from 14:00)'}.`, 12, PAL.muted));
 
     CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
       const price = hutPrice(item.price, this.m, st.m);
-      const y = 284 + i * 50;
+      const y = 296 + i * 50;
       const icon = this.add.graphics();
       drawItemIcon(icon, id, 392, y + 2);
       c.add(icon);
@@ -432,7 +450,7 @@ export class ClimbScene extends Phaser.Scene {
         this.renderHut(st);
       }, { enabled: save.coins >= price }));
     });
-    c.add(button(this, 392, 560, 160, 38, 'Leave  (S)', () => this.toggleHut()));
+    c.add(button(this, 392, 568, 160, 38, 'Leave  (S)', () => this.toggleHut()));
   }
 
   private end(how: Ending): void {
@@ -473,13 +491,19 @@ export class ClimbScene extends Phaser.Scene {
 
   /** Weather that changes what hiking costs: strong midday sun, rain, and cold (night or high up). */
   private sky(): { hot: boolean; rain: boolean; cold: boolean } {
-    const hour = this.minutes / 60;
+    const hour = this.hourOfDay();
     const rain = this.isRaining();
     return { hot: !rain && hour >= 10 && hour < 15, rain, cold: hour >= 18.5 || hour < 5 || this.alt(this.x) > 3300 };
   }
 
+  private hourOfDay(): number {
+    return (this.minutes / 60) % 24;
+  }
+
   private isRaining(): boolean {
-    return this.weather.blocks[blockAt(this.minutes)] === 'rain';
+    const day = Math.floor(this.minutes / 1440);
+    this.days[day] ??= rollWeather(Date.now() + day);
+    return this.days[day].blocks[blockAt(this.minutes % 1440)] === 'rain';
   }
 
   // ------------------------------------------------------------------
@@ -493,7 +517,7 @@ export class ClimbScene extends Phaser.Scene {
     const b = this.body;
     const gear = (id: ItemId) => save.gear.includes(id);
     const rain = this.isRaining();
-    const hour = this.minutes / 60;
+    const hour = this.hourOfDay();
     const dark = hour >= 18.5 || hour < 5;
 
     const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0);
@@ -508,6 +532,7 @@ export class ClimbScene extends Phaser.Scene {
     if (heavy) speed *= 0.85;
     if (b.stamina < 15) speed *= 0.8;
     if (b.health < 30) speed *= 0.8;
+    speed *= amsSpeed(b.ams);
     if (rain && !gear('boots')) speed *= 0.92; // slippery
     if (dark && !gear('headlamp')) speed *= 0.75;
     const rise = (this.groundY(this.x) - this.groundY(this.x + dir * 4)) / 4;
@@ -556,6 +581,7 @@ export class ClimbScene extends Phaser.Scene {
     this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: this.alt(this.x), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
+    this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
 
     // Messages.
     for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m. There is a hut here.`);
@@ -567,6 +593,8 @@ export class ClimbScene extends Phaser.Scene {
     this.once('hungry', this.body.hunger < 30, 'You are getting hungry.');
     this.once('thirsty', this.body.thirst < 30, 'You are thirsty.');
     this.once('hurt', this.body.health < 30, 'You are hurt. Rest, eat, or use first aid.');
+    this.once('headache', this.body.ams >= HEADACHE, 'A headache: the altitude. Slow down, or go lower.');
+    this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
 
     if (this.body.health <= 0) this.end('collapse');
     else if (this.x >= this.m.summitX) this.end('summit');

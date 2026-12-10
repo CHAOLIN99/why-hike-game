@@ -5,7 +5,7 @@ import { mountain, type MountainId } from '../game/mountains';
 import { ITEMS, type ItemId } from '../game/items';
 import { payout, type RunResult } from '../game/run';
 import { persist, save } from '../game/save';
-import { button, card, text } from '../ui/widgets';
+import { button, card, coins, text } from '../ui/widgets';
 
 /** Shows how the climb went, pays out coins once, and returns to base camp. */
 export class ResultScene extends Phaser.Scene {
@@ -49,7 +49,7 @@ export class ResultScene extends Phaser.Scene {
 
     const lost = (Object.entries(r.lost) as [ItemId, number][]).map(([id, n]) => `${ITEMS[id].name} × ${n}`);
     if (lost.length) text(this, 380, y + 56, `Lost in the rescue: ${lost.join(', ')}`, 13, PAL.muted);
-    text(this, 380, 520, `You now have ${save.coins} coins.`, 14, PAL.muted);
+    text(this, 380, 520, `You now have ${coins(save.coins)}.`, 14, PAL.muted);
 
     button(this, 380, 544, 240, 40, 'Back to base camp', () => this.scene.start('BaseCamp'), { primary: true });
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('BaseCamp'));

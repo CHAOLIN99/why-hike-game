@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, freshBody, restInHut, tickBody, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, freshBody, restInHut, sleepAtStop, tickBody, weatherEffect, type Conditions } from '../src/game/body';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
@@ -126,5 +126,69 @@ describe('restInHut', () => {
     const hurt = { ...freshBody(), health: 50 };
     expect(restInHut(hurt, 'fast', 2700).health).toBeCloseTo(50 + 2 + 20);
     expect(restInHut({ ...hurt, hunger: 10 }, 'fast', 2700).health).toBeCloseTo(50);
+  });
+});
+
+describe('altitude sickness', () => {
+  it('builds above the acclimatized ceiling, faster the higher you are', () => {
+    const near = hour({ altitudeM: 3500 }).ams;
+    const far = hour({ altitudeM: 4500 }).ams;
+    expect(near).toBeCloseTo(0.3);
+    expect(far).toBeCloseTo(0.9);
+  });
+
+  it('fades below the ceiling', () => {
+    expect(hour({ altitudeM: 2800 }, { ...freshBody(), ams: 0.6 }).ams).toBeCloseTo(0.1);
+  });
+
+  it('costs health only once it is real sickness', () => {
+    expect(hour({ activity: 'stand', altitudeM: 2500 }, { ...freshBody(), ams: 0.5 }).health).toBe(100);
+    expect(hour({ activity: 'stand', altitudeM: 4500 }, { ...freshBody(), ams: 1 }).health).toBeLessThan(90);
+  });
+});
+
+describe('sleepAtStop', () => {
+  const evening = 18 * 60;
+  const sleep = (over: Partial<Parameters<typeof sleepAtStop>[1]> = {}, body = freshBody()) =>
+    sleepAtStop(body, { trait: 'fast', sleepM: 2700, dayMaxM: 2700, minutes: evening, meals: false, ...over });
+
+  it('wakes at 06:00 the next day, rested and dry', () => {
+    const r = sleep({ meals: true }, { ...freshBody(), stamina: 10, wet: 1 });
+    expect(r.minutes).toBe(1440 + 6 * 60);
+    expect(r.body.stamina).toBe(100);
+    expect(r.body.wet).toBe(0);
+  });
+
+  it('a night without dinner leaves you hungry, which caps stamina', () => {
+    expect(sleep({ meals: false }, { ...freshBody(), hunger: 60 }).body.stamina).toBe(85);
+  });
+
+  it('sleeping after midnight wakes the same morning', () => {
+    expect(sleep({ minutes: 1440 + 60 }).minutes).toBe(1440 + 6 * 60);
+  });
+
+  it('meals top up food and water', () => {
+    const hungry = { ...freshBody(), hunger: 30, thirst: 30 };
+    expect(sleep({ meals: true }, hungry).body.hunger).toBeGreaterThan(sleep({ meals: false }, hungry).body.hunger + 49);
+  });
+
+  it('raises the ceiling to 600 m above the sleeping height, 800 m after climbing high', () => {
+    expect(sleep({ sleepM: 3750 }).body.ceilingM).toBe(4350);
+    expect(sleep({ sleepM: 3960, dayMaxM: 4630 }).body.ceilingM).toBe(4760);
+  });
+
+  it('eases altitude sickness: a lot at or below the ceiling, a little just above it, worse well above it', () => {
+    const sick = { ...freshBody(), ams: 0.8 };
+    expect(sleep({ sleepM: 2700 }, sick).body.ams).toBeCloseTo(0.1);
+    expect(sleep({ sleepM: 3100 }, sick).body.ams).toBeCloseTo(0.5);
+    expect(sleep({ sleepM: 3500 }, sick).body.ams).toBeCloseTo(1);
+  });
+
+  it('a hut night with dinner and breakfast does not starve you, even arriving hungry', () => {
+    const tired = { ...freshBody(), hunger: 40, thirst: 40, health: 60 };
+    const r = sleep({ sleepM: 3100, meals: true }, tired).body;
+    expect(r.health).toBeGreaterThanOrEqual(90);
+    expect(r.hunger).toBeGreaterThan(30);
+    expect(r.thirst).toBeGreaterThan(30);
   });
 });
