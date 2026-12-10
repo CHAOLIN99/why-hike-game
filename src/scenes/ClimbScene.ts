@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { drawHiker, HIKERS, type HikerDef } from '../art/hiker';
+import { drawItemIcon } from '../art/icons';
 import { fbm, mulberry32 } from '../art/noise';
 import { PAL } from '../art/palette';
 import { drawPeak, PEAKS } from '../art/peaks';
@@ -385,8 +386,11 @@ export class ClimbScene extends Phaser.Scene {
       const item = ITEMS[id];
       const price = hutPrice(item.price, st.m);
       const y = 284 + i * 50;
-      c.add(text(this, 392, y, item.name, 15, PAL.deep, '600'));
-      c.add(text(this, 392, y + 20, `${item.desc} · you carry ${this.pack[id] ?? 0}`, 12, PAL.muted));
+      const icon = this.add.graphics();
+      drawItemIcon(icon, id, 392, y + 2);
+      c.add(icon);
+      c.add(text(this, 436, y, item.name, 15, PAL.deep, '600'));
+      c.add(text(this, 436, y + 20, `${item.desc} · you carry ${this.pack[id] ?? 0}`, 12, PAL.muted));
       c.add(text(this, 770, y + 8, `${price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       c.add(button(this, 790, y + 2, 96, 32, 'Buy', () => {
         save.coins -= price;
