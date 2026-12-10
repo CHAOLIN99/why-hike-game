@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { drawHiker, HIKERS } from '../art/hiker';
+import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { FUJI } from '../game/fuji';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
@@ -104,8 +105,9 @@ export class BaseCampScene extends Phaser.Scene {
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
       const y = 154 + i * 52;
-      add(text(this, x + 20, y + 4, item.name, 15, PAL.deep, '600'));
-      add(text(this, x + 20, y + 24, item.desc, 12, PAL.muted));
+      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 6);
+      add(text(this, x + 60, y + 4, item.name, 15, PAL.deep, '600'));
+      add(text(this, x + 60, y + 24, item.desc, 12, PAL.muted));
       add(text(this, x + 330, y + 12, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       const owned = item.kind === 'gear' && save.gear.includes(id);
       if (owned) add(text(this, x + 400, y + 12, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
