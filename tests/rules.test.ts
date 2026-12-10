@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, FUJI } from '../src/game/fuji';
+import { altAt, FUJI, hutPrice } from '../src/game/fuji';
 import { packWeight, pickItem } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
@@ -70,5 +70,12 @@ describe('pickItem', () => {
 
   it('finds nothing when that kind of item has run out', () => {
     expect(pickItem({ water: 0 }, 'drink', 50)).toBeUndefined();
+  });
+});
+
+describe('hutPrice', () => {
+  it('rises with the altitude of the hut', () => {
+    expect(hutPrice(12, 2390)).toBe(14);
+    expect(hutPrice(12, 3600)).toBe(36);
   });
 });

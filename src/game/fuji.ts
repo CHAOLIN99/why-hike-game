@@ -30,6 +30,14 @@ export const FUJI = {
   ],
 };
 
+/**
+ * Mountain-hut price: everything is carried up by bulldozer or on foot, so it costs
+ * more the higher the hut (about 1.1× at the 6th Station, 3× at the 9th).
+ */
+export function hutPrice(basePrice: number, hutM: number): number {
+  return Math.round(basePrice * (1 + (hutM - FUJI.startM) / 650));
+}
+
 /** Trail altitude (m) at x. Cosine easing leaves a flat shelf at each station. */
 export function altAt(x: number): number {
   const p = FUJI.profile;

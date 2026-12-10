@@ -33,9 +33,10 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |
+| Enter hut | S at a station hut door | Inside: rest 30 min (dries you, refills stamina) and a hut shop |
 | Pause / pack / turn back | Esc or Tab | Pauses the game |
 
-S is free for now; it is reserved for bracing against wind when wind is added.
+Bracing against wind (planned) will need another key, since S now enters huts.
 
 **Movement feel:** grounded and weighty, not floaty. The trail never needs a jump: rises are smooth hills, 3–4× wider than tall, that you walk up. Steep ground slows you (65% speed at a 0.5 slope) and costs stamina. Falls over 150 px hurt; boots halve it.
 
@@ -94,6 +95,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 ## 9. Mountain structure 🟡
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
 - Each mountain's real elevation and camp heights are shown on an altitude HUD. The level itself is compressed so it plays well.
+- **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. Overnight stays and the toilet fee are not built yet.
 - **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
 - **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.

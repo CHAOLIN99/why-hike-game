@@ -86,6 +86,18 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
   };
 }
 
+/** Minutes a rest inside a mountain hut takes. */
+export const HUT_REST_MIN = 30;
+
+/**
+ * Resting inside a hut: out of the weather, so wet clothes dry and stamina refills,
+ * while food and water drain at the resting rate for the time spent.
+ */
+export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
+  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, altitudeM, trait });
+  return { ...after, wet: 0, stamina: maxStamina(after) };
+}
+
 /** Health lost from a fall of `dropPx` pixels. Short hops are free. */
 export function fallDamage(dropPx: number, boots: boolean): number {
   return dropPx <= 150 ? 0 : (dropPx - 150) * 0.12 * (boots ? 0.5 : 1);

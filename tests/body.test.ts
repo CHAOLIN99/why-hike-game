@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, freshBody, tickBody, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, freshBody, restInHut, tickBody, type Conditions } from '../src/game/body';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
@@ -78,5 +78,14 @@ describe('fallDamage', () => {
     expect(fallDamage(150, false)).toBe(0);
     expect(fallDamage(250, false)).toBeCloseTo(12);
     expect(fallDamage(250, true)).toBeCloseTo(6);
+  });
+});
+
+describe('restInHut', () => {
+  it('dries you, refills stamina and costs half an hour of resting food and water', () => {
+    const b = restInHut({ ...freshBody(), wet: 1, stamina: 10 }, 'fast', 2700);
+    expect(b.wet).toBe(0);
+    expect(b.stamina).toBe(100);
+    expect(b.hunger).toBeCloseTo(100 - 8 * 0.7 * 0.5);
   });
 });

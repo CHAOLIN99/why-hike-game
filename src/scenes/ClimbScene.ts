@@ -4,8 +4,8 @@ import { fbm, mulberry32 } from '../art/noise';
 import { PAL } from '../art/palette';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, tickBody, type Activity, type Body } from '../game/body';
-import { altAt, FUJI } from '../game/fuji';
+import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HUT_REST_MIN, restInHut, tickBody, type Activity, type Body } from '../game/body';
+import { altAt, FUJI, hutPrice } from '../game/fuji';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
@@ -31,6 +31,10 @@ const PEAK_Y = 560;
 const PEAK_PARALLAX = 0.04;
 
 const DAY_START_MIN = 6 * 60;
+
+type Station = (typeof FUJI.stations)[number];
+/** The hut door sits this far right of the station's x. */
+const DOOR_DX = 40;
 
 const USE_KEYS: { key: 'Q' | 'E' | 'F'; use: Use; label: string }[] = [
   { key: 'Q', use: 'eat', label: 'Eat' },
@@ -64,6 +68,8 @@ export class ClimbScene extends Phaser.Scene {
   private slotTexts: Phaser.GameObjects.Text[] = [];
   private toastText!: Phaser.GameObjects.Text;
   private pauseUi?: Phaser.GameObjects.Container;
+  private hutUi?: Phaser.GameObjects.Container;
+  private doorPrompt!: Phaser.GameObjects.Text;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
   private body: Body = freshBody();
@@ -120,6 +126,7 @@ export class ClimbScene extends Phaser.Scene {
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys.S.on('down', () => this.toggleHut());
     for (const u of USE_KEYS) this.keys[u.key].on('down', () => this.useItem(u.use));
     this.keys.ESC.on('down', () => this.togglePause());
     this.keys.TAB.on('down', () => this.togglePause());
@@ -183,15 +190,36 @@ export class ClimbScene extends Phaser.Scene {
   private buildStations(): void {
     const g = this.add.graphics().setDepth(6);
     const label = (x: number, y: number, s: string) => text(this, x, y, s, 12, PAL.muted).setOrigin(0.5, 1).setDepth(6);
-    for (const s of FUJI.stations) {
-      const y = this.groundY(s.x);
+    const rnd = mulberry32(11);
+    for (const st of FUJI.stations) {
+      // A Fuji mountain hut: long and low, dug into the slope, stones weighing down the roof
+      // against the wind, a dark open doorway with a short curtain, and a bench outside.
+      const x0 = st.x - 80;
+      const x1 = st.x + 80;
+      const y = this.groundY(st.x);
+      g.fillStyle(PAL.steel, 0.5); // stone footing, so the hut sits into the uneven slope
+      g.fillRect(x0 - 4, y - 4, x1 - x0 + 8, 24);
       g.fillStyle(PAL.card, 1);
-      g.fillRect(s.x - 34, y - 34, 68, 34);
+      g.fillRect(x0, y - 38, x1 - x0, 38);
+      g.lineStyle(1, PAL.sky, 0.8);
+      for (let x = x0 + 14; x < x1; x += 14) g.lineBetween(x, y - 38, x, y);
       g.lineStyle(1.5, PAL.steel, 1);
-      g.strokeRect(s.x - 34, y - 34, 68, 34);
+      g.strokeRect(x0, y - 38, x1 - x0, 38);
       g.fillStyle(PAL.steel, 1);
-      g.fillTriangle(s.x - 42, y - 34, s.x + 42, y - 34, s.x, y - 58);
-      label(s.x, y - 64, `${s.name} · ${s.m.toLocaleString('en-US')} m`);
+      g.fillPoints([{ x: x0 - 10, y: y - 38 }, { x: x1 + 10, y: y - 38 }, { x: x1 + 2, y: y - 50 }, { x: x0 - 2, y: y - 50 }], true);
+      g.fillStyle(PAL.deep, 0.85);
+      for (let x = x0 + 8; x < x1; x += 16 + rnd() * 10) g.fillCircle(x, y - 52, 3 + rnd() * 2);
+      const dx = st.x + DOOR_DX;
+      g.fillStyle(PAL.deep, 0.9);
+      g.fillRect(dx - 10, y - 30, 20, 30);
+      g.fillStyle(PAL.accent, 1);
+      g.fillRect(dx - 10, y - 30, 9, 9);
+      g.fillRect(dx + 1, y - 30, 9, 9);
+      g.lineStyle(2, PAL.steel, 1);
+      g.lineBetween(x1 + 18, y - 12, x1 + 46, y - 12);
+      g.lineBetween(x1 + 22, y - 12, x1 + 22, y);
+      g.lineBetween(x1 + 42, y - 12, x1 + 42, y);
+      label(st.x, y - 80, `${st.name} · ${st.m.toLocaleString('en-US')} m`);
     }
     const sx = FUJI.summitX + 40;
     const sy = this.groundY(sx);
@@ -227,6 +255,7 @@ export class ClimbScene extends Phaser.Scene {
     });
     fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R rest · Esc pause', 12, PAL.muted).setOrigin(1, 1));
     this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
+    this.doorPrompt = text(this, 0, 0, 'S · Enter the hut', 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false);
   }
 
   private missing(use: Use): number {
@@ -284,6 +313,10 @@ export class ClimbScene extends Phaser.Scene {
 
   private togglePause(): void {
     if (this.ended) return;
+    if (this.hutUi) {
+      this.toggleHut();
+      return;
+    }
     this.paused = !this.paused;
     this.pauseUi?.destroy();
     this.pauseUi = undefined;
@@ -298,6 +331,62 @@ export class ClimbScene extends Phaser.Scene {
     c.add(button(this, 470, 450, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
     c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
     this.pauseUi = c;
+  }
+
+  private stationAtDoor(): Station | undefined {
+    return this.grounded ? FUJI.stations.find((st) => Math.abs(this.x - (st.x + DOOR_DX)) < 28) : undefined;
+  }
+
+  /** S at a hut door goes inside; S or Esc inside goes back out. */
+  private toggleHut(): void {
+    if (this.ended) return;
+    if (this.hutUi) {
+      this.hutUi.destroy();
+      this.hutUi = undefined;
+      this.paused = false;
+      return;
+    }
+    const st = this.stationAtDoor();
+    if (!st || this.paused) return;
+    this.paused = true;
+    this.renderHut(st);
+  }
+
+  private renderHut(st: Station): void {
+    this.hutUi?.destroy();
+    const c = this.add.container().setScrollFactor(0).setDepth(200);
+    this.hutUi = c;
+    const b = this.body;
+    c.add(this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep, 0.25).setOrigin(0));
+    c.add(card(this, 360, 100, 560, 520));
+    c.add(text(this, 392, 126, `${st.name} hut · ${st.m.toLocaleString('en-US')} m`, 20, PAL.deep, '600'));
+    c.add(text(this, 392, 158, 'Everything here is carried up the mountain, so prices rise with altitude.', 13, PAL.muted));
+    c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''}`, 14, PAL.deep));
+    c.add(text(this, 888, 126, `${save.coins} coins`, 16, PAL.deep, '600').setOrigin(1, 0));
+
+    c.add(button(this, 392, 222, 240, 38, `Rest inside · ${HUT_REST_MIN} min`, () => {
+      this.body = restInHut(this.body, this.def.trait, st.m);
+      this.minutes += HUT_REST_MIN;
+      this.toast('You rest inside. Stamina restored and clothes dried.');
+      this.renderHut(st);
+    }, { primary: true }));
+    c.add(text(this, 648, 232, 'Dries you off and refills stamina', 12, PAL.muted));
+
+    CONSUMABLES.forEach((id, i) => {
+      const item = ITEMS[id];
+      const price = hutPrice(item.price, st.m);
+      const y = 284 + i * 50;
+      c.add(text(this, 392, y, item.name, 15, PAL.deep, '600'));
+      c.add(text(this, 392, y + 20, `${item.desc} · you carry ${this.pack[id] ?? 0}`, 12, PAL.muted));
+      c.add(text(this, 770, y + 8, `${price}`, 15, PAL.deep, '600').setOrigin(1, 0));
+      c.add(button(this, 790, y + 2, 96, 32, 'Buy', () => {
+        save.coins -= price;
+        persist();
+        this.pack[id] = (this.pack[id] ?? 0) + 1;
+        this.renderHut(st);
+      }, { enabled: save.coins >= price }));
+    });
+    c.add(button(this, 392, 560, 160, 38, 'Leave  (S)', () => this.toggleHut()));
   }
 
   private end(how: Ending): void {
@@ -414,7 +503,10 @@ export class ClimbScene extends Phaser.Scene {
     this.maxAltM = Math.max(this.maxAltM, altAt(this.x));
 
     // Messages.
-    for (const s of FUJI.stations) this.once(`st-${s.name}`, Math.abs(this.x - s.x) < 60, `${s.name} · ${s.m.toLocaleString('en-US')} m`);
+    for (const st of FUJI.stations) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m. There is a hut here.`);
+    const door = this.stationAtDoor();
+    this.doorPrompt.setVisible(!!door);
+    if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 98);
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
     this.once('night', dark, gear('headlamp') ? 'Night. You switch on your headlamp.' : 'Night. It is hard to see the trail.');
     this.once('hungry', this.body.hunger < 30, 'You are getting hungry.');
