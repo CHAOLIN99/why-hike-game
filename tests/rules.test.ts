@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, hutPrice, mountain } from '../src/game/mountains';
+import { altAt, hutPrice, isUnlocked, mountain } from '../src/game/mountains';
 
 const FUJI = mountain('fuji');
 import { packWeight, pickItem } from '../src/game/items';
@@ -79,5 +79,26 @@ describe('hutPrice', () => {
   it('rises with the altitude of the hut', () => {
     expect(hutPrice(12, FUJI, 2390)).toBe(14);
     expect(hutPrice(12, FUJI, 3600)).toBe(36);
+  });
+});
+
+describe('Kilimanjaro, Machame Route', () => {
+  const KILI = mountain('kilimanjaro');
+
+  it('runs from Machame Gate to Uhuru Peak, passing each stop at its real height', () => {
+    expect(altAt(KILI, 0)).toBe(1640);
+    expect(altAt(KILI, KILI.summitX)).toBe(5895);
+    for (const s of KILI.stops) expect(altAt(KILI, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('climbs high to Lava Tower, then sleeps low at Barranco', () => {
+    const lava = KILI.stops.find((s) => s.name === 'Lava Tower')!;
+    const barranco = KILI.stops.find((s) => s.name === 'Barranco Camp')!;
+    expect(lava.m - barranco.m).toBeGreaterThan(600);
+  });
+
+  it('opens once Mount Fuji is summited', () => {
+    expect(isUnlocked(KILI, [])).toBe(false);
+    expect(isUnlocked(KILI, ['Mount Fuji'])).toBe(true);
   });
 });

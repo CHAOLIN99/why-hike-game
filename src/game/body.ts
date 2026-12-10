@@ -159,7 +159,7 @@ const BREAKFAST = 30;
  * 40% of the walking rate. You wake rested and dry. Sleeping is also how the body adapts
  * to altitude: the ceiling rises to 600 m above where you slept, or 800 m if you climbed
  * 300 m higher earlier that day ("climb high, sleep low"). Altitude sickness eases a lot
- * after sleeping at or below the ceiling, a little up to 300 m above it, and gets worse
+ * after sleeping at or below the ceiling, a little up to 500 m above it, and gets worse
  * after sleeping higher than that.
  */
 export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM: number; minutes: number; meals: boolean }): { body: Body; minutes: number } {
@@ -182,7 +182,8 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
   const thirst = clamp(night.thirst + (c.meals ? BREAKFAST : 0));
   const climbedHigh = c.dayMaxM > c.sleepM + 300;
   const above = c.sleepM - b.ceilingM;
-  const ams = above <= 0 ? Math.max(0, b.ams - 0.7) : above <= 300 ? Math.max(0, b.ams - 0.3) : clamp(b.ams + 0.2, 1);
+  // Guides advise sleeping no more than ~500 m higher per night above 3,000 m.
+  const ams = above <= 0 ? Math.max(0, b.ams - 0.7) : above <= 500 ? Math.max(0, b.ams - 0.3) : clamp(b.ams + 0.2, 1);
   const body: Body = {
     ...night,
     hunger,

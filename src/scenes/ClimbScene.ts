@@ -226,38 +226,72 @@ export class ClimbScene extends Phaser.Scene {
     }
   }
 
+  private drawHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number, rnd: () => number): void {
+    // A Fuji mountain hut: long and low, dug into the slope, stones weighing down the roof
+    // against the wind, a dark open doorway with a short curtain, and a bench outside.
+    const x0 = st.x - 80;
+    const x1 = st.x + 80;
+    g.fillStyle(PAL.steel, 0.35); // stone footing, so the hut sits into the uneven slope
+    g.fillRect(x0 - 4, y - 4, x1 - x0 + 8, 10);
+    g.fillStyle(PAL.card, 1);
+    g.fillRect(x0, y - 38, x1 - x0, 38);
+    g.lineStyle(1, PAL.sky, 0.8);
+    for (let x = x0 + 14; x < x1; x += 14) g.lineBetween(x, y - 38, x, y);
+    g.lineStyle(1.5, PAL.steel, 1);
+    g.strokeRect(x0, y - 38, x1 - x0, 38);
+    g.fillStyle(PAL.steel, 1);
+    g.fillPoints([{ x: x0 - 10, y: y - 38 }, { x: x1 + 10, y: y - 38 }, { x: x1 + 2, y: y - 50 }, { x: x0 - 2, y: y - 50 }], true);
+    g.fillStyle(PAL.deep, 0.85);
+    for (let x = x0 + 8; x < x1; x += 16 + rnd() * 10) g.fillCircle(x, y - 52, 3 + rnd() * 2);
+    const dx = st.x + DOOR_DX;
+    g.fillStyle(PAL.deep, 0.9);
+    g.fillRect(dx - 10, y - 30, 20, 30);
+    g.fillStyle(PAL.accent, 1);
+    g.fillRect(dx - 10, y - 30, 9, 9);
+    g.fillRect(dx + 1, y - 30, 9, 9);
+    g.lineStyle(2, PAL.steel, 1);
+    g.lineBetween(x1 + 18, y - 12, x1 + 46, y - 12);
+    g.lineBetween(x1 + 22, y - 12, x1 + 22, y);
+    g.lineBetween(x1 + 42, y - 12, x1 + 42, y);
+  }
+
+  /** A crew camp: three tents, the nearest with an open door, and a flag. */
+  private drawCamp(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
+    for (const [dx, fill] of [[-70, PAL.card], [-15, PAL.accent], [DOOR_DX, PAL.card]] as const) {
+      const x = st.x + dx;
+      g.fillStyle(fill, 1);
+      g.fillTriangle(x - 24, y, x + 24, y, x, y - 32);
+      g.lineStyle(1.5, PAL.steel, 1);
+      g.strokeTriangle(x - 24, y, x + 24, y, x, y - 32);
+    }
+    g.fillStyle(PAL.deep, 0.85);
+    g.fillTriangle(st.x + DOOR_DX - 8, y, st.x + DOOR_DX + 8, y, st.x + DOOR_DX, y - 18);
+    g.lineStyle(2, PAL.deep, 1);
+    g.lineBetween(st.x + 80, y, st.x + 80, y - 44);
+    g.fillStyle(PAL.sky, 1);
+    g.fillTriangle(st.x + 80, y - 44, st.x + 96, y - 39, st.x + 80, y - 34);
+  }
+
+  /** A landmark you pass: a stone cairn and a sign. */
+  private drawCairn(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
+    g.fillStyle(PAL.steel, 1);
+    [[0, 6, 12], [-3, 17, 9], [2, 26, 7], [0, 33, 5]].forEach(([dx, dy, r]) => g.fillEllipse(st.x + dx, y - dy, r * 2.2, r * 1.4));
+    g.lineStyle(2, PAL.deep, 1);
+    g.lineBetween(st.x + 30, y, st.x + 30, y - 30);
+    g.fillStyle(PAL.card, 1);
+    g.fillRect(st.x + 18, y - 40, 26, 12);
+    g.strokeRect(st.x + 18, y - 40, 26, 12);
+  }
+
   private buildStops(): void {
     const g = this.add.graphics().setDepth(6);
     const label = (x: number, y: number, s: string) => text(this, x, y, s, 12, PAL.muted).setOrigin(0.5, 1).setDepth(6);
     const rnd = mulberry32(11);
     for (const st of this.m.stops) {
-      // A Fuji mountain hut: long and low, dug into the slope, stones weighing down the roof
-      // against the wind, a dark open doorway with a short curtain, and a bench outside.
-      const x0 = st.x - 80;
-      const x1 = st.x + 80;
       const y = this.groundY(st.x);
-      g.fillStyle(PAL.steel, 0.35); // stone footing, so the hut sits into the uneven slope
-      g.fillRect(x0 - 4, y - 4, x1 - x0 + 8, 10);
-      g.fillStyle(PAL.card, 1);
-      g.fillRect(x0, y - 38, x1 - x0, 38);
-      g.lineStyle(1, PAL.sky, 0.8);
-      for (let x = x0 + 14; x < x1; x += 14) g.lineBetween(x, y - 38, x, y);
-      g.lineStyle(1.5, PAL.steel, 1);
-      g.strokeRect(x0, y - 38, x1 - x0, 38);
-      g.fillStyle(PAL.steel, 1);
-      g.fillPoints([{ x: x0 - 10, y: y - 38 }, { x: x1 + 10, y: y - 38 }, { x: x1 + 2, y: y - 50 }, { x: x0 - 2, y: y - 50 }], true);
-      g.fillStyle(PAL.deep, 0.85);
-      for (let x = x0 + 8; x < x1; x += 16 + rnd() * 10) g.fillCircle(x, y - 52, 3 + rnd() * 2);
-      const dx = st.x + DOOR_DX;
-      g.fillStyle(PAL.deep, 0.9);
-      g.fillRect(dx - 10, y - 30, 20, 30);
-      g.fillStyle(PAL.accent, 1);
-      g.fillRect(dx - 10, y - 30, 9, 9);
-      g.fillRect(dx + 1, y - 30, 9, 9);
-      g.lineStyle(2, PAL.steel, 1);
-      g.lineBetween(x1 + 18, y - 12, x1 + 46, y - 12);
-      g.lineBetween(x1 + 22, y - 12, x1 + 22, y);
-      g.lineBetween(x1 + 42, y - 12, x1 + 42, y);
+      if (st.kind === 'hut') this.drawHut(g, st, y, rnd);
+      else if (st.kind === 'camp') this.drawCamp(g, st, y);
+      else this.drawCairn(g, st, y);
       label(st.x, y - 80, `${st.name} · ${st.m.toLocaleString('en-US')} m`);
     }
     const sx = this.m.summitX + 40;
@@ -268,7 +302,7 @@ export class ClimbScene extends Phaser.Scene {
     g.fillTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
     g.lineStyle(1.2, PAL.deep, 1);
     g.strokeTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
-    label(sx, sy - 54, `Summit · ${this.m.summitM.toLocaleString('en-US')} m`);
+    label(sx, sy - 54, `${this.m.summitName} · ${this.m.summitM.toLocaleString('en-US')} m`);
   }
 
   // ------------------------------------------------------------------
@@ -378,7 +412,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private stationAtDoor(): Stop | undefined {
-    return this.grounded ? this.m.stops.find((st) => Math.abs(this.x - (st.x + DOOR_DX)) < 28) : undefined;
+    return this.grounded ? this.m.stops.find((st) => st.kind !== 'landmark' && Math.abs(this.x - (st.x + DOOR_DX)) < 28) : undefined;
   }
 
   /** S at a hut door goes inside; S or Esc inside goes back out. */
@@ -404,22 +438,24 @@ export class ClimbScene extends Phaser.Scene {
     this.hutUi = c;
     const b = this.body;
     c.add(this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep, 0.25).setOrigin(0));
-    c.add(card(this, 360, 100, 560, 520));
-    c.add(text(this, 392, 126, `${st.name} hut · ${st.m.toLocaleString('en-US')} m`, 20, PAL.deep, '600'));
-    c.add(text(this, 392, 158, 'Everything here is carried up the mountain, so prices rise with altitude.', 13, PAL.muted));
+    // Huts sell supplies and charge for the night; at a camp the crew provides meals and tents.
+    const hut = st.kind === 'hut';
+    c.add(card(this, 360, 100, 560, hut ? 520 : 260));
+    c.add(text(this, 392, 126, `${st.name}${hut ? ' hut' : ''} · ${st.m.toLocaleString('en-US')} m`, 20, PAL.deep, '600'));
+    c.add(text(this, 392, 158, hut ? 'Everything here is carried up the mountain, so prices rise with altitude.' : 'Your crew has the tents up and is cooking. Meals are included.', 13, PAL.muted));
     c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''} · Used to ${Math.round(b.ceilingM).toLocaleString('en-US')} m`, 14, PAL.deep));
     c.add(text(this, 888, 126, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
 
-    c.add(button(this, 392, 222, 240, 38, `Rest inside · ${HUT_REST_MIN} min`, () => {
+    c.add(button(this, 392, 222, 240, 38, `${hut ? 'Rest inside' : 'Rest in the tent'} · ${HUT_REST_MIN} min`, () => {
       this.body = restInHut(this.body, this.def.trait, st.m);
       this.minutes += HUT_REST_MIN;
       sound.sfx('rustle');
       this.toast('You rest inside. Stamina restored and clothes dried.');
       this.renderHut(st);
     }, { primary: true }));
-    const night = hutPrice(NIGHT_PRICE, this.m, st.m);
+    const night = hut ? hutPrice(NIGHT_PRICE, this.m, st.m) : 0;
     const canSleep = this.hourOfDay() >= SLEEP_FROM_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
-    c.add(button(this, 648, 222, 240, 38, `Stay the night · ${night}`, () => {
+    c.add(button(this, 648, 222, 240, 38, hut ? `Stay the night · ${night}` : 'Sleep until 06:00', () => {
       const r = sleepAtStop(this.body, { trait: this.def.trait, sleepM: st.m, dayMaxM: this.dayMaxM, minutes: this.minutes, meals: true });
       save.coins -= night;
       persist();
@@ -432,7 +468,7 @@ export class ClimbScene extends Phaser.Scene {
     }, { enabled: canSleep && save.coins >= night }));
     c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${canSleep ? '' : ' (from 14:00)'}.`, 12, PAL.muted));
 
-    CONSUMABLES.forEach((id, i) => {
+    if (hut) CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
       const price = hutPrice(item.price, this.m, st.m);
       const y = 296 + i * 50;
@@ -450,7 +486,7 @@ export class ClimbScene extends Phaser.Scene {
         this.renderHut(st);
       }, { enabled: save.coins >= price }));
     });
-    c.add(button(this, 392, 568, 160, 38, 'Leave  (S)', () => this.toggleHut()));
+    c.add(button(this, 392, hut ? 568 : 306, 160, 38, 'Leave  (S)', () => this.toggleHut()));
   }
 
   private end(how: Ending): void {
@@ -483,7 +519,7 @@ export class ClimbScene extends Phaser.Scene {
       hours: (this.minutes - DAY_START_MIN) / 60,
       lost,
     };
-    const msg = { summit: `Summit! ${this.m.summitM.toLocaleString('en-US')} m`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
+    const msg = { summit: `${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
     this.toast(msg);
     if (how !== 'turnedBack') sound.sfx(how);
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
@@ -584,9 +620,11 @@ export class ClimbScene extends Phaser.Scene {
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
 
     // Messages.
-    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m. There is a hut here.`);
+    const arrive = { hut: ' There is a hut here.', camp: ' Your crew has made camp here.', landmark: '' };
+    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`);
     const door = this.stationAtDoor();
     this.doorPrompt.setVisible(!!door);
+    if (door) this.doorPrompt.setText(door.kind === 'camp' ? 'S · Go to your tent' : 'S · Enter the hut');
     if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 98);
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
     this.once('night', dark, gear('headlamp') ? 'Night. You switch on your headlamp.' : 'Night. It is hard to see the trail.');
