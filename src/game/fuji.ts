@@ -11,6 +11,11 @@ export const FUJI = {
   summitX: 19700,
   /** Vertical px per metre climbed. */
   pxPerM: 0.9,
+  /** Larch and pine thin out just above the 5th Station; low shrubs reach a little higher. */
+  treelineM: 2500,
+  shrublineM: 2750,
+  /** Climbers on Fuji greet each other; those coming down cheer on those going up. */
+  greetings: { up: ['Konnichiwa!', 'Good morning!', 'Nice pace!'], down: ['Ganbatte!', 'Konnichiwa!', 'Enjoy the climb!'] },
   /** Coins for reaching the top; scaled by the share of the climb completed. */
   baseCoins: 120,
   profile: [

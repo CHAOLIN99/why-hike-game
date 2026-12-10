@@ -95,6 +95,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 ## 9. Mountain structure 🟡
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
 - Each mountain's real elevation and camp heights are shown on an altitude HUD. The level itself is compressed so it plays well.
+- **Trail life:** other hikers walk the trail, about 70% going up and 30% coming down, at their own pace; they often stop to sit at a hut. Passing hikers greet you (on Fuji: "Konnichiwa!", and "Ganbatte!" from those coming down). Trees grow below the treeline (2,500 m on Fuji) and shrink towards it; low shrubs reach 2,750 m. Small flocks of birds cross the sky in daylight, below 3,200 m and not in rain.
 - **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, +20 health if not starving or parched, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. Overnight stays and the toilet fee are not built yet.
 - **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
@@ -144,6 +145,12 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 **MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp
 
 **Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp), shown in the base-camp shop and hut shops.
+
+**Sound:** all generated in code with Web Audio (no audio files, nothing to license).
+- Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.
+- Ambience: wind that rises with altitude and gusts; rain while it rains; birdsong in daylight below 3,200 m.
+- Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks, summit and collapse.
+- M toggles all sound and is saved. Audio starts on the first key press or click (a browser rule).
 
 ## 15. Title shortlist
 **Why Hike?** (chosen 2026-12-09; repo `why-hike`)
