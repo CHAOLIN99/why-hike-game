@@ -11,6 +11,7 @@ import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, type DayWeather } from '../game/weather';
 import { button, card, meter, text } from '../ui/widgets';
+import { TrailLife } from './TrailLife';
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
@@ -59,6 +60,7 @@ export class ClimbScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Graphics[] = [];
   private peakGfx!: Phaser.GameObjects.Graphics;
   private hikerGfx!: Phaser.GameObjects.Graphics;
+  private life!: TrailLife;
   private hud!: Phaser.GameObjects.Graphics;
   private rainGfx!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
@@ -119,6 +121,15 @@ export class ClimbScene extends Phaser.Scene {
 
     this.buildGround();
     this.buildStations();
+    this.life = new TrailLife(this, {
+      worldW: FUJI.worldW,
+      groundY: (x) => this.groundY(x),
+      altAt,
+      huts: FUJI.stations.map((st) => st.x),
+      treelineM: FUJI.treelineM,
+      shrublineM: FUJI.shrublineM,
+      greetings: FUJI.greetings,
+    });
     this.hikerGfx = this.add.graphics().setDepth(10);
 
     this.rainGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
@@ -536,6 +547,7 @@ export class ClimbScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const lift = Math.max(0, this.camStartY - cam.scrollY);
     for (const c of this.groundChunks) c.g.setVisible(c.x1 > cam.scrollX && c.x0 < cam.scrollX + VIEW_W);
+    this.life.update(dt, cam, this.x, { daylight: hour >= 5 && hour < 18.5, rain });
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(PEAK_X - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);
     for (const [i, c] of this.clouds.entries()) {
