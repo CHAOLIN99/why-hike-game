@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { sound } from './audio/sound';
+import { persist, save } from './game/save';
 import { BaseCampScene } from './scenes/BaseCampScene';
 import { ClimbScene } from './scenes/ClimbScene';
 import { ResultScene } from './scenes/ResultScene';
@@ -14,5 +16,17 @@ const game = new Phaser.Game({
   scene: [BaseCampScene, ClimbScene, ResultScene],
 });
 
+// Browsers allow audio only after a user gesture; M toggles all sound and is remembered.
+sound.muted = save.muted;
+const startSound = () => sound.start();
+window.addEventListener('pointerdown', startSound, { once: true });
+window.addEventListener('keydown', startSound, { once: true });
+window.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'm' || e.repeat) return;
+  save.muted = !save.muted;
+  persist();
+  sound.setMuted(save.muted);
+});
+
 // Dev-only handle for inspecting and stepping the game from the browser console.
-if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
+if (import.meta.env.DEV) Object.assign(window, { __game: game, __sound: sound });

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PAL } from '../art/palette';
+import { sound } from '../audio/sound';
 import { FUJI } from '../game/fuji';
 import { ITEMS, type ItemId } from '../game/items';
 import { payout, type RunResult } from '../game/run';
@@ -22,6 +23,7 @@ export class ResultScene extends Phaser.Scene {
     persist();
 
     this.cameras.main.setBackgroundColor(PAL.bg);
+    sound.quiet();
     const title = r.summited ? 'You reached the summit' : r.rescued ? 'Rescued' : 'You turned back';
     text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600');
     text(this, 40, 66, `${FUJI.name} · ${FUJI.route}`, 15, PAL.muted);
