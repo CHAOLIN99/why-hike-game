@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, freshBody, restInHut, tickBody, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, freshBody, restInHut, tickBody, weatherEffect, type Conditions } from '../src/game/body';
 
-const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
+const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
@@ -64,6 +64,33 @@ describe('tickBody', () => {
   it('hunger caps stamina at 85', () => {
     const hungry = { ...freshBody(), hunger: 20, stamina: 85 };
     expect(tickBody(hungry, { ...base, dtSec: 5, activity: 'rest' }).stamina).toBe(85);
+  });
+});
+
+describe('weather', () => {
+  it('hot sun uses 40% more water and makes climbing more tiring', () => {
+    expect(100 - hour({ hot: true }).thirst).toBeCloseTo(12 * 1.4);
+    const tired = { ...freshBody(), stamina: 50 };
+    expect(tickBody(tired, { ...base, dtSec: 1, activity: 'climb', hot: true }).stamina).toBeCloseTo(50 - 1.5 * 1.25);
+  });
+
+  it('rain burns more food but less water', () => {
+    const b = hour({ rain: true, jacket: true });
+    expect(100 - b.hunger).toBeCloseTo(8 * 1.15);
+    expect(100 - b.thirst).toBeCloseTo(12 * 0.85);
+  });
+
+  it('cold burns 30% more food, but only 10% more for the warm hiker', () => {
+    expect(100 - hour({ cold: true, trait: 'fast' }).hunger).toBeCloseTo(8 * 1.3);
+    expect(100 - hour({ cold: true, trait: 'warm' }).hunger).toBeCloseTo(8 * 1.1);
+  });
+
+  it('effects stack: cold rain costs both', () => {
+    expect(weatherEffect({ hot: false, rain: true, cold: true, trait: 'fast' }).hunger).toBeCloseTo(1.15 * 1.3);
+  });
+
+  it('clear weather changes nothing', () => {
+    expect(weatherEffect({ hot: false, rain: false, cold: false, trait: 'fast' })).toEqual({ hunger: 1, thirst: 1, spend: 1, recover: 1 });
   });
 });
 

@@ -6,7 +6,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HUT_REST_MIN, restInHut, tickBody, type Activity, type Body } from '../game/body';
+import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HUT_REST_MIN, restInHut, tickBody, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, FUJI, hutPrice } from '../game/fuji';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
@@ -69,6 +69,8 @@ export class ClimbScene extends Phaser.Scene {
   private clockText!: Phaser.GameObjects.Text;
   private altText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
+  /** Weather multipliers shown beside the Food, Water and Stamina meters. */
+  private effectTexts: Phaser.GameObjects.Text[] = [];
   private slotTexts: Phaser.GameObjects.Text[] = [];
   private toastText!: Phaser.GameObjects.Text;
   private pauseUi?: Phaser.GameObjects.Container;
@@ -106,7 +108,7 @@ export class ClimbScene extends Phaser.Scene {
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.body = freshBody();
-    Object.assign(this, { rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
+    Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: FUJI.startM, paused: false, ended: false, resting: false, lastStep: 0 });
   }
 
@@ -272,6 +274,7 @@ export class ClimbScene extends Phaser.Scene {
 
     this.hud = fixed(this.add.graphics());
     ['Health', 'Food', 'Water', 'Stamina'].forEach((l, i) => fixed(text(this, 40, 594 + i * 26, l, 12, PAL.muted)));
+    for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 594 + i * 26, '', 12, PAL.deep, '600')));
     this.statusText = fixed(text(this, 40, 568, '', 13, PAL.deep, '600'));
     USE_KEYS.forEach((_, i) => {
       fixed(card(this, 486 + i * 104, 636, 96, 52));
@@ -298,8 +301,11 @@ export class ClimbScene extends Phaser.Scene {
     });
     const h = Math.floor(this.minutes / 60) % 24;
     const m = Math.floor(this.minutes % 60);
-    const rain = this.isRaining();
-    this.clockText.setText(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${rain ? 'Rain' : 'Clear'}`);
+    const sky = this.sky();
+    const names = [sky.hot ? 'Hot sun' : '', sky.rain ? 'Rain' : '', sky.cold ? 'Cold' : ''].filter(Boolean);
+    this.clockText.setText(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${names.length ? names.join(' · ') : 'Clear'}`);
+    const w = weatherEffect({ ...sky, trait: this.def.trait });
+    [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
     this.altText.setText(`${Math.round(altAt(this.x)).toLocaleString('en-US')} m`);
     const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : ''].filter(Boolean);
     this.statusText.setText(status.join(' · '));
@@ -457,6 +463,13 @@ export class ClimbScene extends Phaser.Scene {
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result }));
   }
 
+  /** Weather that changes what hiking costs: strong midday sun, rain, and cold (night or high up). */
+  private sky(): { hot: boolean; rain: boolean; cold: boolean } {
+    const hour = this.minutes / 60;
+    const rain = this.isRaining();
+    return { hot: !rain && hour >= 10 && hour < 15, rain, cold: hour >= 18.5 || hour < 5 || altAt(this.x) > 3300 };
+  }
+
   private isRaining(): boolean {
     return this.weather.blocks[blockAt(this.minutes)] === 'rain';
   }
@@ -532,7 +545,7 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, altAt(this.x) - startAltM), activity, rain, jacket: gear('rainJacket'), hot: !rain && hour >= 10 && hour < 15, altitudeM: altAt(this.x), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, altAt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: altAt(this.x), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, altAt(this.x));
 

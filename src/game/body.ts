@@ -24,6 +24,8 @@ export interface Conditions {
   jacket: boolean;
   /** Strong sun (late morning to mid afternoon, no rain). */
   hot: boolean;
+  /** Night, or high on the mountain. */
+  cold: boolean;
   altitudeM: number;
   trait: Trait;
 }
@@ -52,13 +54,34 @@ const THIRST_PER_H = 12;
 const HUNGER_PER_M = 0.04;
 const THIRST_PER_M = 0.05;
 
+/** How the weather changes what hiking costs, relative to clear weather. Effects stack. */
+export interface WeatherEffect {
+  hunger: number;
+  thirst: number;
+  /** Stamina spent climbing and sprinting. */
+  spend: number;
+  /** Stamina recovered walking, standing and resting. */
+  recover: number;
+}
+
+export function weatherEffect(c: Pick<Conditions, 'hot' | 'rain' | 'cold' | 'trait'>): WeatherEffect {
+  const e = { hunger: 1, thirst: 1, spend: 1, recover: 1 };
+  if (c.hot) Object.assign(e, { thirst: e.thirst * 1.4, spend: e.spend * 1.25, recover: e.recover * 0.85 });
+  // Rain: the body burns more keeping warm, the air is cooler, the trail is slippery.
+  if (c.rain) Object.assign(e, { hunger: e.hunger * 1.15, thirst: e.thirst * 0.85, spend: e.spend * 1.15, recover: e.recover * 0.85 });
+  // Cold: staying warm burns food; the warm hiker shrugs most of it off.
+  if (c.cold) Object.assign(e, { hunger: e.hunger * (c.trait === 'warm' ? 1.1 : 1.3), spend: e.spend * 1.1 });
+  return e;
+}
+
 export function tickBody(b: Body, c: Conditions): Body {
   const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
   const effort = c.activity === 'sprint' ? 2 : c.activity === 'rest' ? 0.7 : 1;
   const thrift = c.trait === 'efficient' ? 0.8 : 1;
-  const thirstMul = (c.hot ? 1.2 : 1) * (c.altitudeM > 3000 ? 1.3 : 1);
+  const w = weatherEffect(c);
+  const thirstMul = w.thirst * (c.altitudeM > 3000 ? 1.3 : 1);
 
-  const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift);
+  const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift * w.hunger);
   const thirst = clamp(b.thirst - (THIRST_PER_H * effort * hours + THIRST_PER_M * c.gainM) * thrift * thirstMul);
 
   // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
@@ -66,7 +89,8 @@ export function tickBody(b: Body, c: Conditions): Body {
 
   let rate = STAMINA_RATE[c.activity];
   if (c.trait === 'fast' && c.activity === 'sprint') rate *= 0.6;
-  if (rate > 0) rate *= (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1);
+  if (rate > 0) rate *= w.recover * (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1);
+  else rate *= w.spend;
   const stamina = clamp(b.stamina + rate * c.dtSec, maxStamina({ ...b, hunger }));
 
   let healthPerH = 0;
@@ -101,7 +125,7 @@ const HUT_HEAL = 20;
  * resting rate for the time spent.
  */
 export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
-  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, altitudeM, trait });
+  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, altitudeM, trait });
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
   return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal) };
 }

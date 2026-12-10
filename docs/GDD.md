@@ -80,17 +80,18 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 - **Acclimatization level** goes up by sleeping at a camp. Each night raises your safe ceiling by about 600 m. Climb above your ceiling and AMS risk rises.
 - This makes the expedition loop real: **climb high, sleep low** becomes a strategy you can actually use.
 
-## 8. Weather 🟡
-- **Types:** Clear · Hot sun · Cloudy · Rain · Fog · Wind · Snow · Storm · Whiteout
-- **Effects:**
-  - Rain: wet, slippery
-  - Fog: short view distance
-  - Wind: pushes the hiker sideways (brace to resist), plus wind chill
-  - Snow: slows movement and builds up on the trail
-  - Storm: wind + snow/rain + lightning near ridges
-  - Whiteout: almost no visibility, and you can lose the trail
-- **Forecast:** at base camp and each camp you see a 3-day forecast with % chances. It's accurate about 70% of the time for tomorrow and less for later days. Buying a weather radio makes it more accurate.
-- Weather changes in blocks of a few hours, with a warning (clouds rolling in, wind sound) before bad weather arrives.
+## 8. Weather ✅ (built: clear, hot sun, rain, cold) 🟡 (planned: wind, fog, snow, storm, whiteout)
+Weather changes what hiking costs. Multipliers are relative to clear weather and stack:
+
+| Condition | When | Food | Water | Stamina spent (climb, sprint) | Stamina recovered |
+|---|---|---|---|---|---|
+| Hot sun | Clear, 10:00–15:00 | ×1 | ×1.4 | ×1.25 | ×0.85 |
+| Rain | By forecast block | ×1.15 | ×0.85 | ×1.15 | ×0.85 |
+| Cold | Night (18:30–05:00) or above 3,300 m | ×1.3 (warm hiker ×1.1) | ×1 | ×1.1 | ×1 |
+
+On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill −4 health/h); above 3,000 m water drains ×1.3; rain makes the trail slippery without boots; night slows you without a headlamp. The HUD names the conditions next to the clock and shows each active multiplier beside its meter.
+
+**Forecast:** at base camp, a chance of rain for each 2-hour block from 06:00 to 24:00. It is right about 75% of the time.
 
 ## 9. Mountain structure 🟡
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
