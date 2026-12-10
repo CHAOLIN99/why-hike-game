@@ -25,6 +25,7 @@ const JUMP_V = 540;
 const GRAVITY = 1500;
 const MAX_STEP_SLOPE = 2.2; // steeper than this blocks walking: jump instead
 const JUMP_COST = 8;
+const GROUND_CHUNK = 1000;
 
 const PEAK_X = VIEW_W * 0.62;
 const PEAK_Y = 560;
@@ -45,6 +46,7 @@ export class ClimbScene extends Phaser.Scene {
   private def!: HikerDef;
   private rocks: Rock[] = [];
   private ridges: Ridge[] = [];
+  private groundChunks: { g: Phaser.GameObjects.Graphics; x0: number; x1: number }[] = [];
   private clouds: Phaser.GameObjects.Graphics[] = [];
   private peakGfx!: Phaser.GameObjects.Graphics;
   private hikerGfx!: Phaser.GameObjects.Graphics;
@@ -86,7 +88,7 @@ export class ClimbScene extends Phaser.Scene {
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.body = freshBody();
-    Object.assign(this, { rocks: [], ridges: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
+    Object.assign(this, { rocks: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: FUJI.startM, paused: false, ended: false });
   }
 
@@ -153,16 +155,22 @@ export class ClimbScene extends Phaser.Scene {
     return y;
   }
 
+  // Graphics are re-triangulated every frame, so the 20,000 px trail is split into
+  // chunks and only the ones on screen are drawn (matters on machines without a GPU).
   private buildGround(): void {
-    const surface: Phaser.Types.Math.Vector2Like[] = [];
-    for (let x = 0; x <= FUJI.worldW; x += 4) surface.push({ x, y: this.groundY(x) });
-    const g = this.add.graphics().setDepth(5);
-    for (const [offset, alpha] of [[0, 0.45], [30, 0.35], [80, 0.35]]) {
-      g.fillStyle(PAL.sky, alpha);
-      g.fillPoints([...surface.map((p) => ({ x: p.x, y: p.y + offset })), { x: FUJI.worldW, y: GROUND_BOTTOM }, { x: 0, y: GROUND_BOTTOM }], true);
+    for (let x0 = 0; x0 < FUJI.worldW; x0 += GROUND_CHUNK) {
+      const x1 = Math.min(x0 + GROUND_CHUNK, FUJI.worldW);
+      const surface: Phaser.Types.Math.Vector2Like[] = [];
+      for (let x = x0; x <= x1; x += 4) surface.push({ x, y: this.groundY(x) });
+      const g = this.add.graphics().setDepth(5);
+      for (const [offset, alpha] of [[0, 0.45], [30, 0.35], [80, 0.35]]) {
+        g.fillStyle(PAL.sky, alpha);
+        g.fillPoints([...surface.map((p) => ({ x: p.x, y: p.y + offset })), { x: x1, y: GROUND_BOTTOM }, { x: x0, y: GROUND_BOTTOM }], true);
+      }
+      g.lineStyle(3, PAL.steel, 1);
+      g.strokePoints(surface, false);
+      this.groundChunks.push({ g, x0, x1 });
     }
-    g.lineStyle(3, PAL.steel, 1);
-    g.strokePoints(surface, false);
   }
 
   private buildStations(): void {
@@ -420,6 +428,7 @@ export class ClimbScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     const lift = Math.max(0, this.camStartY - cam.scrollY);
+    for (const c of this.groundChunks) c.g.setVisible(c.x1 > cam.scrollX && c.x0 < cam.scrollX + VIEW_W);
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(PEAK_X - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);
     for (const [i, c] of this.clouds.entries()) {

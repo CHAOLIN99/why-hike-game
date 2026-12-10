@@ -24,6 +24,8 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
 
   await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['Climb']);
+  // Stop Phaser's own frame loop so only the test's steps advance and render the game.
+  await page.evaluate(() => (window as any).__game.loop.sleep());
 
   // Walk right for 20 simulated seconds, jumping whenever blocked.
   const climbed = await page.evaluate(() => {
@@ -52,6 +54,7 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
   expect(climbed.thirst).toBeLessThan(100);
   expect(climbed.minutes).toBeGreaterThan(6 * 60 + 30);
   await page.screenshot({ path: 'test-results/2-climb.png' });
+  await page.evaluate(() => (window as any).__game.loop.wake());
 
   await page.keyboard.press('Escape');
   await page.screenshot({ path: 'test-results/3-paused.png' });
