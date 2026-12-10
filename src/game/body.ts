@@ -17,6 +17,8 @@ export type Activity = 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
 export interface Conditions {
   /** Real seconds elapsed. */
   dtSec: number;
+  /** Metres of trail height gained this tick (0 when level or going down). */
+  gainM: number;
   activity: Activity;
   rain: boolean;
   jacket: boolean;
@@ -42,6 +44,9 @@ const STAMINA_RATE: Record<Activity, number> = { rest: 14, stand: 7, walk: 3, cl
 // Per game hour.
 const HUNGER_PER_H = 8;
 const THIRST_PER_H = 12;
+// Climbing is what burns energy: a full Fuji ascent (1,471 m) costs about 60 food and 75 water on top of the time drain.
+const HUNGER_PER_M = 0.04;
+const THIRST_PER_M = 0.05;
 
 export function tickBody(b: Body, c: Conditions): Body {
   const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
@@ -49,8 +54,8 @@ export function tickBody(b: Body, c: Conditions): Body {
   const thrift = c.trait === 'efficient' ? 0.8 : 1;
   const thirstMul = (c.hot ? 1.2 : 1) * (c.altitudeM > 3000 ? 1.3 : 1);
 
-  const hunger = clamp(b.hunger - HUNGER_PER_H * effort * thrift * hours);
-  const thirst = clamp(b.thirst - THIRST_PER_H * effort * thrift * thirstMul * hours);
+  const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift);
+  const thirst = clamp(b.thirst - (THIRST_PER_H * effort * hours + THIRST_PER_M * c.gainM) * thrift * thirstMul);
 
   // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
   const wet = c.rain && !c.jacket ? clamp(b.wet + 2 * hours, 1) : clamp(b.wet - hours, 1);

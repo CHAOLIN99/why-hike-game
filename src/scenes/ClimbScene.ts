@@ -18,8 +18,9 @@ const START_Y = 600;
 const GROUND_BOTTOM = START_Y + (FUJI.summitM - FUJI.startM) * FUJI.pxPerM + 900;
 
 // Movement tuning (px, px/s, px/s²).
-const WALK = 170;
-const SPRINT = 270;
+// A steady hiking pace: the full Fuji ascent takes about 7 in-game hours.
+const WALK = 110;
+const SPRINT = 175;
 const JUMP_V = 540;
 const GRAVITY = 1500;
 const MAX_STEP_SLOPE = 2.2; // steeper than this blocks walking: jump instead
@@ -327,6 +328,7 @@ export class ClimbScene extends Phaser.Scene {
     if (this.paused || this.ended) return;
     const dt = Math.min(deltaMs, 50) / 1000;
     const k = this.keys;
+    const startAltM = altAt(this.x);
     const b = this.body;
     const gear = (id: ItemId) => save.gear.includes(id);
     const rain = this.isRaining();
@@ -394,7 +396,7 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.grounded && dir === 0 && k.R.isDown;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, activity, rain, jacket: gear('rainJacket'), hot: !rain && hour >= 10 && hour < 15, altitudeM: altAt(this.x), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, altAt(this.x) - startAltM), activity, rain, jacket: gear('rainJacket'), hot: !rain && hour >= 10 && hour < 15, altitudeM: altAt(this.x), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, altAt(this.x));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyEffect, fallDamage, freshBody, tickBody, type Conditions } from '../src/game/body';
 
-const base: Conditions = { dtSec: 30, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
+const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
@@ -9,6 +9,20 @@ describe('tickBody', () => {
     const b = hour();
     expect(b.hunger).toBeCloseTo(92);
     expect(b.thirst).toBeCloseTo(88);
+  });
+
+  it('climbing height costs extra food and water', () => {
+    const up = hour({ gainM: 200 });
+    expect(up.hunger).toBeCloseTo(92 - 8);
+    expect(up.thirst).toBeCloseTo(88 - 10);
+  });
+
+  it('a full Fuji ascent without eating needs more than one full stomach and water bottle', () => {
+    let b = freshBody();
+    // ~7 game hours and 1,471 m gained, in one-hour steps.
+    for (let h = 0; h < 7; h++) b = tickBody(b, { ...base, gainM: 1471 / 7, altitudeM: 2305 + (1471 * h) / 7 });
+    expect(b.hunger).toBe(0);
+    expect(b.thirst).toBe(0);
   });
 
   it('drains water faster above 3,000 m', () => {
