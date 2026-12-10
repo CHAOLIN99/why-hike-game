@@ -1,4 +1,5 @@
 import type { ItemId, Pack } from './items';
+import type { MountainId } from './mountains';
 
 export interface Save {
   coins: number;
@@ -12,11 +13,12 @@ export interface Save {
   bestM: Record<string, number>;
   runs: number;
   muted: boolean;
+  mountain: MountainId;
 }
 
 const KEY = 'why-hike/save/v1';
 
-const fresh = (): Save => ({ coins: 100, pack: { water: 1, riceBall: 1 }, gear: [], hiker: 0, summits: [], bestM: {}, runs: 0, muted: false });
+const fresh = (): Save => ({ coins: 100, pack: { water: 1, riceBall: 1 }, gear: [], hiker: 0, summits: [], bestM: {}, runs: 0, muted: false, mountain: 'fuji' });
 
 function load(): Save {
   try {

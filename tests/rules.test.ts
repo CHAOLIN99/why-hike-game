@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, FUJI, hutPrice } from '../src/game/fuji';
+import { altAt, hutPrice, mountain } from '../src/game/mountains';
+
+const FUJI = mountain('fuji');
 import { packWeight, pickItem } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
 
 describe('Fuji route', () => {
   it('runs from the 5th Station to the crater rim', () => {
-    expect(altAt(0)).toBe(2305);
-    expect(altAt(FUJI.summitX)).toBe(3776);
+    expect(altAt(FUJI, 0)).toBe(2305);
+    expect(altAt(FUJI, FUJI.summitX)).toBe(3776);
   });
 
   it('passes each station at its real height', () => {
-    for (const s of FUJI.stations) expect(altAt(s.x)).toBeCloseTo(s.m);
+    for (const s of FUJI.stops) expect(altAt(FUJI, s.x)).toBeCloseTo(s.m);
   });
 
   it('never goes down', () => {
-    for (let x = 0; x < FUJI.worldW; x += 50) expect(altAt(x + 50)).toBeGreaterThanOrEqual(altAt(x));
+    for (let x = 0; x < FUJI.worldW; x += 50) expect(altAt(FUJI, x + 50)).toBeGreaterThanOrEqual(altAt(FUJI, x));
   });
 });
 
@@ -23,15 +25,15 @@ describe('payout', () => {
   const run = { reachedM: 3776, summited: true, rescued: false, turnedBack: false, health: 100, hours: 6, lost: {} };
 
   it('pays height, summit, safe return and condition', () => {
-    expect(payout(run).total).toBe(120 + 80 + 30 + 30);
+    expect(payout(run, FUJI).total).toBe(120 + 80 + 30 + 30);
   });
 
   it('turning back at the trailhead earns nothing', () => {
-    expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }).total).toBe(0);
+    expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }, FUJI).total).toBe(0);
   });
 
   it('a rescue keeps half of the height pay and skips the safe-return bonuses', () => {
-    const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 });
+    const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 }, FUJI);
     expect(r.total).toBe(30);
   });
 });
@@ -75,7 +77,7 @@ describe('pickItem', () => {
 
 describe('hutPrice', () => {
   it('rises with the altitude of the hut', () => {
-    expect(hutPrice(12, 2390)).toBe(14);
-    expect(hutPrice(12, 3600)).toBe(36);
+    expect(hutPrice(12, FUJI, 2390)).toBe(14);
+    expect(hutPrice(12, FUJI, 3600)).toBe(36);
   });
 });

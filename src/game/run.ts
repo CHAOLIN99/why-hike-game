@@ -1,4 +1,4 @@
-import { FUJI } from './fuji';
+import type { Mountain } from './mountains';
 import type { Pack } from './items';
 
 export interface RunResult {
@@ -18,13 +18,13 @@ export interface Payout {
   total: number;
 }
 
-export function payout(r: RunResult): Payout {
-  const span = FUJI.summitM - FUJI.startM;
-  const climbed = Math.max(0, r.reachedM - FUJI.startM);
+export function payout(r: RunResult, m: Mountain): Payout {
+  const span = m.summitM - m.startM;
+  const climbed = Math.max(0, r.reachedM - m.startM);
   const share = climbed / span;
   const lines: [string, number][] = [];
-  lines.push([`Height climbed (${climbed.toLocaleString('en-US')} of ${span.toLocaleString('en-US')} m)`, Math.round(FUJI.baseCoins * share)]);
-  if (r.summited) lines.push(['Summit bonus', 80]);
+  lines.push([`Height climbed (${climbed.toLocaleString('en-US')} of ${span.toLocaleString('en-US')} m)`, Math.round(m.baseCoins * share)]);
+  if (r.summited) lines.push(['Summit bonus', m.summitBonus]);
   // Return bonuses scale with the share climbed, so turning back at the trailhead earns nothing.
   if (!r.rescued) {
     lines.push(['Safe return', Math.round(30 * share)]);

@@ -7,7 +7,7 @@ import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HUT_REST_MIN, restInHut, tickBody, weatherEffect, type Activity, type Body } from '../game/body';
-import { altAt, FUJI, hutPrice } from '../game/fuji';
+import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
@@ -18,7 +18,6 @@ import { TrailLife } from './TrailLife';
 const VIEW_W = 1280;
 const VIEW_H = 720;
 const START_Y = 600;
-const GROUND_BOTTOM = START_Y + (FUJI.summitM - FUJI.startM) * FUJI.pxPerM + 900;
 
 // Movement tuning (px, px/s, px/s²).
 // A steady hiking pace: the full Fuji ascent takes about 7 in-game hours.
@@ -35,7 +34,6 @@ const PEAK_PARALLAX = 0.04;
 
 const DAY_START_MIN = 6 * 60;
 
-type Station = (typeof FUJI.stations)[number];
 /** The hut door sits this far right of the station's x. */
 const DOOR_DX = 40;
 
@@ -55,6 +53,7 @@ type Ending = 'summit' | 'collapse' | 'turnedBack';
 
 export class ClimbScene extends Phaser.Scene {
   private weather!: DayWeather;
+  private m!: Mountain;
   private def!: HikerDef;
   private rises: Rise[] = [];
   private ridges: Ridge[] = [];
@@ -89,7 +88,7 @@ export class ClimbScene extends Phaser.Scene {
   private phase = 0;
   private move = 0;
   private minutes = DAY_START_MIN;
-  private maxAltM: number = FUJI.startM;
+  private maxAltM = 0;
   private camStartY = 0;
   private drops: { x: number; y: number }[] = [];
   private shown = new Set<string>();
@@ -103,13 +102,14 @@ export class ClimbScene extends Phaser.Scene {
     super('Climb');
   }
 
-  init(data: { weather: DayWeather }): void {
+  init(data: { weather: DayWeather; mountainId: MountainId }): void {
     this.weather = data.weather;
+    this.m = mountain(data.mountainId);
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.body = freshBody();
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: FUJI.startM, paused: false, ended: false, resting: false, lastStep: 0 });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, paused: false, ended: false, resting: false, lastStep: 0 });
   }
 
   create(): void {
@@ -119,21 +119,21 @@ export class ClimbScene extends Phaser.Scene {
 
     // Backdrop: sun, Fuji's summit cone ahead, drifting ridges and clouds.
     this.add.circle(VIEW_W - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
-    this.peakGfx = drawPeak(this, PEAKS[0], 330);
+    this.peakGfx = drawPeak(this, PEAKS[this.m.peak], 330);
     for (let i = 0; i < 4; i++) this.clouds.push(makeCloud(this, 140 + i * 330, 110 + (i % 2) * 70, 70 + (i % 3) * 30));
     this.ridges.push(makeRidge(this, { y: 500, amp: 110, period: 1600, alpha: 0.22, color: PAL.sky, factor: 0.08, seed: 3, viewW: VIEW_W }));
     this.ridges.push(makeRidge(this, { y: 520, amp: 130, period: 1100, alpha: 0.32, color: PAL.sky, factor: 0.2, seed: 8, viewW: VIEW_W }));
 
     this.buildGround();
-    this.buildStations();
+    this.buildStops();
     this.life = new TrailLife(this, {
-      worldW: FUJI.worldW,
+      worldW: this.m.worldW,
       groundY: (x) => this.groundY(x),
-      altAt,
-      huts: FUJI.stations.map((st) => st.x),
-      treelineM: FUJI.treelineM,
-      shrublineM: FUJI.shrublineM,
-      greetings: FUJI.greetings,
+      altAt: (x) => this.alt(x),
+      huts: this.m.stops.map((st) => st.x),
+      treelineM: this.m.treelineM,
+      shrublineM: this.m.shrublineM,
+      greetings: this.m.greetings,
     });
     this.hikerGfx = this.add.graphics().setDepth(10);
 
@@ -158,32 +158,40 @@ export class ClimbScene extends Phaser.Scene {
     this.keys.TAB.on('down', () => this.togglePause());
 
     const cam = this.cameras.main;
-    const top = this.groundY(FUJI.worldW);
-    cam.setBounds(0, top - 600, FUJI.worldW, GROUND_BOTTOM - top);
+    const top = this.groundY(this.m.worldW);
+    cam.setBounds(0, top - 600, this.m.worldW, this.groundBottom() - top);
     this.hikerGfx.setPosition(this.x, this.y);
     cam.startFollow(this.hikerGfx, true, 0.08, 0.08, -160, 150);
     cam.preRender();
     this.camStartY = cam.scrollY;
-    this.toast(`${FUJI.route}, ${FUJI.startM.toLocaleString('en-US')} m. ${this.weather.blocks[0] === 'rain' ? 'It is raining.' : 'Clear skies.'}`);
+    this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${this.weather.blocks[0] === 'rain' ? 'It is raining.' : 'Clear skies.'}`);
   }
 
   // ------------------------------------------------------------------
   // Terrain
 
+  private alt(x: number): number {
+    return altAt(this.m, x);
+  }
+
+  private groundBottom(): number {
+    return START_Y + (this.m.summitM - this.m.startM) * this.m.pxPerM + 900;
+  }
+
   private buildRises(): void {
     const rnd = mulberry32(7);
     // Rises get more frequent and taller towards the top, and stay clear of the station huts.
     // Each is 3–4× wider than tall, so it can always be walked up (max slope about 0.5).
-    for (let x = 600; x < FUJI.summitX - 300; ) {
-      const t = x / FUJI.worldW;
+    for (let x = 600; x < this.m.summitX - 300; ) {
+      const t = x / this.m.worldW;
       const h = 30 + rnd() * 30 + t * 30;
-      if (FUJI.stations.every((s) => Math.abs(s.x - x) > 400)) this.rises.push({ x, w: h * (3 + rnd()), h });
+      if (this.m.stops.every((s) => Math.abs(s.x - x) > 400)) this.rises.push({ x, w: h * (3 + rnd()), h });
       x += 700 - t * 380 + rnd() * 300;
     }
   }
 
   private baseY(x: number): number {
-    return START_Y - (altAt(x) - FUJI.startM) * FUJI.pxPerM + (fbm(x / 160, 0.5, 3, 3) - 0.5) * 22;
+    return START_Y - (this.alt(x) - this.m.startM) * this.m.pxPerM + (fbm(x / 160, 0.5, 3, 3) - 0.5) * 22;
   }
 
   private groundY(x: number): number {
@@ -198,14 +206,14 @@ export class ClimbScene extends Phaser.Scene {
   // Graphics are re-triangulated every frame, so the 20,000 px trail is split into
   // chunks and only the ones on screen are drawn (matters on machines without a GPU).
   private buildGround(): void {
-    for (let x0 = 0; x0 < FUJI.worldW; x0 += GROUND_CHUNK) {
-      const x1 = Math.min(x0 + GROUND_CHUNK, FUJI.worldW);
+    for (let x0 = 0; x0 < this.m.worldW; x0 += GROUND_CHUNK) {
+      const x1 = Math.min(x0 + GROUND_CHUNK, this.m.worldW);
       const surface: Phaser.Types.Math.Vector2Like[] = [];
       for (let x = x0; x <= x1; x += 4) surface.push({ x, y: this.groundY(x) });
       const g = this.add.graphics().setDepth(5);
       for (const [offset, alpha] of [[0, 0.45], [30, 0.35], [80, 0.35]]) {
         g.fillStyle(PAL.sky, alpha);
-        g.fillPoints([...surface.map((p) => ({ x: p.x, y: p.y + offset })), { x: x1, y: GROUND_BOTTOM }, { x: x0, y: GROUND_BOTTOM }], true);
+        g.fillPoints([...surface.map((p) => ({ x: p.x, y: p.y + offset })), { x: x1, y: this.groundBottom() }, { x: x0, y: this.groundBottom() }], true);
       }
       g.lineStyle(3, PAL.steel, 1);
       g.strokePoints(surface, false);
@@ -213,11 +221,11 @@ export class ClimbScene extends Phaser.Scene {
     }
   }
 
-  private buildStations(): void {
+  private buildStops(): void {
     const g = this.add.graphics().setDepth(6);
     const label = (x: number, y: number, s: string) => text(this, x, y, s, 12, PAL.muted).setOrigin(0.5, 1).setDepth(6);
     const rnd = mulberry32(11);
-    for (const st of FUJI.stations) {
+    for (const st of this.m.stops) {
       // A Fuji mountain hut: long and low, dug into the slope, stones weighing down the roof
       // against the wind, a dark open doorway with a short curtain, and a bench outside.
       const x0 = st.x - 80;
@@ -247,7 +255,7 @@ export class ClimbScene extends Phaser.Scene {
       g.lineBetween(x1 + 42, y - 12, x1 + 42, y);
       label(st.x, y - 80, `${st.name} · ${st.m.toLocaleString('en-US')} m`);
     }
-    const sx = FUJI.summitX + 40;
+    const sx = this.m.summitX + 40;
     const sy = this.groundY(sx);
     g.lineStyle(2, PAL.deep, 1);
     g.lineBetween(sx, sy, sx, sy - 46);
@@ -255,7 +263,7 @@ export class ClimbScene extends Phaser.Scene {
     g.fillTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
     g.lineStyle(1.2, PAL.deep, 1);
     g.strokeTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
-    label(sx, sy - 54, `Summit · ${FUJI.summitM.toLocaleString('en-US')} m`);
+    label(sx, sy - 54, `Summit · ${this.m.summitM.toLocaleString('en-US')} m`);
   }
 
   // ------------------------------------------------------------------
@@ -267,10 +275,10 @@ export class ClimbScene extends Phaser.Scene {
       o.setDepth(100);
       return o;
     };
-    fixed(text(this, 40, 30, `${FUJI.name} · ${FUJI.route}`, 17, PAL.deep, '600'));
+    fixed(text(this, 40, 30, `${this.m.name} · ${this.m.route}`, 17, PAL.deep, '600'));
     this.clockText = fixed(text(this, 40, 56, '', 14, PAL.muted));
     this.altText = fixed(text(this, VIEW_W - 40, 30, '', 20, PAL.deep, '600').setOrigin(1, 0));
-    fixed(text(this, VIEW_W - 40, 58, `Summit ${FUJI.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
+    fixed(text(this, VIEW_W - 40, 58, `Summit ${this.m.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
 
     this.hud = fixed(this.add.graphics());
     ['Health', 'Food', 'Water', 'Stamina'].forEach((l, i) => fixed(text(this, 40, 594 + i * 26, l, 12, PAL.muted)));
@@ -306,7 +314,7 @@ export class ClimbScene extends Phaser.Scene {
     this.clockText.setText(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${names.length ? names.join(' · ') : 'Clear'}`);
     const w = weatherEffect({ ...sky, trait: this.def.trait });
     [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
-    this.altText.setText(`${Math.round(altAt(this.x)).toLocaleString('en-US')} m`);
+    this.altText.setText(`${Math.round(this.alt(this.x)).toLocaleString('en-US')} m`);
     const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : ''].filter(Boolean);
     this.statusText.setText(status.join(' · '));
   }
@@ -364,8 +372,8 @@ export class ClimbScene extends Phaser.Scene {
     this.pauseUi = c;
   }
 
-  private stationAtDoor(): Station | undefined {
-    return this.grounded ? FUJI.stations.find((st) => Math.abs(this.x - (st.x + DOOR_DX)) < 28) : undefined;
+  private stationAtDoor(): Stop | undefined {
+    return this.grounded ? this.m.stops.find((st) => Math.abs(this.x - (st.x + DOOR_DX)) < 28) : undefined;
   }
 
   /** S at a hut door goes inside; S or Esc inside goes back out. */
@@ -385,7 +393,7 @@ export class ClimbScene extends Phaser.Scene {
     this.renderHut(st);
   }
 
-  private renderHut(st: Station): void {
+  private renderHut(st: Stop): void {
     this.hutUi?.destroy();
     const c = this.add.container().setScrollFactor(0).setDepth(200);
     this.hutUi = c;
@@ -408,7 +416,7 @@ export class ClimbScene extends Phaser.Scene {
 
     CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
-      const price = hutPrice(item.price, st.m);
+      const price = hutPrice(item.price, this.m, st.m);
       const y = 284 + i * 50;
       const icon = this.add.graphics();
       drawItemIcon(icon, id, 392, y + 2);
@@ -457,17 +465,17 @@ export class ClimbScene extends Phaser.Scene {
       hours: (this.minutes - DAY_START_MIN) / 60,
       lost,
     };
-    const msg = { summit: `Summit! ${FUJI.summitM.toLocaleString('en-US')} m`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
+    const msg = { summit: `Summit! ${this.m.summitM.toLocaleString('en-US')} m`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
     this.toast(msg);
     if (how !== 'turnedBack') sound.sfx(how);
-    this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result }));
+    this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
   }
 
   /** Weather that changes what hiking costs: strong midday sun, rain, and cold (night or high up). */
   private sky(): { hot: boolean; rain: boolean; cold: boolean } {
     const hour = this.minutes / 60;
     const rain = this.isRaining();
-    return { hot: !rain && hour >= 10 && hour < 15, rain, cold: hour >= 18.5 || hour < 5 || altAt(this.x) > 3300 };
+    return { hot: !rain && hour >= 10 && hour < 15, rain, cold: hour >= 18.5 || hour < 5 || this.alt(this.x) > 3300 };
   }
 
   private isRaining(): boolean {
@@ -481,7 +489,7 @@ export class ClimbScene extends Phaser.Scene {
     if (this.paused || this.ended) return;
     const dt = Math.min(deltaMs, 50) / 1000;
     const k = this.keys;
-    const startAltM = altAt(this.x);
+    const startAltM = this.alt(this.x);
     const b = this.body;
     const gear = (id: ItemId) => save.gear.includes(id);
     const rain = this.isRaining();
@@ -506,7 +514,7 @@ export class ClimbScene extends Phaser.Scene {
     // Steep ground is walked up slowly rather than blocked: at a 0.5 slope you move at 65%.
     if (this.grounded) speed *= 1 - Phaser.Math.Clamp(rise, 0, 1) * 0.7;
     const dx = dir * speed * dt;
-    this.x = Phaser.Math.Clamp(this.x + dx, 20, FUJI.worldW - 20);
+    this.x = Phaser.Math.Clamp(this.x + dx, 20, this.m.worldW - 20);
 
     // Vertical.
     const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE);
@@ -545,12 +553,12 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, altAt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: altAt(this.x), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: this.alt(this.x), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
-    this.maxAltM = Math.max(this.maxAltM, altAt(this.x));
+    this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
 
     // Messages.
-    for (const st of FUJI.stations) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m. There is a hut here.`);
+    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m. There is a hut here.`);
     const door = this.stationAtDoor();
     this.doorPrompt.setVisible(!!door);
     if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 98);
@@ -561,7 +569,7 @@ export class ClimbScene extends Phaser.Scene {
     this.once('hurt', this.body.health < 30, 'You are hurt. Rest, eat, or use first aid.');
 
     if (this.body.health <= 0) this.end('collapse');
-    else if (this.x >= FUJI.summitX) this.end('summit');
+    else if (this.x >= this.m.summitX) this.end('summit');
 
     // Drawing.
     const targetMove = dir !== 0 && dx !== 0 ? 1 : 0;
@@ -570,7 +578,7 @@ export class ClimbScene extends Phaser.Scene {
     const stepIndex = Math.floor(this.phase / Math.PI); // one footfall per half stride
     if (this.grounded && stepIndex !== this.lastStep) sound.sfx('step');
     this.lastStep = stepIndex;
-    sound.setEnvironment({ altitudeM: altAt(this.x), rain, birds: !rain && hour >= 5 && hour < 18.5 && altAt(this.x) < 3200 });
+    sound.setEnvironment({ altitudeM: this.alt(this.x), rain, birds: !rain && hour >= 5 && hour < 18.5 && this.alt(this.x) < 3200 });
     drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: this.move, airborne: !this.grounded, vy: this.vy, sitting: resting });
     this.hikerGfx.setPosition(this.x, this.y).setScale(this.facing * this.def.scale, this.def.scale);
 
