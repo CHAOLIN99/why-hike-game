@@ -49,9 +49,9 @@ describe('tickBody', () => {
     expect(hour({ rain: true, trait: 'warm' }, soaked).health).toBe(100);
   });
 
-  it('resting heals 12 health per game hour unless starving or parched', () => {
+  it('resting by the trail heals 4 health per game hour unless starving or parched', () => {
     const hurt = { ...freshBody(), health: 50 };
-    expect(hour({ activity: 'rest' }, hurt).health).toBeCloseTo(62);
+    expect(hour({ activity: 'rest' }, hurt).health).toBeCloseTo(54);
     expect(hour({ activity: 'rest' }, { ...hurt, hunger: 10 }).health).toBeCloseTo(50);
   });
 
@@ -93,5 +93,11 @@ describe('restInHut', () => {
     expect(b.wet).toBe(0);
     expect(b.stamina).toBe(100);
     expect(b.hunger).toBeCloseTo(100 - 8 * 0.7 * 0.5);
+  });
+
+  it('heals far more than resting by the trail: +20 on top of half an hour of rest', () => {
+    const hurt = { ...freshBody(), health: 50 };
+    expect(restInHut(hurt, 'fast', 2700).health).toBeCloseTo(50 + 2 + 20);
+    expect(restInHut({ ...hurt, hunger: 10 }, 'fast', 2700).health).toBeCloseTo(50);
   });
 });

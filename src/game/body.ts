@@ -35,6 +35,9 @@ export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, s
 
 const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
 
+/** Recovery needs some food and water in you. */
+const fedAndWatered = (hunger: number, thirst: number) => hunger > 20 && thirst > 20;
+
 function maxStamina(b: Body): number {
   return b.hunger < 30 ? 85 : 100;
 }
@@ -42,6 +45,7 @@ function maxStamina(b: Body): number {
 // Per real second.
 const STAMINA_RATE: Record<Activity, number> = { rest: 14, stand: 7, walk: 3, climb: -1.5, sprint: -14 };
 // Per game hour.
+const ROADSIDE_HEAL_PER_H = 4;
 const HUNGER_PER_H = 8;
 const THIRST_PER_H = 12;
 // Climbing is what burns energy: a full Fuji ascent (1,471 m) costs about 60 food and 75 water on top of the time drain.
@@ -69,8 +73,8 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (hunger <= 0) healthPerH -= 10;
   if (thirst <= 0) healthPerH -= 15;
   if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
-  // Sitting down lets the body recover, as long as it is not starving or parched.
-  if (c.activity === 'rest' && hunger > 20 && thirst > 20) healthPerH += 12;
+  // Sitting by the trail mostly catches your breath; real recovery happens in a hut (restInHut).
+  if (c.activity === 'rest' && fedAndWatered(hunger, thirst)) healthPerH += ROADSIDE_HEAL_PER_H;
   const health = clamp(b.health + healthPerH * hours);
 
   return { health, hunger, thirst, stamina, wet };
@@ -87,16 +91,19 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
   };
 }
 
-/** Minutes a rest inside a mountain hut takes. */
+/** Minutes a rest inside a mountain hut takes, and the health it gives on top of resting. */
 export const HUT_REST_MIN = 30;
+const HUT_HEAL = 20;
 
 /**
- * Resting inside a hut: out of the weather, so wet clothes dry and stamina refills,
- * while food and water drain at the resting rate for the time spent.
+ * Resting inside a hut: out of the weather, so wet clothes dry, stamina refills and
+ * health recovers far more than by the trail, while food and water drain at the
+ * resting rate for the time spent.
  */
 export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
   const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, altitudeM, trait });
-  return { ...after, wet: 0, stamina: maxStamina(after) };
+  const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
+  return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal) };
 }
 
 /** Health lost from a fall of `dropPx` pixels. Short hops are free. */

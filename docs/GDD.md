@@ -29,7 +29,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Walk | A / D | Slower uphill, when tired, hurt, heavy-packed, on wet ground or in the dark |
 | Jump | W (or Space) | Costs 8 stamina; shorter when tired or heavy-packed |
 | Sprint | Shift (hold) | Burns stamina fast |
-| Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 12 per game hour if not starving or parched |
+| Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 4 per game hour if not starving or parched (a hut rest heals far more) |
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |
@@ -96,7 +96,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
 - Each mountain's real elevation and camp heights are shown on an altitude HUD. The level itself is compressed so it plays well.
 - **Trail life:** other hikers walk the trail, about 70% going up and 30% coming down, at their own pace; they often stop to sit at a hut. Passing hikers greet you (on Fuji: "Konnichiwa!", and "Ganbatte!" from those coming down). Trees grow below the treeline (2,500 m on Fuji) and shrink towards it; low shrubs reach 2,750 m. Small flocks of birds cross the sky in daylight, below 3,200 m and not in rain.
-- **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. Overnight stays and the toilet fee are not built yet.
+- **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, +20 health if not starving or parched, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. Overnight stays and the toilet fee are not built yet.
 - **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
 - **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.
