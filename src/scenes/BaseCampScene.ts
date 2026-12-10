@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { drawHiker, HIKERS } from '../art/hiker';
+import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
+import { sound } from '../audio/sound';
 import { FUJI } from '../game/fuji';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
@@ -20,6 +22,7 @@ export class BaseCampScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(PAL.bg);
+    sound.quiet();
     // One forecast per day: it stays the same until a climb uses it.
     this.weather = (this.registry.get('weather') as DayWeather | undefined) ?? rollWeather();
     this.registry.set('weather', this.weather);
@@ -38,6 +41,7 @@ export class BaseCampScene extends Phaser.Scene {
     if (item.kind === 'gear') save.gear.push(id);
     else save.pack[id] = (save.pack[id] ?? 0) + 1;
     persist();
+    sound.sfx('coin');
     this.render();
   }
 
@@ -71,6 +75,7 @@ export class BaseCampScene extends Phaser.Scene {
         PAL.muted,
       ),
     );
+    add(text(this, VIEW_W - 40, 60, 'M turns sound on or off', 12, PAL.muted).setOrigin(1, 0));
     add(button(this, 860, 628, 380, 48, 'Start the climb  (Enter)', () => this.startClimb(), { primary: true }));
   }
 
@@ -104,8 +109,9 @@ export class BaseCampScene extends Phaser.Scene {
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
       const y = 154 + i * 52;
-      add(text(this, x + 20, y + 4, item.name, 15, PAL.deep, '600'));
-      add(text(this, x + 20, y + 24, item.desc, 12, PAL.muted));
+      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 6);
+      add(text(this, x + 60, y + 4, item.name, 15, PAL.deep, '600'));
+      add(text(this, x + 60, y + 24, item.desc, 12, PAL.muted));
       add(text(this, x + 330, y + 12, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       const owned = item.kind === 'gear' && save.gear.includes(id);
       if (owned) add(text(this, x + 400, y + 12, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));

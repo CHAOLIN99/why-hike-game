@@ -11,11 +11,12 @@ export interface Save {
   /** Best altitude reached per peak name, in metres. */
   bestM: Record<string, number>;
   runs: number;
+  muted: boolean;
 }
 
 const KEY = 'why-hike/save/v1';
 
-const fresh = (): Save => ({ coins: 100, pack: { water: 1, riceBall: 1 }, gear: [], hiker: 0, summits: [], bestM: {}, runs: 0 });
+const fresh = (): Save => ({ coins: 100, pack: { water: 1, riceBall: 1 }, gear: [], hiker: 0, summits: [], bestM: {}, runs: 0, muted: false });
 
 function load(): Save {
   try {
