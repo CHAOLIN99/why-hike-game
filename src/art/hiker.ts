@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Trait } from '../game/body';
 import { PAL } from './palette';
 
-export type Hat = 'beanie' | 'cap' | 'band' | 'none';
+type Hat = 'beanie' | 'cap' | 'band' | 'none';
 
 /** Four hikers: same simple stick figure, told apart by height, pack colour and hat. */
 export interface HikerDef {

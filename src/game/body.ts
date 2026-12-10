@@ -33,7 +33,7 @@ export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, s
 
 const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
 
-export function maxStamina(b: Body): number {
+function maxStamina(b: Body): number {
   return b.hunger < 30 ? 85 : 100;
 }
 

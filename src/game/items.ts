@@ -37,8 +37,7 @@ export const ITEMS: Record<ItemId, Item> = {
 
 /** Hotbar order: food first, then drinks, then medical. */
 export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid'];
-export const GEAR: ItemId[] = ['rainJacket', 'boots', 'headlamp'];
-export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, ...GEAR];
+export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'headlamp'];
 
 /** Day pack capacity in kg; the warm hiker carries 20% more. Above 70% of it the hiker slows down. */
 export const packCapacity = (trait: Trait): number => (trait === 'warm' ? 9.6 : 8);

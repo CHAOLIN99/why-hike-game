@@ -1,0 +1,65 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The game draws to a canvas, so the test reads state through the dev-only window.__game
+// handle and advances the loop by hand, which keeps it independent of frame rate.
+type Scene = { scene: { key: string }; sys: { isActive(): boolean } } & Record<string, unknown>;
+
+const active = (page: Page) =>
+  page.evaluate(() => {
+    const g = (window as unknown as { __game: { scene: { getScenes(active: boolean): Scene[] } } }).__game;
+    return g.scene.getScenes(true).map((s) => s.scene.key);
+  });
+
+test('base camp → climb → turn back → result pays coins', async ({ page }) => {
+  test.setTimeout(120_000); // headless Chromium renders WebGL in software
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect.poll(() => active(page)).toEqual(['BaseCamp']);
+  await page.screenshot({ path: 'test-results/1-base-camp.png' });
+
+  await page.keyboard.press('Enter');
+  await expect.poll(() => active(page)).toEqual(['Climb']);
+
+  // Walk right for 20 simulated seconds, jumping whenever blocked.
+  const climbed = await page.evaluate(() => {
+    const g = (window as any).__game;
+    const s = g.scene.getScene('Climb');
+    let t = performance.now();
+    const step = () => g.step((t += 40), 40);
+    const x0 = s.x;
+    s.keys.RIGHT.isDown = true;
+    let last = s.x;
+    for (let i = 0; i < 500; i++) {
+      step();
+      if (s.grounded && Math.abs(s.x - last) < 0.01) {
+        s.keys.SPACE.isDown = true;
+        s.keys.SPACE._justDown = true;
+        step();
+        s.keys.SPACE.isDown = false;
+      }
+      last = s.x;
+    }
+    s.keys.RIGHT.isDown = false;
+    return { dx: s.x - x0, maxAltM: s.maxAltM, thirst: s.body.thirst, minutes: s.minutes };
+  });
+  expect(climbed.dx).toBeGreaterThan(1500);
+  expect(climbed.maxAltM).toBeGreaterThan(2305);
+  expect(climbed.thirst).toBeLessThan(100);
+  expect(climbed.minutes).toBeGreaterThan(6 * 60 + 30);
+  await page.screenshot({ path: 'test-results/2-climb.png' });
+
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: 'test-results/3-paused.png' });
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').end('turnedBack'));
+  await expect.poll(() => active(page), { timeout: 5000 }).toEqual(['Result']);
+  await page.screenshot({ path: 'test-results/4-result.png' });
+
+  const coins = await page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1') ?? '{}').coins);
+  expect(coins).toBeGreaterThan(100);
+  expect(errors).toEqual([]);
+});

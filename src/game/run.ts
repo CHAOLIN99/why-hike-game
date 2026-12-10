@@ -21,12 +21,14 @@ export interface Payout {
 export function payout(r: RunResult): Payout {
   const span = FUJI.summitM - FUJI.startM;
   const climbed = Math.max(0, r.reachedM - FUJI.startM);
+  const share = climbed / span;
   const lines: [string, number][] = [];
-  lines.push([`Height climbed (${climbed.toLocaleString('en-US')} of ${span.toLocaleString('en-US')} m)`, Math.round((FUJI.baseCoins * climbed) / span)]);
+  lines.push([`Height climbed (${climbed.toLocaleString('en-US')} of ${span.toLocaleString('en-US')} m)`, Math.round(FUJI.baseCoins * share)]);
   if (r.summited) lines.push(['Summit bonus', 80]);
+  // Return bonuses scale with the share climbed, so turning back at the trailhead earns nothing.
   if (!r.rescued) {
-    lines.push(['Safe return', 30]);
-    lines.push([`Condition (health ${Math.round(r.health)})`, Math.round(r.health * 0.3)]);
+    lines.push(['Safe return', Math.round(30 * share)]);
+    lines.push([`Condition (health ${Math.round(r.health)})`, Math.round(r.health * 0.3 * share)]);
   }
   let total = lines.reduce((s, [, v]) => s + v, 0);
   if (r.rescued) {

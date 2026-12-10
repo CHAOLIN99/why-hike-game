@@ -26,6 +26,10 @@ describe('payout', () => {
     expect(payout(run).total).toBe(120 + 80 + 30 + 30);
   });
 
+  it('turning back at the trailhead earns nothing', () => {
+    expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }).total).toBe(0);
+  });
+
   it('a rescue keeps half of the height pay and skips the safe-return bonuses', () => {
     const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 });
     expect(r.total).toBe(30);

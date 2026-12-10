@@ -1,10 +1,10 @@
 import { mulberry32 } from '../art/noise';
 
-export type Sky = 'sun' | 'rain';
+type Sky = 'sun' | 'rain';
 
 /** The day is split into 2-hour blocks from 06:00 to 24:00. */
-export const DAY_START_H = 6;
-export const BLOCK_H = 2;
+const DAY_START_H = 6;
+const BLOCK_H = 2;
 export const BLOCKS = 9;
 
 export interface DayWeather {

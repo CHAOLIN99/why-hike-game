@@ -10,12 +10,14 @@
     "test": "vitest run",
     "lint:dead": "knip",
     "lint:dupes": "jscpd src --min-lines 8 --threshold 0 --silent",
-    "check": "npm run typecheck && npm test && npm run lint:dead && npm run lint:dupes && sh scripts/check-agent-docs.sh"
+    "check": "npm run typecheck && npm test && npm run lint:dead && npm run lint:dupes && sh scripts/check-agent-docs.sh",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "jscpd": "^5.4.3",
     "knip": "^6.55.0",
     "typescript": "^7.0.2",

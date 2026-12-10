@@ -37,8 +37,3 @@ export function persist(): void {
     // Storage full or blocked: progress just won't survive a reload.
   }
 }
-
-export function resetSave(): void {
-  Object.assign(save, fresh());
-  persist();
-}

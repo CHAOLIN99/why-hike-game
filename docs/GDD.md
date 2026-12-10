@@ -51,8 +51,8 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 
 | Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
 |---|---|---|---|
-| Hunger | −4 (×1.5 in cold, ×2 when sprinting or scrambling) | −15% max stamina | Health −5/hr |
-| Thirst | −6 (×1.5 in heat or above 3,000 m) | Blurry screen edges, slower stamina regen | Health −8/hr |
+| Hunger | −8 (×2 sprinting, ×0.7 resting) | Max stamina 85 | Health −10/hr |
+| Thirst | −12 (×1.2 in strong sun, ×1.3 above 3,000 m; same effort multipliers) | Stamina regen ×0.6 | Health −15/hr |
 | Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
@@ -117,11 +117,10 @@ Short pop-up choices or encounters during the climb, for example:
 ## 12. Economy 🟡
 **Coins per climb:**
 ```
-coins = mountain_base × (max_height_reached / summit_height)
-      + summit_bonus (if summited)
-      + safe_return_bonus (if you got back down without a rescue)
-      + condition_bonus (health at the end)
-      + event_bonuses (helping hikers, photos, etc.)
+coins = base × share_climbed                  (Fuji base 120; share = metres climbed / route height)
+      + summit bonus 80 (if summited)
+      + safe return 30 × share_climbed        (no rescue)
+      + health × 0.3 × share_climbed          (no rescue)
 ```
 - **Rescue penalty:** you keep **50%** of the coins you earned, and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
 - **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear (crampons + ice axe for the Alps, an oxygen system for Everest).
@@ -140,7 +139,7 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 ## 14. Mountain ladder & MVP shop
 **Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · water filter · rain jacket · better boots · first-aid kit · headlamp
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp
 
 ## 15. Title shortlist
 **Why Hike?** (chosen 2026-12-09; repo `why-hike`)
@@ -152,7 +151,14 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 
 ## 17. Phases
 - **Phase 0, decisions** ✅
-- **Phase 1:** flat-style test ✅ → Mount Fuji vertical slice (1 day, hunger/thirst/stamina/health, sun + rain, rescue, coins, MVP shop)
+- **Phase 1:** flat-style test ✅ → Mount Fuji vertical slice ✅ (built 2026-12-09)
+  - Acceptance criteria and their receipts:
+    - Base camp: pick 1 of 4 hikers, buy from an 8-item shop, see pack weight and a 9-block rain forecast → Playwright screenshot `1-base-camp.png`
+    - Climb the Yoshida Trail 2,305 → 3,776 m past the 6th–9th Stations; food, water, stamina and health drain and can be restored with items 1–4 → `tests/body.test.ts`, smoke test asserts altitude, thirst and clock move
+    - Rain soaks you without a jacket; night darkens the screen and slows you without a headlamp → checked by hand in the browser
+    - Health 0 → rescue: half coins, each carried consumable 50% lost; summit and turn-back paths pay per §12 → `tests/rules.test.ts`, checked by hand
+    - Progress saves to localStorage → smoke test reads the save
+  - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
 - **Phase 2, systems:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, saving
 - **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
 - **Phase 4, polish:** animation, sound, title screen, touch controls and a mobile wrapper
