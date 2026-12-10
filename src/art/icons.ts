@@ -1,0 +1,80 @@
+import Phaser from 'phaser';
+import type { ItemId } from '../game/items';
+import { PAL } from './palette';
+
+/**
+ * Small flat item icons, drawn in a 32×32 box with (x, y) at its top-left. Drawn in code
+ * rather than emoji so they match the palette and look the same on every device.
+ */
+export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: number, y: number): void {
+  const ink = PAL.deep;
+  g.lineStyle(1.6, ink, 1);
+  switch (id) {
+    case 'riceBall': // onigiri with a nori wrap
+      g.fillStyle(PAL.card, 1);
+      g.fillTriangle(x + 16, y + 4, x + 3, y + 27, x + 29, y + 27);
+      g.strokeTriangle(x + 16, y + 4, x + 3, y + 27, x + 29, y + 27);
+      g.fillStyle(ink, 1);
+      g.fillRect(x + 11, y + 18, 10, 9);
+      break;
+    case 'energyBar': // wrapped bar with crimped ends
+      g.fillStyle(PAL.sky, 1);
+      g.fillRoundedRect(x + 4, y + 11, 24, 10, 2);
+      g.strokeRoundedRect(x + 4, y + 11, 24, 10, 2);
+      g.fillStyle(PAL.steel, 1);
+      g.fillTriangle(x + 4, y + 11, x + 4, y + 21, x + 1, y + 16);
+      g.fillTriangle(x + 28, y + 11, x + 28, y + 21, x + 31, y + 16);
+      g.fillStyle(PAL.card, 1);
+      g.fillRect(x + 11, y + 14, 10, 4);
+      break;
+    case 'water': // clear bottle with a cap and label
+      g.fillStyle(PAL.sky, 0.45);
+      g.fillRoundedRect(x + 10, y + 7, 12, 22, 4);
+      g.strokeRoundedRect(x + 10, y + 7, 12, 22, 4);
+      g.fillStyle(ink, 1);
+      g.fillRect(x + 12, y + 3, 8, 4);
+      g.fillStyle(PAL.card, 1);
+      g.fillRect(x + 10, y + 15, 12, 6);
+      break;
+    case 'sportsDrink': // can
+      g.fillStyle(PAL.steel, 1);
+      g.fillRoundedRect(x + 9, y + 5, 14, 23, 3);
+      g.strokeRoundedRect(x + 9, y + 5, 14, 23, 3);
+      g.fillStyle(PAL.card, 1);
+      g.fillRect(x + 9, y + 13, 14, 5);
+      g.lineBetween(x + 12, y + 5, x + 20, y + 5);
+      break;
+    case 'firstAid': // box with a cross
+      g.fillStyle(PAL.card, 1);
+      g.fillRoundedRect(x + 4, y + 8, 24, 19, 4);
+      g.strokeRoundedRect(x + 4, y + 8, 24, 19, 4);
+      g.strokeRoundedRect(x + 12, y + 4, 8, 5, 2);
+      g.fillStyle(ink, 1);
+      g.fillRect(x + 14, y + 11, 4, 13);
+      g.fillRect(x + 9.5, y + 15.5, 13, 4);
+      break;
+    case 'rainJacket': // jacket with hood and zip
+      g.fillStyle(PAL.sky, 1);
+      g.fillPoints([{ x: x + 10, y: y + 6 }, { x: x + 22, y: y + 6 }, { x: x + 30, y: y + 14 }, { x: x + 26, y: y + 18 }, { x: x + 24, y: y + 15 }, { x: x + 24, y: y + 29 }, { x: x + 8, y: y + 29 }, { x: x + 8, y: y + 15 }, { x: x + 6, y: y + 18 }, { x: x + 2, y: y + 14 }], true);
+      g.strokePoints([{ x: x + 10, y: y + 6 }, { x: x + 22, y: y + 6 }, { x: x + 30, y: y + 14 }, { x: x + 26, y: y + 18 }, { x: x + 24, y: y + 15 }, { x: x + 24, y: y + 29 }, { x: x + 8, y: y + 29 }, { x: x + 8, y: y + 15 }, { x: x + 6, y: y + 18 }, { x: x + 2, y: y + 14 }], true);
+      g.lineBetween(x + 16, y + 8, x + 16, y + 29);
+      break;
+    case 'boots': // hiking boot
+      g.fillStyle(PAL.steel, 1);
+      g.fillPoints([{ x: x + 8, y: y + 4 }, { x: x + 18, y: y + 4 }, { x: x + 19, y: y + 17 }, { x: x + 29, y: y + 21 }, { x: x + 29, y: y + 26 }, { x: x + 6, y: y + 26 }], true);
+      g.strokePoints([{ x: x + 8, y: y + 4 }, { x: x + 18, y: y + 4 }, { x: x + 19, y: y + 17 }, { x: x + 29, y: y + 21 }, { x: x + 29, y: y + 26 }, { x: x + 6, y: y + 26 }], true);
+      g.fillStyle(ink, 1);
+      g.fillRect(x + 6, y + 25, 23, 4);
+      break;
+    case 'headlamp': // strap, lamp and a beam
+      g.strokeEllipse(x + 12, y + 16, 18, 14);
+      g.fillStyle(PAL.accent, 1);
+      g.fillCircle(x + 21, y + 16, 5);
+      g.strokeCircle(x + 21, y + 16, 5);
+      g.lineStyle(1.4, PAL.steel, 1);
+      g.lineBetween(x + 27, y + 12, x + 31, y + 9);
+      g.lineBetween(x + 27, y + 16, x + 32, y + 16);
+      g.lineBetween(x + 27, y + 20, x + 31, y + 23);
+      break;
+  }
+}

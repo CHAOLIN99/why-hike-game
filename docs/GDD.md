@@ -143,6 +143,8 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 
 **MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp
 
+**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp), shown in the base-camp shop and hut shops.
+
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.
 - Ambience: wind that rises with altitude and gusts; rain while it rains; birdsong in daylight below 3,200 m.
