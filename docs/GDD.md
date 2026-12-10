@@ -143,6 +143,12 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 
 **MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp
 
+**Sound:** all generated in code with Web Audio (no audio files, nothing to license).
+- Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.
+- Ambience: wind that rises with altitude and gusts; rain while it rains; birdsong in daylight below 3,200 m.
+- Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks, summit and collapse.
+- M toggles all sound and is saved. Audio starts on the first key press or click (a browser rule).
+
 ## 15. Title shortlist
 **Why Hike?** (chosen 2026-12-09; repo `why-hike`)
 

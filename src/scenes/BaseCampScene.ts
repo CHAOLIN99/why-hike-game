@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { drawHiker, HIKERS } from '../art/hiker';
 import { PAL } from '../art/palette';
+import { sound } from '../audio/sound';
 import { FUJI } from '../game/fuji';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
@@ -20,6 +21,7 @@ export class BaseCampScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(PAL.bg);
+    sound.quiet();
     // One forecast per day: it stays the same until a climb uses it.
     this.weather = (this.registry.get('weather') as DayWeather | undefined) ?? rollWeather();
     this.registry.set('weather', this.weather);
@@ -38,6 +40,7 @@ export class BaseCampScene extends Phaser.Scene {
     if (item.kind === 'gear') save.gear.push(id);
     else save.pack[id] = (save.pack[id] ?? 0) + 1;
     persist();
+    sound.sfx('coin');
     this.render();
   }
 
@@ -71,6 +74,7 @@ export class BaseCampScene extends Phaser.Scene {
         PAL.muted,
       ),
     );
+    add(text(this, VIEW_W - 40, 60, 'M turns sound on or off', 12, PAL.muted).setOrigin(1, 0));
     add(button(this, 860, 628, 380, 48, 'Start the climb  (Enter)', () => this.startClimb(), { primary: true }));
   }
 
