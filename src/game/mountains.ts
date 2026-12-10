@@ -4,12 +4,14 @@
  * silhouette) live in PEAKS (src/art/peaks.ts); `peak` is the index into it.
  */
 
-export type MountainId = 'fuji';
+export type MountainId = 'fuji' | 'kilimanjaro';
 
 export interface Stop {
   x: number;
   name: string;
   m: number;
+  /** A hut you pay at, a camp your crew sets up, or a landmark you only pass. */
+  kind: 'hut' | 'camp' | 'landmark';
 }
 
 export interface Mountain {
@@ -19,6 +21,7 @@ export interface Mountain {
   /** Where the route starts, for base camp ("Yoshida Trail 5th Station"). */
   startName: string;
   startM: number;
+  summitName: string;
   summitM: number;
   worldW: number;
   summitX: number;
@@ -33,7 +36,7 @@ export interface Mountain {
   greetings: { up: string[]; down: string[] };
   /** [x, metres] waypoints; altitude eases between them. */
   profile: [number, number][];
-  /** Mountain huts along the route. */
+  /** Huts, camps and landmarks along the route. */
   stops: Stop[];
   peak: number;
   /** Must be summited before this one opens. */
@@ -47,6 +50,7 @@ const FUJI: Mountain = {
   route: 'Yoshida Trail',
   startName: 'Yoshida Trail 5th Station',
   startM: 2305,
+  summitName: 'Crater rim',
   summitM: 3776,
   worldW: 20000,
   summitX: 19700,
@@ -68,15 +72,63 @@ const FUJI: Mountain = {
     [20000, 3776],
   ],
   stops: [
-    { x: 2200, name: '6th Station', m: 2390 },
-    { x: 7000, name: '7th Station', m: 2700 },
-    { x: 12500, name: '8th Station', m: 3100 },
-    { x: 17500, name: '9th Station', m: 3600 },
+    { x: 2200, name: '6th Station', kind: 'hut', m: 2390 },
+    { x: 7000, name: '7th Station', kind: 'hut', m: 2700 },
+    { x: 12500, name: '8th Station', kind: 'hut', m: 3100 },
+    { x: 17500, name: '9th Station', kind: 'hut', m: 3600 },
   ],
   peak: 0,
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI];
+/**
+ * Kilimanjaro, Machame Route: from Machame Gate (1,640 m) through rainforest, heath and
+ * alpine desert to Uhuru Peak (5,895 m). Day 3 climbs to Lava Tower (4,630 m) and then
+ * drops to sleep at Barranco Camp: the classic "climb high, sleep low".
+ */
+const KILIMANJARO: Mountain = {
+  id: 'kilimanjaro',
+  name: 'Kilimanjaro',
+  route: 'Machame Route',
+  startName: 'Machame Gate',
+  startM: 1640,
+  summitName: 'Uhuru Peak',
+  summitM: 5895,
+  worldW: 42000,
+  summitX: 41500,
+  pxPerM: 0.9,
+  baseCoins: 300,
+  summitBonus: 200,
+  // Rainforest gives way to heath and moorland around 2,800 m; little grows above 4,000 m.
+  treelineM: 2800,
+  shrublineM: 4000,
+  // "Jambo!" (hello); "Pole pole!" (slowly, slowly) is what everyone says to climbers on Kilimanjaro.
+  greetings: { up: ['Jambo!', 'Habari?', 'Jambo!'], down: ['Pole pole!', 'Jambo!', 'Pole pole!'] },
+  profile: [
+    [0, 1640],
+    [7000, 2835],
+    [14000, 3850],
+    [19500, 4630],
+    [24000, 3960],
+    [28500, 3995],
+    [34000, 4673],
+    [39500, 5756],
+    [41500, 5895],
+    [42000, 5895],
+  ],
+  stops: [
+    { x: 7000, name: 'Machame Camp', kind: 'camp', m: 2835 },
+    { x: 14000, name: 'Shira Camp', kind: 'camp', m: 3850 },
+    { x: 19500, name: 'Lava Tower', kind: 'landmark', m: 4630 },
+    { x: 24000, name: 'Barranco Camp', kind: 'camp', m: 3960 },
+    { x: 28500, name: 'Karanga Camp', kind: 'camp', m: 3995 },
+    { x: 34000, name: 'Barafu Camp', kind: 'camp', m: 4673 },
+    { x: 39500, name: 'Stella Point', kind: 'landmark', m: 5756 },
+  ],
+  peak: 1,
+  unlockAfter: 'fuji',
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;

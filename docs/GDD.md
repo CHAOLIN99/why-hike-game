@@ -81,7 +81,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
   - From 0.3, **Headache**: stamina recovers up to 50% slower, walking up to 30% slower.
   - From 0.7, **Altitude sick**: also costs up to 12 health per game hour.
   - On Fuji a fast climber gets a mild headache near the top; rushing high on bigger peaks gets dangerous.
-- **Sleeping** is how you adapt: the ceiling rises to 600 m above where you slept, or 800 m if you climbed at least 300 m higher that day ("climb high, sleep low"). Sickness eases by 0.7 after sleeping at or below the ceiling, by 0.3 up to 300 m above it, and gets 0.2 worse higher than that.
+- **Sleeping** is how you adapt: the ceiling rises to 600 m above where you slept, or 800 m if you climbed at least 300 m higher that day ("climb high, sleep low"). Sickness eases by 0.7 after sleeping at or below the ceiling, by 0.3 up to 500 m above it (guides advise sleeping no more than about 500 m higher per night above 3,000 m), and gets 0.2 worse higher than that.
 
 ## 8. Weather ✅ (built: clear, hot sun, rain, cold) 🟡 (planned: wind, fog, snow, storm, whiteout)
 Weather changes what hiking costs. Multipliers are relative to clear weather and stack:
@@ -145,6 +145,9 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 
 ## 14. Mountain ladder & MVP shop
 **Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.
+
+**Kilimanjaro ✅ (built):** Machame Route, Machame Gate (1,640 m) → Uhuru Peak (5,895 m). Crew camps at Machame (2,835 m), Shira (3,850 m), Barranco (3,960 m), Karanga (3,995 m) and Barafu (4,673 m); landmarks at Lava Tower (4,630 m) and Stella Point (5,756 m). Opens after summiting Fuji. At a camp (S at your tent): rest in the tent, or sleep until 06:00 for free with crew dinner and breakfast; there is no shop, so carry what you need. Rainforest to 2,800 m, heath to 4,000 m, then bare rock. Hikers greet with "Jambo!" and "Pole pole!" (slowly, slowly). Coins: 300 × share climbed, +200 at Uhuru Peak.
+- Playtested by simulation: the standard itinerary (a night at each camp, via Lava Tower) gives a slight touch of altitude on day 2 and a headache (0.37) on the summit push, reaching the top at full health. Rushing to the top without sleeping brings a headache from 3,763 m, sickness from 3,915 m and a collapse at about 4,670 m.
 
 **MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp
 

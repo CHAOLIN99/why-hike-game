@@ -177,11 +177,11 @@ describe('sleepAtStop', () => {
     expect(sleep({ sleepM: 3960, dayMaxM: 4630 }).body.ceilingM).toBe(4760);
   });
 
-  it('eases altitude sickness: a lot at or below the ceiling, a little just above it, worse well above it', () => {
+  it('eases altitude sickness: a lot at or below the ceiling, a little up to 500 m above it, worse higher', () => {
     const sick = { ...freshBody(), ams: 0.8 };
     expect(sleep({ sleepM: 2700 }, sick).body.ams).toBeCloseTo(0.1);
-    expect(sleep({ sleepM: 3100 }, sick).body.ams).toBeCloseTo(0.5);
-    expect(sleep({ sleepM: 3500 }, sick).body.ams).toBeCloseTo(1);
+    expect(sleep({ sleepM: 3450 }, sick).body.ams).toBeCloseTo(0.5);
+    expect(sleep({ sleepM: 3600 }, sick).body.ams).toBeCloseTo(1);
   });
 
   it('a hut night with dinner and breakfast does not starve you, even arriving hungry', () => {
