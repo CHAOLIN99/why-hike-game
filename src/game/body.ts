@@ -69,7 +69,8 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (hunger <= 0) healthPerH -= 10;
   if (thirst <= 0) healthPerH -= 15;
   if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
-  if (c.activity === 'rest' && hunger > 50 && thirst > 50) healthPerH += 3;
+  // Sitting down lets the body recover, as long as it is not starving or parched.
+  if (c.activity === 'rest' && hunger > 20 && thirst > 20) healthPerH += 12;
   const health = clamp(b.health + healthPerH * hours);
 
   return { health, hunger, thirst, stamina, wet };

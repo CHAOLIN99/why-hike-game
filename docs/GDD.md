@@ -29,7 +29,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Walk | A / D | Slower uphill, when tired, hurt, heavy-packed, on wet ground or in the dark |
 | Jump | W (or Space) | Costs 8 stamina; shorter when tired or heavy-packed |
 | Sprint | Shift (hold) | Burns stamina fast |
-| Rest | R (hold) | The hiker sits down, sets the pack aside and recovers stamina |
+| Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 12 per game hour if not starving or parched |
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |

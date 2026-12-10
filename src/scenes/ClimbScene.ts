@@ -88,6 +88,8 @@ export class ClimbScene extends Phaser.Scene {
   private drops: { x: number; y: number }[] = [];
   private shown = new Set<string>();
   private paused = false;
+  /** Sitting down: toggled with R, ended by R or by walking or jumping. */
+  private resting = false;
   private ended = false;
 
   constructor() {
@@ -100,7 +102,7 @@ export class ClimbScene extends Phaser.Scene {
     this.pack = { ...save.pack };
     this.body = freshBody();
     Object.assign(this, { rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: FUJI.startM, paused: false, ended: false });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: FUJI.startM, paused: false, ended: false, resting: false });
   }
 
   create(): void {
@@ -127,6 +129,13 @@ export class ClimbScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
     this.keys.S.on('down', () => this.toggleHut());
+    this.keys.R.on('down', () => {
+      if (this.paused || this.ended || !this.grounded) return;
+      this.resting = !this.resting;
+      this.toast(this.resting ? 'You sit down to rest. Press R to get up.' : 'You get up.');
+    });
+    // Even a quick tap on A or D gets the hiker up (key-down and key-up can fall between frames).
+    for (const key of ['A', 'D'] as const) this.keys[key].on('down', () => (this.resting = false));
     for (const u of USE_KEYS) this.keys[u.key].on('down', () => this.useItem(u.use));
     this.keys.ESC.on('down', () => this.togglePause());
     this.keys.TAB.on('down', () => this.togglePause());
@@ -197,8 +206,8 @@ export class ClimbScene extends Phaser.Scene {
       const x0 = st.x - 80;
       const x1 = st.x + 80;
       const y = this.groundY(st.x);
-      g.fillStyle(PAL.steel, 0.5); // stone footing, so the hut sits into the uneven slope
-      g.fillRect(x0 - 4, y - 4, x1 - x0 + 8, 24);
+      g.fillStyle(PAL.steel, 0.35); // stone footing, so the hut sits into the uneven slope
+      g.fillRect(x0 - 4, y - 4, x1 - x0 + 8, 10);
       g.fillStyle(PAL.card, 1);
       g.fillRect(x0, y - 38, x1 - x0, 38);
       g.lineStyle(1, PAL.sky, 0.8);
@@ -253,7 +262,7 @@ export class ClimbScene extends Phaser.Scene {
       fixed(card(this, 486 + i * 104, 636, 96, 52));
       this.slotTexts.push(fixed(text(this, 534 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
     });
-    fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R rest · Esc pause', 12, PAL.muted).setOrigin(1, 1));
+    fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · Esc pause', 12, PAL.muted).setOrigin(1, 1));
     this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
     this.doorPrompt = text(this, 0, 0, 'S · Enter the hut', 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false);
   }
@@ -464,7 +473,8 @@ export class ClimbScene extends Phaser.Scene {
 
     // Vertical.
     const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE);
-    if (this.grounded && jump) {
+    if (this.resting && jump) this.resting = false; // W while sitting gets up rather than jumping
+    else if (this.grounded && jump) {
       if (b.stamina >= JUMP_COST) {
         this.vy = -JUMP_V * (heavy ? 0.9 : 1) * (b.stamina < 20 ? 0.85 : 1);
         this.grounded = false;
@@ -496,7 +506,7 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     // Body.
-    const resting = this.grounded && dir === 0 && k.R.isDown;
+    const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
     this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, altAt(this.x) - startAltM), activity, rain, jacket: gear('rainJacket'), hot: !rain && hour >= 10 && hour < 15, altitudeM: altAt(this.x), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;

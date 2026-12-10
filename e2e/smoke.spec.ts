@@ -34,8 +34,14 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
     let t = performance.now();
     const x0 = s.x;
     s.keys.D.isDown = true;
-    for (let i = 0; i < 500; i++) g.step((t += 40), 40);
+    // Simulate without rendering: on CI's software GPU, 500 queued renders made the
+    // next screenshot wait minutes. Render one frame at the end instead.
+    for (let i = 0; i < 500; i++) g.scene.update((t += 40), 40);
     s.keys.D.isDown = false;
+    // The camera follows during rendering, so snap it to the hiker before the one real frame.
+    s.cameras.main.setLerp(1, 1);
+    g.step((t += 40), 40);
+    g.step((t += 40), 40);
     return { dx: s.x - x0, maxAltM: s.maxAltM, thirst: s.body.thirst, minutes: s.minutes };
   });
   expect(climbed.dx).toBeGreaterThan(1500);
@@ -60,7 +66,7 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
     const g = (window as any).__game;
     g.scene.getScene('Climb').end('turnedBack');
     let t = performance.now();
-    for (let i = 0; i < 40 && !g.scene.isActive('Result'); i++) g.step((t += 50), 50);
+    for (let i = 0; i < 40 && !g.scene.isActive('Result'); i++) g.scene.update((t += 50), 50);
     g.step((t += 50), 50);
   });
   await expect.poll(() => active(page)).toEqual(['Result']);

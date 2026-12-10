@@ -49,6 +49,12 @@ describe('tickBody', () => {
     expect(hour({ rain: true, trait: 'warm' }, soaked).health).toBe(100);
   });
 
+  it('resting heals 12 health per game hour unless starving or parched', () => {
+    const hurt = { ...freshBody(), health: 50 };
+    expect(hour({ activity: 'rest' }, hurt).health).toBeCloseTo(62);
+    expect(hour({ activity: 'rest' }, { ...hurt, hunger: 10 }).health).toBeCloseTo(50);
+  });
+
   it('sprinting spends stamina and resting restores it', () => {
     const tired = { ...freshBody(), stamina: 50 };
     expect(tickBody(tired, { ...base, dtSec: 1, activity: 'sprint' }).stamina).toBeCloseTo(36);
