@@ -8,7 +8,7 @@ import { PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
-import { button, card, meter, text } from '../ui/widgets';
+import { button, card, coins, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
 
@@ -58,7 +58,7 @@ export class BaseCampScene extends Phaser.Scene {
     add(text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600'));
     const m = mountain(save.mountain);
     add(text(this, 40, 66, `Base camp · ${m.name}, ${m.startName}, ${m.startM.toLocaleString('en-US')} m`, 15, PAL.muted));
-    add(text(this, VIEW_W - 40, 34, `${save.coins} coins`, 18, PAL.deep, '600').setOrigin(1, 0));
+    add(text(this, VIEW_W - 40, 34, coins(save.coins), 18, PAL.deep, '600').setOrigin(1, 0));
 
     this.renderHikers(add);
     this.renderShop(add);

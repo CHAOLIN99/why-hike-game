@@ -10,9 +10,13 @@ export interface Body {
   thirst: number;
   stamina: number;
   wet: number;
+  /** The altitude (m) the body is used to; above it, altitude sickness builds. */
+  ceilingM: number;
+  /** Altitude sickness, 0..1: a headache from 0.3, real sickness that costs health from 0.7. */
+  ams: number;
 }
 
-export type Activity = 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
+export type Activity = 'sleep' | 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
 
 export interface Conditions {
   /** Real seconds elapsed. */
@@ -33,7 +37,13 @@ export interface Conditions {
 /** One real second is two game minutes, so a game hour lasts 30 s. */
 export const GAME_MIN_PER_SEC = 2;
 
-export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0 });
+export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM: 3000, ams: 0 });
+
+export const HEADACHE = 0.3;
+export const SICK = 0.7;
+
+/** Walking speed multiplier from altitude sickness (down to 70% at its worst). */
+export const amsSpeed = (ams: number) => 1 - 0.3 * ams;
 
 const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
 
@@ -45,7 +55,7 @@ function maxStamina(b: Body): number {
 }
 
 // Per real second.
-const STAMINA_RATE: Record<Activity, number> = { rest: 14, stand: 7, walk: 3, climb: -1.5, sprint: -14 };
+const STAMINA_RATE: Record<Activity, number> = { sleep: 20, rest: 14, stand: 7, walk: 3, climb: -1.5, sprint: -14 };
 // Per game hour.
 const ROADSIDE_HEAL_PER_H = 4;
 const HUNGER_PER_H = 8;
@@ -76,7 +86,7 @@ export function weatherEffect(c: Pick<Conditions, 'hot' | 'rain' | 'cold' | 'tra
 
 export function tickBody(b: Body, c: Conditions): Body {
   const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
-  const effort = c.activity === 'sprint' ? 2 : c.activity === 'rest' ? 0.7 : 1;
+  const effort = { sleep: 0.4, rest: 0.7, stand: 1, walk: 1, climb: 1, sprint: 2 }[c.activity];
   const thrift = c.trait === 'efficient' ? 0.8 : 1;
   const w = weatherEffect(c);
   const thirstMul = w.thirst * (c.altitudeM > 3000 ? 1.3 : 1);
@@ -87,9 +97,13 @@ export function tickBody(b: Body, c: Conditions): Body {
   // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
   const wet = c.rain && !c.jacket ? clamp(b.wet + 2 * hours, 1) : clamp(b.wet - hours, 1);
 
+  // Altitude sickness builds faster the further above the acclimatized ceiling, and fades below it.
+  const over = c.altitudeM - b.ceilingM;
+  const ams = clamp(over > 0 ? b.ams + (over / 1000) * 0.6 * hours : b.ams - 0.5 * hours, 1);
+
   let rate = STAMINA_RATE[c.activity];
   if (c.trait === 'fast' && c.activity === 'sprint') rate *= 0.6;
-  if (rate > 0) rate *= w.recover * (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1);
+  if (rate > 0) rate *= w.recover * (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1) * (1 - 0.5 * ams);
   else rate *= w.spend;
   const stamina = clamp(b.stamina + rate * c.dtSec, maxStamina({ ...b, hunger }));
 
@@ -97,11 +111,12 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (hunger <= 0) healthPerH -= 10;
   if (thirst <= 0) healthPerH -= 15;
   if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
+  if (ams > SICK) healthPerH -= (12 * (ams - SICK)) / (1 - SICK);
   // Sitting by the trail mostly catches your breath; real recovery happens in a hut (restInHut).
-  if (c.activity === 'rest' && fedAndWatered(hunger, thirst)) healthPerH += ROADSIDE_HEAL_PER_H;
+  if ((c.activity === 'rest' || c.activity === 'sleep') && fedAndWatered(hunger, thirst)) healthPerH += ROADSIDE_HEAL_PER_H;
   const health = clamp(b.health + healthPerH * hours);
 
-  return { health, hunger, thirst, stamina, wet };
+  return { ...b, health, hunger, thirst, stamina, wet, ams };
 }
 
 export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
@@ -128,6 +143,56 @@ export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
   const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, altitudeM, trait });
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
   return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal) };
+}
+
+/** When a night's sleep ends. */
+export const WAKE_HOUR = 6;
+/** Sleeping is only possible from mid-afternoon. */
+export const SLEEP_FROM_HOUR = 14;
+const NIGHT_HEAL = 30;
+const DINNER = 50;
+const BREAKFAST = 30;
+
+/**
+ * Sleeping at a hut or camp until 06:00. With meals there is dinner before the night and
+ * breakfast after (a hut's, or the crew's at camp); sleep itself burns food and water at
+ * 40% of the walking rate. You wake rested and dry. Sleeping is also how the body adapts
+ * to altitude: the ceiling rises to 600 m above where you slept, or 800 m if you climbed
+ * 300 m higher earlier that day ("climb high, sleep low"). Altitude sickness eases a lot
+ * after sleeping at or below the ceiling, a little up to 300 m above it, and gets worse
+ * after sleeping higher than that.
+ */
+export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM: number; minutes: number; meals: boolean }): { body: Body; minutes: number } {
+  const day = Math.floor(c.minutes / 1440);
+  const wake = (c.minutes % 1440 < WAKE_HOUR * 60 ? day : day + 1) * 1440 + WAKE_HOUR * 60;
+  const fed = c.meals ? { ...b, hunger: clamp(b.hunger + DINNER), thirst: clamp(b.thirst + DINNER) } : b;
+  const night = tickBody(fed, {
+    dtSec: (wake - c.minutes) / GAME_MIN_PER_SEC,
+    gainM: 0,
+    activity: 'sleep',
+    rain: false,
+    jacket: true,
+    hot: false,
+    cold: true,
+    // The night's effect on altitude sickness is decided below, not accumulated hour by hour.
+    altitudeM: Math.min(c.sleepM, b.ceilingM),
+    trait: c.trait,
+  });
+  const hunger = clamp(night.hunger + (c.meals ? BREAKFAST : 0));
+  const thirst = clamp(night.thirst + (c.meals ? BREAKFAST : 0));
+  const climbedHigh = c.dayMaxM > c.sleepM + 300;
+  const above = c.sleepM - b.ceilingM;
+  const ams = above <= 0 ? Math.max(0, b.ams - 0.7) : above <= 300 ? Math.max(0, b.ams - 0.3) : clamp(b.ams + 0.2, 1);
+  const body: Body = {
+    ...night,
+    hunger,
+    thirst,
+    wet: 0,
+    health: clamp(night.health + (fedAndWatered(hunger, thirst) ? NIGHT_HEAL : 0)),
+    ceilingM: Math.max(b.ceilingM, c.sleepM + (climbedHigh ? 800 : 600)),
+    ams,
+  };
+  return { body: { ...body, stamina: maxStamina(body) }, minutes: wake };
 }
 
 /** Health lost from a fall of `dropPx` pixels. Short hops are free. */

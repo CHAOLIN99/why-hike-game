@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { css, FONT, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 
+/** "1 coin", "267 coins". */
+export const coins = (n: number): string => `${n} ${n === 1 ? 'coin' : 'coins'}`;
+
 export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 15, color: number = PAL.deep, weight = '400'): Phaser.GameObjects.Text {
   return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: css(color), fontStyle: weight, resolution: 2 });
 }

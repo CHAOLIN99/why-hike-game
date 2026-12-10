@@ -75,10 +75,13 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 | Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down, medicine |
 | HAPE / HACE (severe) | Ignoring AMS above about 5,000 m | Fast health drain, distorted controls | Go down immediately, oxygen, medicine |
 
-## 7. Altitude & acclimatization 🟡
-- **Altitude zones:** below 2,500 m safe · 2,500–5,000 m AMS risk · 5,000–8,000 m high risk · above 8,000 m **death zone** (health slowly drains no matter what; oxygen tanks are needed).
-- **Acclimatization level** goes up by sleeping at a camp. Each night raises your safe ceiling by about 600 m. Climb above your ceiling and AMS risk rises.
-- This makes the expedition loop real: **climb high, sleep low** becomes a strategy you can actually use.
+## 7. Altitude & acclimatization ✅ (as built)
+- **Ceiling:** the altitude the body is used to. It starts at 3,000 m.
+- **Altitude sickness (0–1)** builds while above the ceiling, by 0.6 × (metres above ÷ 1,000) per game hour, and fades by 0.5 per game hour below it.
+  - From 0.3, **Headache**: stamina recovers up to 50% slower, walking up to 30% slower.
+  - From 0.7, **Altitude sick**: also costs up to 12 health per game hour.
+  - On Fuji a fast climber gets a mild headache near the top; rushing high on bigger peaks gets dangerous.
+- **Sleeping** is how you adapt: the ceiling rises to 600 m above where you slept, or 800 m if you climbed at least 300 m higher that day ("climb high, sleep low"). Sickness eases by 0.7 after sleeping at or below the ceiling, by 0.3 up to 300 m above it, and gets 0.2 worse higher than that.
 
 ## 8. Weather ✅ (built: clear, hot sun, rain, cold) 🟡 (planned: wind, fog, snow, storm, whiteout)
 Weather changes what hiking costs. Multipliers are relative to clear weather and stack:
@@ -97,7 +100,7 @@ On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill �
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
 - Each mountain's real elevation and camp heights are shown on an altitude HUD. The level itself is compressed so it plays well.
 - **Trail life:** other hikers walk the trail, about 70% going up and 30% coming down, at their own pace; they often stop to sit at a hut. Passing hikers greet you (on Fuji: "Konnichiwa!", and "Ganbatte!" from those coming down). Trees grow below the treeline (2,500 m on Fuji) and shrink towards it; low shrubs reach 2,750 m. Small flocks of birds cross the sky in daylight, below 3,200 m and not in rain.
-- **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, +20 health if not starving or parched, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. Overnight stays and the toilet fee are not built yet.
+- **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, +20 health if not starving or parched, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. **Stay the night** (from 14:00, at hut prices from a base of 60 coins): dinner (+50 food and water), sleep until 06:00 (food and water drain at 40% of the walking rate), breakfast (+30), +30 health if fed, full stamina, dry clothes, and acclimatization (§7). The climb then continues as Day 2, with its own weather. The toilet fee is not built.
 - **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
 - **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.
