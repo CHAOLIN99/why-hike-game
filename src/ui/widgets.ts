@@ -1,0 +1,59 @@
+import Phaser from 'phaser';
+import { css, FONT, PAL } from '../art/palette';
+
+export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 15, color: number = PAL.deep, weight = '400'): Phaser.GameObjects.Text {
+  return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: css(color), fontStyle: weight, resolution: 2 });
+}
+
+export function card(scene: Phaser.Scene, x: number, y: number, w: number, h: number, selected = false): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics();
+  g.fillStyle(PAL.card, 1);
+  g.fillRoundedRect(x, y, w, h, 12);
+  g.lineStyle(selected ? 2 : 1, selected ? PAL.deep : PAL.sky, 1);
+  g.strokeRoundedRect(x, y, w, h, 12);
+  return g;
+}
+
+/** A rounded button. Disabled buttons are drawn faded and ignore clicks. */
+export function button(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  label: string,
+  onClick: () => void,
+  opts: { primary?: boolean; enabled?: boolean } = {},
+): Phaser.GameObjects.Container {
+  const { primary = false, enabled = true } = opts;
+  const g = scene.add.graphics();
+  const draw = (hover: boolean) => {
+    g.clear();
+    g.fillStyle(primary ? PAL.deep : hover ? PAL.bg : PAL.card, 1);
+    g.fillRoundedRect(0, 0, w, h, h / 2);
+    g.lineStyle(1.5, primary ? PAL.deep : PAL.steel, 1);
+    g.strokeRoundedRect(0, 0, w, h, h / 2);
+  };
+  draw(false);
+  const t = text(scene, w / 2, h / 2, label, 14, primary ? PAL.card : PAL.deep, '600').setOrigin(0.5);
+  const c = scene.add.container(x, y, [g, t]).setSize(w, h).setAlpha(enabled ? 1 : 0.4);
+  if (enabled) {
+    c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
+    c.input!.cursor = 'pointer';
+    c.on('pointerover', () => draw(true));
+    c.on('pointerout', () => draw(false));
+    c.on('pointerup', onClick);
+  }
+  return c;
+}
+
+/** A labelled pill meter, value 0..1. */
+export function meter(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, value: number, color: number = PAL.steel): void {
+  g.fillStyle(PAL.sky, 0.35);
+  g.fillRoundedRect(x, y, w, h, h / 2);
+  const v = Phaser.Math.Clamp(value, 0, 1);
+  if (v > 0) {
+    g.fillStyle(color, 1);
+    g.fillRoundedRect(x, y, Math.max(h, w * v), h, h / 2);
+  }
+}

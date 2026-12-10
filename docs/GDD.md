@@ -1,0 +1,158 @@
+# Why Hike? — Game Design Doc (living draft)
+
+_Title: Why Hike? · Last updated: 2026-12-09_
+_Status legend: ✅ locked · 🟡 proposed (open to discussion) · ❓ open question_
+
+## 1. Pitch
+A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker up the world's most famous mountains on multi-day expeditions, managing hunger, thirst, stamina, body temperature, illness and weather. Reaching the summit (or retreating safely) earns **Hiking Coins** to spend on gear, food and supplies for the next, harder peak.
+
+## 2. Locked decisions ✅
+| Area | Decision |
+|---|---|
+| Platform / tech | Web: **Phaser 3 + TypeScript + Vite** (can be wrapped for mobile later) |
+| View | **2D side-scroller**: the hiker moves left→right up a sloped mountain profile |
+| Run structure | **Multi-day expedition**: camps, day/night cycle, acclimatization |
+| Art | **Flat and minimal** (style of the owner's GitHub tide chart): soft translucent layered shapes, a simple stick figure, small system-font text, slow gentle motion. Palette **Sage forest**: #EBEBD8 · #9BA685 · #637545 · #455230. Style only: no copied shapes, characters or titles from other works |
+| Controls | **Direct control**: walk, jump, scramble |
+| Fail state | **Rescued, lose some** |
+| Hiker | **One hiker, chosen from 4 characters**, each with a perk |
+| Tone | **Funny but real**: real survival rules, deadpan humor; failures are comic, not grim |
+| Inventory | **Opening the backpack pauses the game**; quick slots 1–4 work in real time |
+| Gear | **Permanent**: no durability; coins go to upgrades and consumables |
+| Mountains | **Real route, camp names and heights, compressed** for fun platforming |
+
+---
+
+## 3. Controls 🟡
+| Action | Keyboard | Notes |
+|---|---|---|
+| Move | A/D or ←/→ | Walking speed depends on slope, pack weight and stamina |
+| Jump | Space | Jump height shrinks when stamina is low or the pack is heavy |
+| Sprint | Shift (hold) | Burns stamina fast |
+| Scramble / climb | W or ↑ against rock or a ladder | Slow; constant stamina drain; fall if stamina reaches 0 |
+| Brace | S or ↓ (hold) | Stops strong wind from pushing you; prevents sliding on ice |
+| Interact | E | Water source, campsite, NPC hiker, pick up item |
+| Quick slots | 1–4 | Eat, drink or use an item from the hotbar |
+| Backpack | Tab | Full inventory; **pauses the game** |
+| Rest | R (hold) | Sit down and recover stamina; time keeps passing |
+
+**Movement feel:** grounded and weighty, not floaty like Mario. Falling more than about 3 body-heights does damage, and a bad landing can sprain an ankle.
+
+**Terrain types:** dirt trail · rocks and boulders (jump) · scree (slippery when going down) · rock wall (scramble) · snow (slow) · ice (slide unless wearing crampons) · fixed ropes and ladders (need the right gear) · crevasses (fatal gap without a rope or ladder) · streams (water source, but wet feet).
+
+## 4. Time & pacing 🟡
+- **1 in-game hour = 30 real seconds.** A 12-hour climbing day lasts about 6 minutes.
+- **Day:** 06:00–18:00. **Night:** 18:00–06:00. Climbing at night needs a headlamp, is darker and colder, and makes falls more likely.
+- **Camping** skips to morning in a short sequence (cook → sleep → wake-up report).
+- **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
+
+## 5. Survival stats 🟡
+All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collapses, which triggers a rescue.
+
+| Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
+|---|---|---|---|
+| Hunger | −4 (×1.5 in cold, ×2 when sprinting or scrambling) | −15% max stamina | Health −5/hr |
+| Thirst | −6 (×1.5 in heat or above 3,000 m) | Blurry screen edges, slower stamina regen | Health −8/hr |
+| Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
+| Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
+
+**Body temperature** is a separate gauge with a comfort band in the middle:
+- **Cold side:** wind chill, snow, night, wet clothes. Leads to shivering (shaky controls), then hypothermia.
+- **Hot side:** strong sun at low altitude while wearing heavy layers. Leads to heat exhaustion (thirst drains ×2).
+- Clothing layers move the comfort band. Being **wet** pushes you hard toward cold until you dry off at camp or in the sun.
+
+## 6. Illness & conditions 🟡
+Conditions are status effects, not extra bars. Each one has a cause, a symptom you can feel in play, and a cure.
+
+| Condition | Cause | Effect | Cure |
+|---|---|---|---|
+| Blisters | Cheap boots, long days | −10% speed | Blister kit, better boots |
+| Sprained ankle | Hard landing | −30% speed, no sprinting | Bandage + rest |
+| Stomach bug | Drinking untreated water | Hunger/thirst drain ×2, random stops | Medicine; prevented by a filter or tablets |
+| Hypothermia | Body temp very cold too long | Health drain, slow controls | Warm up: tent, stove, layers |
+| Frostbite | Extreme cold without proper gloves or boots | Permanent −max health for that climb | Prevention only (gear) |
+| Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down, medicine |
+| HAPE / HACE (severe) | Ignoring AMS above about 5,000 m | Fast health drain, distorted controls | Go down immediately, oxygen, medicine |
+
+## 7. Altitude & acclimatization 🟡
+- **Altitude zones:** below 2,500 m safe · 2,500–5,000 m AMS risk · 5,000–8,000 m high risk · above 8,000 m **death zone** (health slowly drains no matter what; oxygen tanks are needed).
+- **Acclimatization level** goes up by sleeping at a camp. Each night raises your safe ceiling by about 600 m. Climb above your ceiling and AMS risk rises.
+- This makes the expedition loop real: **climb high, sleep low** becomes a strategy you can actually use.
+
+## 8. Weather 🟡
+- **Types:** Clear · Hot sun · Cloudy · Rain · Fog · Wind · Snow · Storm · Whiteout
+- **Effects:**
+  - Rain: wet, slippery
+  - Fog: short view distance
+  - Wind: pushes the hiker sideways (brace to resist), plus wind chill
+  - Snow: slows movement and builds up on the trail
+  - Storm: wind + snow/rain + lightning near ridges
+  - Whiteout: almost no visibility, and you can lose the trail
+- **Forecast:** at base camp and each camp you see a 3-day forecast with % chances. It's accurate about 70% of the time for tomorrow and less for later days. Buying a weather radio makes it more accurate.
+- Weather changes in blocks of a few hours, with a warning (clouds rolling in, wind sound) before bad weather arrives.
+
+## 9. Mountain structure 🟡
+- Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
+- Each mountain's real elevation and camp heights are shown on an altitude HUD. The level itself is compressed so it plays well.
+- **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
+- **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
+- **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.
+
+## 10. Events 🟡
+Short pop-up choices or encounters during the climb, for example:
+- Another hiker offers to trade food for water
+- An injured hiker asks for help (spend time and supplies, earn a coin bonus)
+- Rockfall warning: wait or run
+- A shortcut that's riskier but faster
+- A lost item on the trail
+- A mountain animal steals your snack (a comedy beat)
+
+## 11. Inventory & weight 🟡
+- Backpacks have a **weight capacity**: day pack 8 kg · trekking pack 15 kg · expedition pack 25 kg.
+- **Load above 70%:** jumps are shorter, stamina drains faster, and falls do more damage.
+- **Worn gear** (boots, layers, gloves, crampons) goes in equipment slots and counts toward weight.
+- **Hotbar:** 4 quick-use slots.
+- Food is light vs heavy (energy bar 0.1 kg/+10 hunger vs canned stew 0.5 kg/+35 hunger and warmth). Water is heavy (1 L = 1 kg), so filters and stoves pay off.
+
+## 12. Economy 🟡
+**Coins per climb:**
+```
+coins = mountain_base × (max_height_reached / summit_height)
+      + summit_bonus (if summited)
+      + safe_return_bonus (if you got back down without a rescue)
+      + condition_bonus (health at the end)
+      + event_bonuses (helping hikers, photos, etc.)
+```
+- **Rescue penalty:** you keep **50%** of the coins you earned, and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
+- **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear (crampons + ice axe for the Alps, an oxygen system for Everest).
+- **Gear tiers:** basic → good → pro (lighter and stronger). Upgrades are permanent.
+
+## 13. Hikers (original characters) 🟡
+| Hiker | Archetype | Perk | Drawback |
+|---|---|---|---|
+| Boulder (light pack, beanie, tallest) | Big, sturdy one | Cold resistant, +20% carry | Slower, shorter jump |
+| Zippy (sage pack, cap) | Hyper sprinter | +15% speed, cheap sprinting | Hunger drains faster |
+| Moss (olive pack, smallest) | Calm, efficient | Hunger/thirst drain −20% | Weaker in the heat |
+| Patch (light pack, headband) | The "medic" | Medical items +50% effective, recovers from illness faster | Lower base stamina |
+
+Names are TBD. Every hiker can climb every mountain; the perks only change your strategy.
+
+## 14. Mountain ladder & MVP shop
+**Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.
+
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · water filter · rain jacket · better boots · first-aid kit · headlamp
+
+## 15. Title shortlist
+**Why Hike?** (chosen 2026-12-09; repo `why-hike`)
+
+## 16. Open questions ❓
+1. Exact coin amounts and shop prices (to tune after the vertical slice)
+2. Hiker names
+3. Sound and music direction
+
+## 17. Phases
+- **Phase 0, decisions** ✅
+- **Phase 1:** flat-style test ✅ → Mount Fuji vertical slice (1 day, hunger/thirst/stamina/health, sun + rain, rescue, coins, MVP shop)
+- **Phase 2, systems:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, saving
+- **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
+- **Phase 4, polish:** animation, sound, title screen, touch controls and a mobile wrapper

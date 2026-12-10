@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { applyEffect, fallDamage, freshBody, tickBody, type Conditions } from '../src/game/body';
+
+const base: Conditions = { dtSec: 30, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
+const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
+
+describe('tickBody', () => {
+  it('drains 8 food and 12 water per game hour of walking', () => {
+    const b = hour();
+    expect(b.hunger).toBeCloseTo(92);
+    expect(b.thirst).toBeCloseTo(88);
+  });
+
+  it('drains water faster above 3,000 m', () => {
+    expect(hour({ altitudeM: 3200 }).thirst).toBeLessThan(hour().thirst);
+  });
+
+  it('the efficient hiker drains 20% less', () => {
+    expect(100 - hour({ trait: 'efficient' }).hunger).toBeCloseTo(8 * 0.8);
+  });
+
+  it('starvation and dehydration cost health', () => {
+    const empty = { ...freshBody(), hunger: 0, thirst: 0 };
+    expect(hour({}, empty).health).toBeCloseTo(75);
+  });
+
+  it('a jacket keeps the hiker dry in rain', () => {
+    expect(hour({ rain: true, jacket: true }).wet).toBe(0);
+    expect(hour({ rain: true }).wet).toBe(1);
+  });
+
+  it('being soaked chills everyone except the warm hiker', () => {
+    const soaked = { ...freshBody(), wet: 1 };
+    expect(hour({ rain: true, trait: 'fast' }, soaked).health).toBeLessThan(100);
+    expect(hour({ rain: true, trait: 'warm' }, soaked).health).toBe(100);
+  });
+
+  it('sprinting spends stamina and resting restores it', () => {
+    const tired = { ...freshBody(), stamina: 50 };
+    expect(tickBody(tired, { ...base, dtSec: 1, activity: 'sprint' }).stamina).toBeCloseTo(36);
+    expect(tickBody(tired, { ...base, dtSec: 1, activity: 'rest' }).stamina).toBeCloseTo(64);
+  });
+
+  it('hunger caps stamina at 85', () => {
+    const hungry = { ...freshBody(), hunger: 20, stamina: 85 };
+    expect(tickBody(hungry, { ...base, dtSec: 5, activity: 'rest' }).stamina).toBe(85);
+  });
+});
+
+describe('applyEffect', () => {
+  it('clamps to 100', () => {
+    expect(applyEffect({ ...freshBody(), thirst: 90 }, { thirst: 45 }, 'warm').thirst).toBe(100);
+  });
+
+  it('first aid heals 50% more for the medic', () => {
+    const hurt = { ...freshBody(), health: 20 };
+    expect(applyEffect(hurt, { health: 40 }, 'warm').health).toBe(60);
+    expect(applyEffect(hurt, { health: 40 }, 'medic').health).toBe(80);
+  });
+});
+
+describe('fallDamage', () => {
+  it('is free up to 150 px and halved by boots', () => {
+    expect(fallDamage(150, false)).toBe(0);
+    expect(fallDamage(250, false)).toBeCloseTo(12);
+    expect(fallDamage(250, true)).toBeCloseTo(6);
+  });
+});

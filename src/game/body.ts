@@ -1,0 +1,87 @@
+import type { Effect } from './items';
+
+/** Hiker perks (see HIKERS in src/art/hiker.ts). */
+export type Trait = 'warm' | 'fast' | 'efficient' | 'medic';
+
+/** Stats run 0..100, except wet, which runs 0..1. Health 0 means collapse. */
+export interface Body {
+  health: number;
+  hunger: number;
+  thirst: number;
+  stamina: number;
+  wet: number;
+}
+
+export type Activity = 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
+
+export interface Conditions {
+  /** Real seconds elapsed. */
+  dtSec: number;
+  activity: Activity;
+  rain: boolean;
+  jacket: boolean;
+  /** Strong sun (late morning to mid afternoon, no rain). */
+  hot: boolean;
+  altitudeM: number;
+  trait: Trait;
+}
+
+/** One real second is two game minutes, so a game hour lasts 30 s. */
+export const GAME_MIN_PER_SEC = 2;
+
+export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0 });
+
+const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
+
+export function maxStamina(b: Body): number {
+  return b.hunger < 30 ? 85 : 100;
+}
+
+// Per real second.
+const STAMINA_RATE: Record<Activity, number> = { rest: 14, stand: 7, walk: 3, climb: -1.5, sprint: -14 };
+// Per game hour.
+const HUNGER_PER_H = 8;
+const THIRST_PER_H = 12;
+
+export function tickBody(b: Body, c: Conditions): Body {
+  const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
+  const effort = c.activity === 'sprint' ? 2 : c.activity === 'rest' ? 0.7 : 1;
+  const thrift = c.trait === 'efficient' ? 0.8 : 1;
+  const thirstMul = (c.hot ? 1.2 : 1) * (c.altitudeM > 3000 ? 1.3 : 1);
+
+  const hunger = clamp(b.hunger - HUNGER_PER_H * effort * thrift * hours);
+  const thirst = clamp(b.thirst - THIRST_PER_H * effort * thrift * thirstMul * hours);
+
+  // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
+  const wet = c.rain && !c.jacket ? clamp(b.wet + 2 * hours, 1) : clamp(b.wet - hours, 1);
+
+  let rate = STAMINA_RATE[c.activity];
+  if (c.trait === 'fast' && c.activity === 'sprint') rate *= 0.6;
+  if (rate > 0) rate *= (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1);
+  const stamina = clamp(b.stamina + rate * c.dtSec, maxStamina({ ...b, hunger }));
+
+  let healthPerH = 0;
+  if (hunger <= 0) healthPerH -= 10;
+  if (thirst <= 0) healthPerH -= 15;
+  if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
+  if (c.activity === 'rest' && hunger > 50 && thirst > 50) healthPerH += 3;
+  const health = clamp(b.health + healthPerH * hours);
+
+  return { health, hunger, thirst, stamina, wet };
+}
+
+export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
+  const heal = (e.health ?? 0) * (trait === 'medic' ? 1.5 : 1);
+  return {
+    ...b,
+    health: clamp(b.health + heal),
+    hunger: clamp(b.hunger + (e.hunger ?? 0)),
+    thirst: clamp(b.thirst + (e.thirst ?? 0)),
+    stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b)),
+  };
+}
+
+/** Health lost from a fall of `dropPx` pixels. Short hops are free. */
+export function fallDamage(dropPx: number, boots: boolean): number {
+  return dropPx <= 150 ? 0 : (dropPx - 150) * 0.12 * (boots ? 0.5 : 1);
+}

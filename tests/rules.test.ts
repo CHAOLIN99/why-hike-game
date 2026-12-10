@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { altAt, FUJI } from '../src/game/fuji';
+import { packWeight } from '../src/game/items';
+import { payout } from '../src/game/run';
+import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
+
+describe('Fuji route', () => {
+  it('runs from the 5th Station to the crater rim', () => {
+    expect(altAt(0)).toBe(2305);
+    expect(altAt(FUJI.summitX)).toBe(3776);
+  });
+
+  it('passes each station at its real height', () => {
+    for (const s of FUJI.stations) expect(altAt(s.x)).toBeCloseTo(s.m);
+  });
+
+  it('never goes down', () => {
+    for (let x = 0; x < FUJI.worldW; x += 50) expect(altAt(x + 50)).toBeGreaterThanOrEqual(altAt(x));
+  });
+});
+
+describe('payout', () => {
+  const run = { reachedM: 3776, summited: true, rescued: false, turnedBack: false, health: 100, hours: 6, lost: {} };
+
+  it('pays height, summit, safe return and condition', () => {
+    expect(payout(run).total).toBe(120 + 80 + 30 + 30);
+  });
+
+  it('a rescue keeps half of the height pay and skips the safe-return bonuses', () => {
+    const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 });
+    expect(r.total).toBe(30);
+  });
+});
+
+describe('weather', () => {
+  it('covers 06:00 to 24:00 with a forecast per block', () => {
+    const w = rollWeather(42);
+    expect(w.blocks).toHaveLength(BLOCKS);
+    expect(w.forecast.every((p) => p >= 0 && p <= 100)).toBe(true);
+  });
+
+  it('maps clock time to 2-hour blocks', () => {
+    expect(blockAt(6 * 60)).toBe(0);
+    expect(blockAt(9 * 60)).toBe(1);
+    expect(blockAt(30 * 60)).toBe(BLOCKS - 1);
+  });
+});
+
+describe('packWeight', () => {
+  it('adds consumables and worn gear', () => {
+    expect(packWeight({ water: 2, riceBall: 1 }, ['rainJacket'])).toBe(2.6);
+  });
+});
