@@ -12,7 +12,7 @@
 
 ## Layout
 
-- `src/game/`: game rules and data (body stats, items, save, weather, Fuji route, payout). No Phaser imports, so it can be unit-tested in `tests/`.
+- `src/game/`: game rules and data (body stats, items, save, weather, mountains, payout). No Phaser imports, so it can be unit-tested in `tests/`.
 - `src/art/`: drawing only (palette, hiker, peaks, scenery). No game rules.
 - `src/scenes/`: Phaser scenes, BaseCamp → Climb → Result.
 - `src/ui/`: shared widgets.
@@ -20,7 +20,7 @@
 ## Boundaries
 
 - Style is flat and minimal, Sage forest palette only, all colours from `src/art/palette.ts`. References give style only: never copy their shapes, characters or layouts.
-- Mountains are real famous peaks with real routes and heights (`src/art/peaks.ts`, `src/game/fuji.ts`). Check a figure before changing it.
+- Mountains are real famous peaks with real routes and heights (`src/art/peaks.ts`, `src/game/mountains.ts`). Check a figure before changing it.
 - A rule or number that changes in `src/game/` changes in `docs/GDD.md` too.
 - The save lives in localStorage under `why-hike/save/v1`. Bump the version if its shape changes incompatibly.
 

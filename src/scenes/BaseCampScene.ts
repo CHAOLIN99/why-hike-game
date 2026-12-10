@@ -3,7 +3,8 @@ import { drawHiker, HIKERS } from '../art/hiker';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
-import { FUJI } from '../game/fuji';
+import { isUnlocked, mountain, MOUNTAINS } from '../game/mountains';
+import { PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
@@ -31,7 +32,7 @@ export class BaseCampScene extends Phaser.Scene {
   }
 
   private startClimb(): void {
-    this.scene.start('Climb', { weather: this.weather });
+    this.scene.start('Climb', { weather: this.weather, mountainId: save.mountain });
   }
 
   private buy(id: ItemId): void {
@@ -55,28 +56,40 @@ export class BaseCampScene extends Phaser.Scene {
     };
 
     add(text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600'));
-    add(text(this, 40, 66, `Base camp · ${FUJI.name}, ${FUJI.route} 5th Station, ${FUJI.startM.toLocaleString('en-US')} m`, 15, PAL.muted));
+    const m = mountain(save.mountain);
+    add(text(this, 40, 66, `Base camp · ${m.name}, ${m.startName}, ${m.startM.toLocaleString('en-US')} m`, 15, PAL.muted));
     add(text(this, VIEW_W - 40, 34, `${save.coins} coins`, 18, PAL.deep, '600').setOrigin(1, 0));
 
     this.renderHikers(add);
     this.renderShop(add);
     this.renderPack(add);
 
-    const summited = save.summits.includes(FUJI.name);
-    add(
-      text(
-        this,
-        40,
-        640,
-        summited
-          ? 'You have summited Mount Fuji. Kilimanjaro is next (not built yet).'
-          : 'Summit Mount Fuji to unlock Kilimanjaro, then Mont Blanc, the Matterhorn, Aconcagua, Denali, K2 and Everest.',
-        13,
-        PAL.muted,
-      ),
-    );
+    this.renderPeaks(add);
     add(text(this, VIEW_W - 40, 60, 'M turns sound on or off', 12, PAL.muted).setOrigin(1, 0));
     add(button(this, 860, 628, 380, 48, 'Start the climb  (Enter)', () => this.startClimb(), { primary: true }));
+  }
+
+  /** The famous peaks in climbing order: pick a built, unlocked one to climb next. */
+  private renderPeaks(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
+    PEAKS.forEach((p, i) => {
+      const x = 40 + i * 98;
+      const y = 600;
+      const m = MOUNTAINS.find((mt) => mt.peak === i);
+      const open = !!m && isUnlocked(m, save.summits);
+      const selected = !!m && save.mountain === m.id;
+      const status = !m ? 'Later' : !open ? 'Locked' : save.summits.includes(m.name) ? 'Summited' : selected ? 'Climbing' : 'Open';
+      add(card(this, x, y, 92, 64, selected)).setAlpha(m ? 1 : 0.55);
+      add(text(this, x + 46, y + 12, p.name.replace('Mount ', ''), 13, PAL.deep, '600').setOrigin(0.5, 0).setAlpha(m ? 1 : 0.55));
+      add(text(this, x + 46, y + 30, `${p.summitM.toLocaleString('en-US')} m`, 11, PAL.muted).setOrigin(0.5, 0));
+      add(text(this, x + 46, y + 45, status, 11, selected ? PAL.deep : PAL.muted, selected ? '600' : '400').setOrigin(0.5, 0));
+      if (m && open && !selected) {
+        add(this.add.zone(x, y, 92, 64).setOrigin(0).setInteractive({ cursor: 'pointer' })).on('pointerup', () => {
+          save.mountain = m.id;
+          persist();
+          this.render();
+        });
+      }
+    });
   }
 
   private renderHikers(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {

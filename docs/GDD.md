@@ -153,6 +153,8 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 - Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks, summit and collapse.
 - M toggles all sound and is saved. Audio starts on the first key press or click (a browser rule).
 
+**Choosing a mountain:** base camp shows all eight peaks in climbing order. Built and unlocked peaks can be picked; each later peak unlocks when the one before it is summited; unbuilt peaks show "Later". Each mountain's level data (route profile, huts or camps, treeline, greetings, coins) lives in `src/game/mountains.ts`.
+
 ## 15. Title shortlist
 **Why Hike?** (chosen 2026-12-09; repo `why-hike`)
 

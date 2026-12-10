@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
-import { FUJI } from '../game/fuji';
+import { mountain, type MountainId } from '../game/mountains';
 import { ITEMS, type ItemId } from '../game/items';
 import { payout, type RunResult } from '../game/run';
 import { persist, save } from '../game/save';
@@ -13,20 +13,21 @@ export class ResultScene extends Phaser.Scene {
     super('Result');
   }
 
-  create(data: { result: RunResult }): void {
+  create(data: { result: RunResult; mountainId: MountainId }): void {
     const r = data.result;
-    const pay = payout(r);
+    const m = mountain(data.mountainId);
+    const pay = payout(r, m);
     save.coins += pay.total;
     save.runs += 1;
-    save.bestM[FUJI.name] = Math.max(save.bestM[FUJI.name] ?? 0, r.reachedM);
-    if (r.summited && !save.summits.includes(FUJI.name)) save.summits.push(FUJI.name);
+    save.bestM[m.name] = Math.max(save.bestM[m.name] ?? 0, r.reachedM);
+    if (r.summited && !save.summits.includes(m.name)) save.summits.push(m.name);
     persist();
 
     this.cameras.main.setBackgroundColor(PAL.bg);
     sound.quiet();
     const title = r.summited ? 'You reached the summit' : r.rescued ? 'Rescued' : 'You turned back';
     text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600');
-    text(this, 40, 66, `${FUJI.name} · ${FUJI.route}`, 15, PAL.muted);
+    text(this, 40, 66, `${m.name} · ${m.route}`, 15, PAL.muted);
 
     card(this, 340, 130, 600, 470);
     text(this, 380, 160, title, 24, PAL.deep, '600');
