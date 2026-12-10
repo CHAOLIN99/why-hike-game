@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Trait } from '../game/body';
 import { PAL } from './palette';
 
-export type Hat = 'beanie' | 'cap' | 'band' | 'none';
+type Hat = 'beanie' | 'cap' | 'band' | 'none';
 
 /** Four hikers: same simple stick figure, told apart by height, pack colour and hat. */
 export interface HikerDef {
@@ -30,6 +30,8 @@ export interface Pose {
   move: number;
   airborne: boolean;
   vy: number;
+  /** Resting: sitting on the ground with knees up and the pack set down. */
+  sitting?: boolean;
 }
 
 interface P {
@@ -55,11 +57,13 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   const bob = pose.airborne ? 0 : -Math.abs(Math.sin(pose.phase)) * 2 * m;
   const lean = 3 * m;
 
-  const hip: P = { x: 0, y: -26 + bob };
-  const neck: P = { x: lean + 2, y: -46 + bob };
-  const head: P = { x: lean + 4, y: -54 + bob };
+  const sit = pose.sitting ?? false;
+  const hip: P = sit ? { x: -2, y: -8 } : { x: 0, y: -26 + bob };
+  const neck: P = sit ? { x: -5, y: -28 } : { x: lean + 2, y: -46 + bob };
+  const head: P = sit ? { x: -4, y: -36 } : { x: lean + 4, y: -54 + bob };
 
   const leg = (k: number): P[] => {
+    if (sit) return [hip, { x: k ? 6 : 9, y: k ? -17 : -19 }, { x: k ? 13 : 17, y: -2 }];
     if (pose.airborne) {
       const up = pose.vy < 0 ? 1 : 0.5;
       const foot = { x: hip.x + (k ? -6 : 8) * up, y: hip.y + 24 - 8 * up };
@@ -72,6 +76,7 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   };
   const shoulder: P = { x: neck.x - 0.5, y: neck.y + 5 };
   const arm = (k: number): P[] => {
+    if (sit) return [shoulder, { x: shoulder.x + 6, y: shoulder.y + 7 }, { x: k ? 6 : 9, y: k ? -16 : -18 }];
     if (pose.airborne) return [shoulder, { x: shoulder.x + (k ? -8 : 12), y: shoulder.y - 12 }];
     const ph = pose.phase + k * Math.PI;
     const hand = { x: shoulder.x + 7 - Math.sin(ph) * 9 * m, y: shoulder.y + 17 };
@@ -82,11 +87,12 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   stroke(g, leg(1), LINE, PAL.steel);
   stroke(g, arm(1), LINE - 0.6, PAL.steel);
 
-  // Backpack.
+  // Backpack: worn, or set down on the ground beside the hiker when sitting.
+  const pack = sit ? { x: -27, y: -20 } : { x: neck.x - 15, y: neck.y + 1 };
   g.fillStyle(PAL.packs[def.pack], 1);
-  g.fillRoundedRect(neck.x - 15, neck.y + 1, 12, 20, 4);
+  g.fillRoundedRect(pack.x, pack.y, 12, 20, 4);
   g.lineStyle(1.6, ink, 1);
-  g.strokeRoundedRect(neck.x - 15, neck.y + 1, 12, 20, 4);
+  g.strokeRoundedRect(pack.x, pack.y, 12, 20, 4);
 
   // Body + head.
   stroke(g, [hip, neck], LINE + 0.6, ink);
@@ -119,6 +125,7 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   const a = arm(0);
   const hand = a[a.length - 1];
   g.lineStyle(2, PAL.steel, 1);
-  g.lineBetween(hand.x, hand.y - 4, hand.x + 6, pose.airborne ? hand.y + 22 : 0);
+  if (sit) g.lineBetween(-12, -1, 30, -1); // pole laid on the ground
+  else g.lineBetween(hand.x, hand.y - 4, hand.x + 6, pose.airborne ? hand.y + 22 : 0);
   stroke(g, a, LINE - 0.6, ink);
 }

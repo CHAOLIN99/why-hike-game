@@ -23,25 +23,26 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 
 ---
 
-## 3. Controls 🟡
-| Action | Keyboard | Notes |
+## 3. Controls ✅ (as built)
+| Action | Key | Notes |
 |---|---|---|
-| Move | A/D or ←/→ | Walking speed depends on slope, pack weight and stamina |
-| Jump | Space | Jump height shrinks when stamina is low or the pack is heavy |
+| Walk | A / D | Slower uphill, when tired, hurt, heavy-packed, on wet ground or in the dark |
+| Jump | W (or Space) | Costs 8 stamina; shorter when tired or heavy-packed |
 | Sprint | Shift (hold) | Burns stamina fast |
-| Scramble / climb | W or ↑ against rock or a ladder | Slow; constant stamina drain; fall if stamina reaches 0 |
-| Brace | S or ↓ (hold) | Stops strong wind from pushing you; prevents sliding on ice |
-| Interact | E | Water source, campsite, NPC hiker, pick up item |
-| Quick slots | 1–4 | Eat, drink or use an item from the hotbar |
-| Backpack | Tab | Full inventory; **pauses the game** |
-| Rest | R (hold) | Sit down and recover stamina; time keeps passing |
+| Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 12 per game hour if not starving or parched |
+| Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
+| Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
+| First aid | F | Uses a first-aid kit |
+| Enter hut | S at a station hut door | Inside: rest 30 min (dries you, refills stamina) and a hut shop |
+| Pause / pack / turn back | Esc or Tab | Pauses the game |
 
-**Movement feel:** grounded and weighty, not floaty like Mario. Falling more than about 3 body-heights does damage, and a bad landing can sprain an ankle.
+Bracing against wind (planned) will need another key, since S now enters huts.
 
-**Terrain types:** dirt trail · rocks and boulders (jump) · scree (slippery when going down) · rock wall (scramble) · snow (slow) · ice (slide unless wearing crampons) · fixed ropes and ladders (need the right gear) · crevasses (fatal gap without a rope or ladder) · streams (water source, but wet feet).
+**Movement feel:** grounded and weighty, not floaty. The trail never needs a jump: rises are smooth hills, 3–4× wider than tall, that you walk up. Steep ground slows you (65% speed at a 0.5 slope) and costs stamina. Falls over 150 px hurt; boots halve it.
 
 ## 4. Time & pacing 🟡
 - **1 in-game hour = 30 real seconds.** A 12-hour climbing day lasts about 6 minutes.
+- **Hiking pace:** walk 110 px/s, sprint 175 px/s, slower uphill. The Fuji ascent takes about 7 in-game hours (real: 5–7 h). Without eating, it costs about 105 food and 150 water, so plan on 1–2 meals and 2–3 L of water.
 - **Day:** 06:00–18:00. **Night:** 18:00–06:00. Climbing at night needs a headlamp, is darker and colder, and makes falls more likely.
 - **Camping** skips to morning in a short sequence (cook → sleep → wake-up report).
 - **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
@@ -51,8 +52,8 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 
 | Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
 |---|---|---|---|
-| Hunger | −4 (×1.5 in cold, ×2 when sprinting or scrambling) | −15% max stamina | Health −5/hr |
-| Thirst | −6 (×1.5 in heat or above 3,000 m) | Blurry screen edges, slower stamina regen | Health −8/hr |
+| Hunger | −8 (×2 sprinting, ×0.7 resting), plus −0.04 per metre climbed | Max stamina 85 | Health −10/hr |
+| Thirst | −12 (same effort multipliers), plus −0.05 per metre climbed; all ×1.2 in strong sun, ×1.3 above 3,000 m | Stamina regen ×0.6 | Health −15/hr |
 | Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
@@ -94,6 +95,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 ## 9. Mountain structure 🟡
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
 - Each mountain's real elevation and camp heights are shown on an altitude HUD. The level itself is compressed so it plays well.
+- **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. Overnight stays and the toilet fee are not built yet.
 - **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
 - **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.
@@ -117,11 +119,10 @@ Short pop-up choices or encounters during the climb, for example:
 ## 12. Economy 🟡
 **Coins per climb:**
 ```
-coins = mountain_base × (max_height_reached / summit_height)
-      + summit_bonus (if summited)
-      + safe_return_bonus (if you got back down without a rescue)
-      + condition_bonus (health at the end)
-      + event_bonuses (helping hikers, photos, etc.)
+coins = base × share_climbed                  (Fuji base 120; share = metres climbed / route height)
+      + summit bonus 80 (if summited)
+      + safe return 30 × share_climbed        (no rescue)
+      + health × 0.3 × share_climbed          (no rescue)
 ```
 - **Rescue penalty:** you keep **50%** of the coins you earned, and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
 - **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear (crampons + ice axe for the Alps, an oxygen system for Everest).
@@ -140,7 +141,7 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 ## 14. Mountain ladder & MVP shop
 **Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · water filter · rain jacket · better boots · first-aid kit · headlamp
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp
 
 ## 15. Title shortlist
 **Why Hike?** (chosen 2026-12-09; repo `why-hike`)
@@ -152,7 +153,14 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 
 ## 17. Phases
 - **Phase 0, decisions** ✅
-- **Phase 1:** flat-style test ✅ → Mount Fuji vertical slice (1 day, hunger/thirst/stamina/health, sun + rain, rescue, coins, MVP shop)
+- **Phase 1:** flat-style test ✅ → Mount Fuji vertical slice ✅ (built 2026-12-09)
+  - Acceptance criteria and their receipts:
+    - Base camp: pick 1 of 4 hikers, buy from an 8-item shop, see pack weight and a 9-block rain forecast → Playwright screenshot `1-base-camp.png`
+    - Climb the Yoshida Trail 2,305 → 3,776 m past the 6th–9th Stations; food, water, stamina and health drain and can be restored with items 1–4 → `tests/body.test.ts`, smoke test asserts altitude, thirst and clock move
+    - Rain soaks you without a jacket; night darkens the screen and slows you without a headlamp → checked by hand in the browser
+    - Health 0 → rescue: half coins, each carried consumable 50% lost; summit and turn-back paths pay per §12 → `tests/rules.test.ts`, checked by hand
+    - Progress saves to localStorage → smoke test reads the save
+  - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
 - **Phase 2, systems:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, saving
 - **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
 - **Phase 4, polish:** animation, sound, title screen, touch controls and a mobile wrapper

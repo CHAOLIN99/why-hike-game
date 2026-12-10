@@ -17,6 +17,8 @@ export type Activity = 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
 export interface Conditions {
   /** Real seconds elapsed. */
   dtSec: number;
+  /** Metres of trail height gained this tick (0 when level or going down). */
+  gainM: number;
   activity: Activity;
   rain: boolean;
   jacket: boolean;
@@ -33,7 +35,7 @@ export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, s
 
 const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
 
-export function maxStamina(b: Body): number {
+function maxStamina(b: Body): number {
   return b.hunger < 30 ? 85 : 100;
 }
 
@@ -42,6 +44,9 @@ const STAMINA_RATE: Record<Activity, number> = { rest: 14, stand: 7, walk: 3, cl
 // Per game hour.
 const HUNGER_PER_H = 8;
 const THIRST_PER_H = 12;
+// Climbing is what burns energy: a full Fuji ascent (1,471 m) costs about 60 food and 75 water on top of the time drain.
+const HUNGER_PER_M = 0.04;
+const THIRST_PER_M = 0.05;
 
 export function tickBody(b: Body, c: Conditions): Body {
   const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
@@ -49,8 +54,8 @@ export function tickBody(b: Body, c: Conditions): Body {
   const thrift = c.trait === 'efficient' ? 0.8 : 1;
   const thirstMul = (c.hot ? 1.2 : 1) * (c.altitudeM > 3000 ? 1.3 : 1);
 
-  const hunger = clamp(b.hunger - HUNGER_PER_H * effort * thrift * hours);
-  const thirst = clamp(b.thirst - THIRST_PER_H * effort * thrift * thirstMul * hours);
+  const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift);
+  const thirst = clamp(b.thirst - (THIRST_PER_H * effort * hours + THIRST_PER_M * c.gainM) * thrift * thirstMul);
 
   // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
   const wet = c.rain && !c.jacket ? clamp(b.wet + 2 * hours, 1) : clamp(b.wet - hours, 1);
@@ -64,7 +69,8 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (hunger <= 0) healthPerH -= 10;
   if (thirst <= 0) healthPerH -= 15;
   if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
-  if (c.activity === 'rest' && hunger > 50 && thirst > 50) healthPerH += 3;
+  // Sitting down lets the body recover, as long as it is not starving or parched.
+  if (c.activity === 'rest' && hunger > 20 && thirst > 20) healthPerH += 12;
   const health = clamp(b.health + healthPerH * hours);
 
   return { health, hunger, thirst, stamina, wet };
@@ -79,6 +85,18 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
     thirst: clamp(b.thirst + (e.thirst ?? 0)),
     stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b)),
   };
+}
+
+/** Minutes a rest inside a mountain hut takes. */
+export const HUT_REST_MIN = 30;
+
+/**
+ * Resting inside a hut: out of the weather, so wet clothes dry and stamina refills,
+ * while food and water drain at the resting rate for the time spent.
+ */
+export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
+  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, altitudeM, trait });
+  return { ...after, wet: 0, stamina: maxStamina(after) };
 }
 
 /** Health lost from a fall of `dropPx` pixels. Short hops are free. */

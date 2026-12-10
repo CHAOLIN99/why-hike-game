@@ -2,6 +2,8 @@ import type { Trait } from './body';
 
 export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'rainJacket' | 'boots' | 'headlamp';
 
+export type Use = 'eat' | 'drink' | 'heal';
+
 export interface Effect {
   hunger?: number;
   thirst?: number;
@@ -18,6 +20,8 @@ export interface Item {
   /** kg */
   weight: number;
   kind: 'consumable' | 'gear';
+  /** Which key uses it during a climb: Q eats, E drinks, F heals. */
+  use?: Use;
   desc: string;
   effect?: Effect;
   /** Message shown when used. */
@@ -25,11 +29,11 @@ export interface Item {
 }
 
 export const ITEMS: Record<ItemId, Item> = {
-  riceBall: { id: 'riceBall', name: 'Rice ball', short: 'Rice ball', price: 15, weight: 0.2, kind: 'consumable', desc: 'Food +35', effect: { hunger: 35 }, verb: 'Ate a rice ball' },
-  energyBar: { id: 'energyBar', name: 'Energy bar', short: 'Bar', price: 10, weight: 0.1, kind: 'consumable', desc: 'Food +15 · Stamina +10', effect: { hunger: 15, stamina: 10 }, verb: 'Ate an energy bar' },
-  water: { id: 'water', name: 'Water, 1 L', short: 'Water', price: 12, weight: 1.0, kind: 'consumable', desc: 'Water +45', effect: { thirst: 45 }, verb: 'Drank some water' },
-  sportsDrink: { id: 'sportsDrink', name: 'Sports drink', short: 'Drink', price: 18, weight: 0.6, kind: 'consumable', desc: 'Water +30 · Stamina +20', effect: { thirst: 30, stamina: 20 }, verb: 'Drank a sports drink' },
-  firstAid: { id: 'firstAid', name: 'First-aid kit', short: 'First aid', price: 30, weight: 0.3, kind: 'consumable', desc: 'Health +40', effect: { health: 40 }, verb: 'Used a first-aid kit' },
+  riceBall: { id: 'riceBall', name: 'Rice ball', short: 'Rice ball', price: 15, weight: 0.2, kind: 'consumable', use: 'eat', desc: 'Food +35', effect: { hunger: 35 }, verb: 'Ate a rice ball' },
+  energyBar: { id: 'energyBar', name: 'Energy bar', short: 'Bar', price: 10, weight: 0.1, kind: 'consumable', use: 'eat', desc: 'Food +15 · Stamina +10', effect: { hunger: 15, stamina: 10 }, verb: 'Ate an energy bar' },
+  water: { id: 'water', name: 'Water, 1 L', short: 'Water', price: 12, weight: 1.0, kind: 'consumable', use: 'drink', desc: 'Water +45', effect: { thirst: 45 }, verb: 'Drank some water' },
+  sportsDrink: { id: 'sportsDrink', name: 'Sports drink', short: 'Sports drink', price: 18, weight: 0.6, kind: 'consumable', use: 'drink', desc: 'Water +30 · Stamina +20', effect: { thirst: 30, stamina: 20 }, verb: 'Drank a sports drink' },
+  firstAid: { id: 'firstAid', name: 'First-aid kit', short: 'First aid', price: 30, weight: 0.3, kind: 'consumable', use: 'heal', desc: 'Health +40', effect: { health: 40 }, verb: 'Used a first-aid kit' },
   rainJacket: { id: 'rainJacket', name: 'Rain jacket', short: 'Jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
   boots: { id: 'boots', name: 'Better boots', short: 'Boots', price: 80, weight: 0, kind: 'gear', desc: 'Faster, sure-footed, half fall damage' },
   headlamp: { id: 'headlamp', name: 'Headlamp', short: 'Headlamp', price: 40, weight: 0.1, kind: 'gear', desc: 'See the trail after dark' },
@@ -37,13 +41,25 @@ export const ITEMS: Record<ItemId, Item> = {
 
 /** Hotbar order: food first, then drinks, then medical. */
 export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid'];
-export const GEAR: ItemId[] = ['rainJacket', 'boots', 'headlamp'];
-export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, ...GEAR];
+export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'headlamp'];
 
 /** Day pack capacity in kg; the warm hiker carries 20% more. Above 70% of it the hiker slows down. */
 export const packCapacity = (trait: Trait): number => (trait === 'warm' ? 9.6 : 8);
 
 export type Pack = Partial<Record<ItemId, number>>;
+
+const STAT: Record<Use, 'hunger' | 'thirst' | 'health'> = { eat: 'hunger', drink: 'thirst', heal: 'health' };
+
+/**
+ * The item a key press uses: the biggest one that fits in what is missing, so little
+ * goes to waste, or the smallest one if even that overflows.
+ */
+export function pickItem(pack: Pack, use: Use, missing: number): ItemId | undefined {
+  const owned = CONSUMABLES.filter((id) => ITEMS[id].use === use && (pack[id] ?? 0) > 0);
+  const gain = (id: ItemId) => ITEMS[id].effect?.[STAT[use]] ?? 0;
+  owned.sort((a, b) => gain(b) - gain(a));
+  return owned.find((id) => gain(id) <= missing) ?? owned[owned.length - 1];
+}
 
 export function packWeight(pack: Pack, gear: ItemId[]): number {
   let kg = 0;

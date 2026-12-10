@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, FUJI } from '../src/game/fuji';
-import { packWeight } from '../src/game/items';
+import { altAt, FUJI, hutPrice } from '../src/game/fuji';
+import { packWeight, pickItem } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
 
@@ -26,6 +26,10 @@ describe('payout', () => {
     expect(payout(run).total).toBe(120 + 80 + 30 + 30);
   });
 
+  it('turning back at the trailhead earns nothing', () => {
+    expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }).total).toBe(0);
+  });
+
   it('a rescue keeps half of the height pay and skips the safe-return bonuses', () => {
     const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 });
     expect(r.total).toBe(30);
@@ -49,5 +53,29 @@ describe('weather', () => {
 describe('packWeight', () => {
   it('adds consumables and worn gear', () => {
     expect(packWeight({ water: 2, riceBall: 1 }, ['rainJacket'])).toBe(2.6);
+  });
+});
+
+describe('pickItem', () => {
+  const pack = { riceBall: 1, energyBar: 1, water: 1, firstAid: 1 };
+
+  it('eats the biggest food that fits in the hunger gap', () => {
+    expect(pickItem(pack, 'eat', 50)).toBe('riceBall');
+    expect(pickItem(pack, 'eat', 20)).toBe('energyBar');
+  });
+
+  it('uses the smallest item when every one would overflow', () => {
+    expect(pickItem(pack, 'eat', 5)).toBe('energyBar');
+  });
+
+  it('finds nothing when that kind of item has run out', () => {
+    expect(pickItem({ water: 0 }, 'drink', 50)).toBeUndefined();
+  });
+});
+
+describe('hutPrice', () => {
+  it('rises with the altitude of the hut', () => {
+    expect(hutPrice(12, 2390)).toBe(14);
+    expect(hutPrice(12, 3600)).toBe(36);
   });
 });

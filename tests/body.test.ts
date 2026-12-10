@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, freshBody, tickBody, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, freshBody, restInHut, tickBody, type Conditions } from '../src/game/body';
 
-const base: Conditions = { dtSec: 30, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
+const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
@@ -9,6 +9,20 @@ describe('tickBody', () => {
     const b = hour();
     expect(b.hunger).toBeCloseTo(92);
     expect(b.thirst).toBeCloseTo(88);
+  });
+
+  it('climbing height costs extra food and water', () => {
+    const up = hour({ gainM: 200 });
+    expect(up.hunger).toBeCloseTo(92 - 8);
+    expect(up.thirst).toBeCloseTo(88 - 10);
+  });
+
+  it('a full Fuji ascent without eating needs more than one full stomach and water bottle', () => {
+    let b = freshBody();
+    // ~7 game hours and 1,471 m gained, in one-hour steps.
+    for (let h = 0; h < 7; h++) b = tickBody(b, { ...base, gainM: 1471 / 7, altitudeM: 2305 + (1471 * h) / 7 });
+    expect(b.hunger).toBe(0);
+    expect(b.thirst).toBe(0);
   });
 
   it('drains water faster above 3,000 m', () => {
@@ -33,6 +47,12 @@ describe('tickBody', () => {
     const soaked = { ...freshBody(), wet: 1 };
     expect(hour({ rain: true, trait: 'fast' }, soaked).health).toBeLessThan(100);
     expect(hour({ rain: true, trait: 'warm' }, soaked).health).toBe(100);
+  });
+
+  it('resting heals 12 health per game hour unless starving or parched', () => {
+    const hurt = { ...freshBody(), health: 50 };
+    expect(hour({ activity: 'rest' }, hurt).health).toBeCloseTo(62);
+    expect(hour({ activity: 'rest' }, { ...hurt, hunger: 10 }).health).toBeCloseTo(50);
   });
 
   it('sprinting spends stamina and resting restores it', () => {
@@ -64,5 +84,14 @@ describe('fallDamage', () => {
     expect(fallDamage(150, false)).toBe(0);
     expect(fallDamage(250, false)).toBeCloseTo(12);
     expect(fallDamage(250, true)).toBeCloseTo(6);
+  });
+});
+
+describe('restInHut', () => {
+  it('dries you, refills stamina and costs half an hour of resting food and water', () => {
+    const b = restInHut({ ...freshBody(), wet: 1, stamina: 10 }, 'fast', 2700);
+    expect(b.wet).toBe(0);
+    expect(b.stamina).toBe(100);
+    expect(b.hunger).toBeCloseTo(100 - 8 * 0.7 * 0.5);
   });
 });
