@@ -43,18 +43,25 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
   expect(climbed.thirst).toBeLessThan(100);
   expect(climbed.minutes).toBeGreaterThan(6 * 60 + 30);
   await page.screenshot({ path: 'test-results/2-climb.png' });
-  await page.evaluate(() => (window as any).__game.loop.wake());
 
+  // Phaser's loop stays asleep from here on: on CI's software WebGL, live frames are too
+  // slow for screenshots, so each step below advances the game by hand.
   await page.keyboard.press('Escape');
-  await page.screenshot({ path: 'test-results/3-paused.png' });
-  // Step past the short delay before the result screen instead of waiting on real time.
   await page.evaluate(() => {
     const g = (window as any).__game;
-    g.loop.sleep();
+    let t = performance.now();
+    for (let i = 0; i < 2; i++) g.step((t += 50), 50);
+  });
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').paused)).toBe(true);
+  await page.screenshot({ path: 'test-results/3-paused.png' });
+
+  // Turn back, then step past the short delay before the result screen.
+  await page.evaluate(() => {
+    const g = (window as any).__game;
     g.scene.getScene('Climb').end('turnedBack');
     let t = performance.now();
     for (let i = 0; i < 40 && !g.scene.isActive('Result'); i++) g.step((t += 50), 50);
-    g.loop.wake();
+    g.step((t += 50), 50);
   });
   await expect.poll(() => active(page)).toEqual(['Result']);
   await page.screenshot({ path: 'test-results/4-result.png' });
