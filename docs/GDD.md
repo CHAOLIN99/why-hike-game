@@ -37,7 +37,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 
 S is free for now; it is reserved for bracing against wind when wind is added.
 
-**Movement feel:** grounded and weighty, not floaty. Falls over 150 px hurt; boots halve it.
+**Movement feel:** grounded and weighty, not floaty. The trail never needs a jump: rises are smooth hills, 3–4× wider than tall, that you walk up. Steep ground slows you (65% speed at a 0.5 slope) and costs stamina. Falls over 150 px hurt; boots halve it.
 
 ## 4. Time & pacing 🟡
 - **1 in-game hour = 30 real seconds.** A 12-hour climbing day lasts about 6 minutes.

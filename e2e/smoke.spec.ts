@@ -27,25 +27,14 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
   // Stop Phaser's own frame loop so only the test's steps advance and render the game.
   await page.evaluate(() => (window as any).__game.loop.sleep());
 
-  // Walk right for 20 simulated seconds, jumping whenever blocked.
+  // Walk right for 20 simulated seconds without jumping: every rise must be walkable.
   const climbed = await page.evaluate(() => {
     const g = (window as any).__game;
     const s = g.scene.getScene('Climb');
     let t = performance.now();
-    const step = () => g.step((t += 40), 40);
     const x0 = s.x;
     s.keys.D.isDown = true;
-    let last = s.x;
-    for (let i = 0; i < 500; i++) {
-      step();
-      if (s.grounded && Math.abs(s.x - last) < 0.01) {
-        s.keys.W.isDown = true;
-        s.keys.W._justDown = true;
-        step();
-        s.keys.W.isDown = false;
-      }
-      last = s.x;
-    }
+    for (let i = 0; i < 500; i++) g.step((t += 40), 40);
     s.keys.D.isDown = false;
     return { dx: s.x - x0, maxAltM: s.maxAltM, thirst: s.body.thirst, minutes: s.minutes };
   });

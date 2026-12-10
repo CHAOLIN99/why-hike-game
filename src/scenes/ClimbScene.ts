@@ -23,7 +23,6 @@ const WALK = 110;
 const SPRINT = 175;
 const JUMP_V = 540;
 const GRAVITY = 1500;
-const MAX_STEP_SLOPE = 2.2; // steeper than this blocks walking: jump instead
 const JUMP_COST = 8;
 const GROUND_CHUNK = 1000;
 
@@ -39,7 +38,7 @@ const USE_KEYS: { key: 'Q' | 'E' | 'F'; use: Use; label: string }[] = [
   { key: 'F', use: 'heal', label: 'First aid' },
 ];
 
-interface Rock {
+interface Rise {
   x: number;
   w: number;
   h: number;
@@ -50,7 +49,7 @@ type Ending = 'summit' | 'collapse' | 'turnedBack';
 export class ClimbScene extends Phaser.Scene {
   private weather!: DayWeather;
   private def!: HikerDef;
-  private rocks: Rock[] = [];
+  private rises: Rise[] = [];
   private ridges: Ridge[] = [];
   private groundChunks: { g: Phaser.GameObjects.Graphics; x0: number; x1: number }[] = [];
   private clouds: Phaser.GameObjects.Graphics[] = [];
@@ -94,13 +93,13 @@ export class ClimbScene extends Phaser.Scene {
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.body = freshBody();
-    Object.assign(this, { rocks: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
+    Object.assign(this, { rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: FUJI.startM, paused: false, ended: false });
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(PAL.bg);
-    this.buildRocks();
+    this.buildRises();
     this.y = this.groundY(this.x);
 
     // Backdrop: sun, Fuji's summit cone ahead, drifting ridges and clouds.
@@ -138,12 +137,14 @@ export class ClimbScene extends Phaser.Scene {
   // ------------------------------------------------------------------
   // Terrain
 
-  private buildRocks(): void {
+  private buildRises(): void {
     const rnd = mulberry32(7);
-    // Rocks get more frequent and taller towards the top, and stay clear of the station huts.
+    // Rises get more frequent and taller towards the top, and stay clear of the station huts.
+    // Each is 3–4× wider than tall, so it can always be walked up (max slope about 0.5).
     for (let x = 600; x < FUJI.summitX - 300; ) {
       const t = x / FUJI.worldW;
-      if (FUJI.stations.every((s) => Math.abs(s.x - x) > 260)) this.rocks.push({ x, w: 36 + rnd() * 40, h: 22 + rnd() * 26 + t * 24 });
+      const h = 30 + rnd() * 30 + t * 30;
+      if (FUJI.stations.every((s) => Math.abs(s.x - x) > 400)) this.rises.push({ x, w: h * (3 + rnd()), h });
       x += 700 - t * 380 + rnd() * 300;
     }
   }
@@ -154,9 +155,9 @@ export class ClimbScene extends Phaser.Scene {
 
   private groundY(x: number): number {
     let y = this.baseY(x);
-    for (const r of this.rocks) {
+    for (const r of this.rises) {
       const d = (x - r.x) / r.w;
-      if (Math.abs(d) < 1) y = Math.min(y, this.baseY(r.x) - r.h * Math.sqrt(1 - d * d));
+      if (Math.abs(d) < 1) y -= r.h * (0.5 + 0.5 * Math.cos(Math.PI * d));
     }
     return y;
   }
@@ -367,15 +368,10 @@ export class ClimbScene extends Phaser.Scene {
     if (rain && !gear('boots')) speed *= 0.92; // slippery
     if (dark && !gear('headlamp')) speed *= 0.75;
     const rise = (this.groundY(this.x) - this.groundY(this.x + dir * 4)) / 4;
-    if (this.grounded) speed *= 1 - Phaser.Math.Clamp(rise, 0, 1) * 0.35;
-    let dx = dir * speed * dt;
-    if (dx !== 0) {
-      const nx = Phaser.Math.Clamp(this.x + dx, 20, FUJI.worldW - 20);
-      const wall = (this.groundY(this.x) - this.groundY(nx)) / Math.abs(nx - this.x);
-      const feet = this.grounded ? this.groundY(this.x) : this.y;
-      if (wall > MAX_STEP_SLOPE && this.groundY(nx) < feet - 4) dx = 0;
-      else this.x = nx;
-    }
+    // Steep ground is walked up slowly rather than blocked: at a 0.5 slope you move at 65%.
+    if (this.grounded) speed *= 1 - Phaser.Math.Clamp(rise, 0, 1) * 0.7;
+    const dx = dir * speed * dt;
+    this.x = Phaser.Math.Clamp(this.x + dx, 20, FUJI.worldW - 20);
 
     // Vertical.
     const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE);
