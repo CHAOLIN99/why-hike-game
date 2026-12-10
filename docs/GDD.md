@@ -23,22 +23,21 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 
 ---
 
-## 3. Controls 🟡
-| Action | Keyboard | Notes |
+## 3. Controls ✅ (as built)
+| Action | Key | Notes |
 |---|---|---|
-| Move | A/D or ←/→ | Walking speed depends on slope, pack weight and stamina |
-| Jump | Space | Jump height shrinks when stamina is low or the pack is heavy |
+| Walk | A / D | Slower uphill, when tired, hurt, heavy-packed, on wet ground or in the dark |
+| Jump | W (or Space) | Costs 8 stamina; shorter when tired or heavy-packed |
 | Sprint | Shift (hold) | Burns stamina fast |
-| Scramble / climb | W or ↑ against rock or a ladder | Slow; constant stamina drain; fall if stamina reaches 0 |
-| Brace | S or ↓ (hold) | Stops strong wind from pushing you; prevents sliding on ice |
-| Interact | E | Water source, campsite, NPC hiker, pick up item |
-| Quick slots | 1–4 | Eat, drink or use an item from the hotbar |
-| Backpack | Tab | Full inventory; **pauses the game** |
-| Rest | R (hold) | Sit down and recover stamina; time keeps passing |
+| Rest | R (hold) | The hiker sits down, sets the pack aside and recovers stamina |
+| Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
+| Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
+| First aid | F | Uses a first-aid kit |
+| Pause / pack / turn back | Esc or Tab | Pauses the game |
 
-**Movement feel:** grounded and weighty, not floaty like Mario. Falling more than about 3 body-heights does damage, and a bad landing can sprain an ankle.
+S is free for now; it is reserved for bracing against wind when wind is added.
 
-**Terrain types:** dirt trail · rocks and boulders (jump) · scree (slippery when going down) · rock wall (scramble) · snow (slow) · ice (slide unless wearing crampons) · fixed ropes and ladders (need the right gear) · crevasses (fatal gap without a rope or ladder) · streams (water source, but wet feet).
+**Movement feel:** grounded and weighty, not floaty. Falls over 150 px hurt; boots halve it.
 
 ## 4. Time & pacing 🟡
 - **1 in-game hour = 30 real seconds.** A 12-hour climbing day lasts about 6 minutes.

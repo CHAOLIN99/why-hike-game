@@ -34,6 +34,7 @@
 
 ## Gotchas
 
+- Climb controls: A/D walk, W jump, Shift sprint, R rest (sitting pose), Q eat, E drink, F first aid, Esc pause.
 - Static art is drawn once in `create()`; to change it, restart the scene.
 - A hidden browser tab throttles `requestAnimationFrame`. In dev, drive the loop by hand with `window.__game.step(time, delta)`.
 - TypeScript is 7.x (native). Some lint plugins don't support it yet.

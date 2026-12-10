@@ -6,7 +6,7 @@ import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, tickBody, type Activity, type Body } from '../game/body';
 import { altAt, FUJI } from '../game/fuji';
-import { CONSUMABLES, ITEMS, packCapacity, packWeight, type ItemId, type Pack } from '../game/items';
+import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, type DayWeather } from '../game/weather';
@@ -32,6 +32,12 @@ const PEAK_Y = 560;
 const PEAK_PARALLAX = 0.04;
 
 const DAY_START_MIN = 6 * 60;
+
+const USE_KEYS: { key: 'Q' | 'E' | 'F'; use: Use; label: string }[] = [
+  { key: 'Q', use: 'eat', label: 'Eat' },
+  { key: 'E', use: 'drink', label: 'Drink' },
+  { key: 'F', use: 'heal', label: 'First aid' },
+];
 
 interface Rock {
   x: number;
@@ -114,8 +120,8 @@ export class ClimbScene extends Phaser.Scene {
     this.buildHud();
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('LEFT,RIGHT,A,D,SPACE,UP,W,SHIFT,R,ONE,TWO,THREE,FOUR,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
-    (['ONE', 'TWO', 'THREE', 'FOUR'] as const).forEach((k, i) => this.keys[k].on('down', () => this.useSlot(i)));
+    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    for (const u of USE_KEYS) this.keys[u.key].on('down', () => this.useItem(u.use));
     this.keys.ESC.on('down', () => this.togglePause());
     this.keys.TAB.on('down', () => this.togglePause());
 
@@ -214,16 +220,16 @@ export class ClimbScene extends Phaser.Scene {
     this.hud = fixed(this.add.graphics());
     ['Health', 'Food', 'Water', 'Stamina'].forEach((l, i) => fixed(text(this, 40, 594 + i * 26, l, 12, PAL.muted)));
     this.statusText = fixed(text(this, 40, 568, '', 13, PAL.deep, '600'));
-    for (let i = 0; i < 4; i++) {
-      fixed(card(this, 470 + i * 88, 636, 80, 52));
-      this.slotTexts.push(fixed(text(this, 510 + i * 88, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
-    }
-    fixed(text(this, VIEW_W - 40, 690, '← → walk · Shift sprint · Space jump · R rest · 1–4 use · Esc pause', 12, PAL.muted).setOrigin(1, 1));
+    USE_KEYS.forEach((_, i) => {
+      fixed(card(this, 486 + i * 104, 636, 96, 52));
+      this.slotTexts.push(fixed(text(this, 534 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
+    });
+    fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R rest · Esc pause', 12, PAL.muted).setOrigin(1, 1));
     this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
   }
 
-  private slots(): ItemId[] {
-    return CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0).slice(0, 4);
+  private missing(use: Use): number {
+    return 100 - { eat: this.body.hunger, drink: this.body.thirst, heal: this.body.health }[use];
   }
 
   private drawHud(): void {
@@ -231,10 +237,10 @@ export class ClimbScene extends Phaser.Scene {
     g.clear();
     const b = this.body;
     [b.health, b.hunger, b.thirst, b.stamina].forEach((v, i) => meter(g, 110, 598 + i * 26, 220, 9, v / 100, v < 30 ? PAL.deep : PAL.steel));
-    const slots = this.slots();
-    this.slotTexts.forEach((t, i) => {
-      const id = slots[i];
-      t.setText(id ? `${i + 1}  ${ITEMS[id].short}\n× ${this.pack[id]}` : `${i + 1}`);
+    USE_KEYS.forEach(({ key, use, label }, i) => {
+      const id = pickItem(this.pack, use, this.missing(use));
+      const left = CONSUMABLES.filter((c) => ITEMS[c].use === use).reduce((n, c) => n + (this.pack[c] ?? 0), 0);
+      this.slotTexts[i].setText(id ? `${key} · ${label}\n${ITEMS[id].short}  (${left})` : `${key} · ${label}\nnone left`);
     });
     const h = Math.floor(this.minutes / 60) % 24;
     const m = Math.floor(this.minutes % 60);
@@ -262,10 +268,13 @@ export class ClimbScene extends Phaser.Scene {
   // ------------------------------------------------------------------
   // Actions
 
-  private useSlot(i: number): void {
+  private useItem(use: Use): void {
     if (this.paused || this.ended) return;
-    const id = this.slots()[i];
-    if (!id) return;
+    const id = pickItem(this.pack, use, this.missing(use));
+    if (!id) {
+      this.toast({ eat: 'Nothing left to eat.', drink: 'Nothing left to drink.', heal: 'No first-aid kit left.' }[use]);
+      return;
+    }
     const item = ITEMS[id];
     this.body = applyEffect(this.body, item.effect ?? {}, this.def.trait);
     this.pack[id] = (this.pack[id] ?? 1) - 1;
@@ -343,7 +352,7 @@ export class ClimbScene extends Phaser.Scene {
     const hour = this.minutes / 60;
     const dark = hour >= 18.5 || hour < 5;
 
-    const dir = (k.RIGHT.isDown || k.D.isDown ? 1 : 0) - (k.LEFT.isDown || k.A.isDown ? 1 : 0);
+    const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0);
     if (dir) this.facing = dir;
     const sprinting = dir !== 0 && k.SHIFT.isDown && b.stamina > 5;
     const heavy = packWeight(this.pack, save.gear) > packCapacity(this.def.trait) * 0.7;
@@ -369,7 +378,7 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     // Vertical.
-    const jump = Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
+    const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE);
     if (this.grounded && jump) {
       if (b.stamina >= JUMP_COST) {
         this.vy = -JUMP_V * (heavy ? 0.9 : 1) * (b.stamina < 20 ? 0.85 : 1);
@@ -423,7 +432,7 @@ export class ClimbScene extends Phaser.Scene {
     const targetMove = dir !== 0 && dx !== 0 ? 1 : 0;
     this.move += (targetMove - this.move) * Math.min(1, dt * 10);
     this.phase += Math.abs(dx) / 13;
-    drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: this.move, airborne: !this.grounded, vy: this.vy });
+    drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: this.move, airborne: !this.grounded, vy: this.vy, sitting: resting });
     this.hikerGfx.setPosition(this.x, this.y).setScale(this.facing * this.def.scale, this.def.scale);
 
     const cam = this.cameras.main;

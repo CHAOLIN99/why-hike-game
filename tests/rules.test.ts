@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { altAt, FUJI } from '../src/game/fuji';
-import { packWeight } from '../src/game/items';
+import { packWeight, pickItem } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
 
@@ -53,5 +53,22 @@ describe('weather', () => {
 describe('packWeight', () => {
   it('adds consumables and worn gear', () => {
     expect(packWeight({ water: 2, riceBall: 1 }, ['rainJacket'])).toBe(2.6);
+  });
+});
+
+describe('pickItem', () => {
+  const pack = { riceBall: 1, energyBar: 1, water: 1, firstAid: 1 };
+
+  it('eats the biggest food that fits in the hunger gap', () => {
+    expect(pickItem(pack, 'eat', 50)).toBe('riceBall');
+    expect(pickItem(pack, 'eat', 20)).toBe('energyBar');
+  });
+
+  it('uses the smallest item when every one would overflow', () => {
+    expect(pickItem(pack, 'eat', 5)).toBe('energyBar');
+  });
+
+  it('finds nothing when that kind of item has run out', () => {
+    expect(pickItem({ water: 0 }, 'drink', 50)).toBeUndefined();
   });
 });

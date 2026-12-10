@@ -34,19 +34,19 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
     let t = performance.now();
     const step = () => g.step((t += 40), 40);
     const x0 = s.x;
-    s.keys.RIGHT.isDown = true;
+    s.keys.D.isDown = true;
     let last = s.x;
     for (let i = 0; i < 500; i++) {
       step();
       if (s.grounded && Math.abs(s.x - last) < 0.01) {
-        s.keys.SPACE.isDown = true;
-        s.keys.SPACE._justDown = true;
+        s.keys.W.isDown = true;
+        s.keys.W._justDown = true;
         step();
-        s.keys.SPACE.isDown = false;
+        s.keys.W.isDown = false;
       }
       last = s.x;
     }
-    s.keys.RIGHT.isDown = false;
+    s.keys.D.isDown = false;
     return { dx: s.x - x0, maxAltM: s.maxAltM, thirst: s.body.thirst, minutes: s.minutes };
   });
   expect(climbed.dx).toBeGreaterThan(1500);
@@ -58,8 +58,16 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
 
   await page.keyboard.press('Escape');
   await page.screenshot({ path: 'test-results/3-paused.png' });
-  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').end('turnedBack'));
-  await expect.poll(() => active(page), { timeout: 5000 }).toEqual(['Result']);
+  // Step past the short delay before the result screen instead of waiting on real time.
+  await page.evaluate(() => {
+    const g = (window as any).__game;
+    g.loop.sleep();
+    g.scene.getScene('Climb').end('turnedBack');
+    let t = performance.now();
+    for (let i = 0; i < 40 && !g.scene.isActive('Result'); i++) g.step((t += 50), 50);
+    g.loop.wake();
+  });
+  await expect.poll(() => active(page)).toEqual(['Result']);
   await page.screenshot({ path: 'test-results/4-result.png' });
 
   const coins = await page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1') ?? '{}').coins);
