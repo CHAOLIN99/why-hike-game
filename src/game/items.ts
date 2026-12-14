@@ -62,6 +62,11 @@ export function pickItem(pack: Pack, use: Use, missing: number): ItemId | undefi
   return owned.find((id) => gain(id) <= missing) ?? owned[owned.length - 1];
 }
 
+/** On Kilimanjaro the crew fetches and treats water at every camp: your bottles go back to full. */
+export function refillBottles(pack: Pack, bottles: number): Pack {
+  return { ...pack, water: Math.max(pack.water ?? 0, bottles) };
+}
+
 export function packWeight(pack: Pack, gear: ItemId[]): number {
   let kg = 0;
   for (const id of CONSUMABLES) kg += (pack[id] ?? 0) * ITEMS[id].weight;

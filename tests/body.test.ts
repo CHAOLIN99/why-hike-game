@@ -184,6 +184,18 @@ describe('sleepAtStop', () => {
     expect(sleep({ sleepM: 3600 }, sick).body.ams).toBeCloseTo(1);
   });
 
+  it('going to bed early with meals costs no more food and water than a night from 18:00', () => {
+    const early = sleep({ meals: true, minutes: 9 * 60 });
+    const late = sleep({ meals: true });
+    expect(early.minutes).toBe(late.minutes);
+    expect(early.body.hunger).toBeCloseTo(late.body.hunger);
+    expect(early.body.thirst).toBeCloseTo(late.body.thirst);
+  });
+
+  it('without meals an early night drains food and water for every hour slept', () => {
+    expect(sleep({ minutes: 9 * 60 }).body.thirst).toBeLessThan(sleep().body.thirst - 20);
+  });
+
   it('a hut night with dinner and breakfast does not starve you, even arriving hungry', () => {
     const tired = { ...freshBody(), hunger: 40, thirst: 40, health: 60 };
     const r = sleep({ sleepM: 3100, meals: true }, tired).body;

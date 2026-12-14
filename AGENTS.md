@@ -6,7 +6,7 @@
 
 - `npm run dev`: dev server on http://localhost:5173
 - `npm run check`: typecheck, unit tests, dead-code (knip), duplication (jscpd), agent-doc budget. Run before saying anything is done.
-- `npm run test:e2e`: Playwright smoke test (starts its own server)
+- `npm run test:e2e`: Playwright smoke test, and a bot that climbs every mountain to the summit (starts its own server)
 - `npm run build`
 - CI (`.github/workflows/ci.yml`) runs `npm run check` and the smoke test on every PR; screenshots are uploaded as an artifact.
 
