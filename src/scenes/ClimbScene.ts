@@ -115,7 +115,7 @@ export class ClimbScene extends Phaser.Scene {
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.bottles = save.pack.water ?? 0;
-    this.body = freshBody();
+    this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, lastStep: 0 });
   }

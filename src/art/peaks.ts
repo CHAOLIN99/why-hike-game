@@ -55,7 +55,7 @@ export const PEAKS: Peak[] = [
     outline: [[0, 0], [0.1, 0.25], [0.22, 0.55], [0.32, 0.78], [0.4, 0.92], [0.46, 1], [0.52, 0.96], [0.58, 0.97], [0.66, 0.86], [0.74, 0.72], [0.82, 0.52], [0.92, 0.25], [1, 0]],
   },
   {
-    name: 'K2', country: 'Pakistan / China', route: 'Abruzzi Spur', startM: 5150, summitM: 8611, aspect: 0.85, snow: 0.45,
+    name: 'K2', country: 'Pakistan / China', route: 'Abruzzi Spur', startM: 5000, summitM: 8611, aspect: 0.85, snow: 0.45,
     // Steep, nearly symmetric pyramid.
     outline: [[0, 0], [0.15, 0.18], [0.28, 0.38], [0.36, 0.58], [0.42, 0.78], [0.47, 0.94], [0.5, 1], [0.54, 0.94], [0.6, 0.76], [0.66, 0.58], [0.74, 0.4], [0.86, 0.2], [1, 0]],
   },

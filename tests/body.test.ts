@@ -196,6 +196,11 @@ describe('sleepAtStop', () => {
     expect(sleep({ minutes: 9 * 60 }).body.thirst).toBeLessThan(sleep().body.thirst - 20);
   });
 
+  it('never raises the ceiling into the death zone above 8,000 m', () => {
+    expect(sleep({ sleepM: 7950 }, { ...freshBody(7600) }).body.ceilingM).toBe(8000);
+    expect(sleep({ sleepM: 7950, dayMaxM: 8300 }, { ...freshBody(7600) }).body.ceilingM).toBe(8000);
+  });
+
   it('a hut night with dinner and breakfast does not starve you, even arriving hungry', () => {
     const tired = { ...freshBody(), hunger: 40, thirst: 40, health: 60 };
     const r = sleep({ sleepM: 3100, meals: true }, tired).body;

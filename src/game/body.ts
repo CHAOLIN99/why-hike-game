@@ -37,7 +37,11 @@ export interface Conditions {
 /** One real second is two game minutes, so a game hour lasts 30 s. */
 export const GAME_MIN_PER_SEC = 2;
 
-export const freshBody = (): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM: 3000, ams: 0 });
+/** `ceilingM`: what the body is used to at the start; most climbs start used to 3,000 m. */
+export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0 });
+
+/** Above this, the death zone, the body cannot acclimatize however long it sleeps. */
+export const DEATH_ZONE_M = 8000;
 
 export const HEADACHE = 0.3;
 export const SICK = 0.7;
@@ -162,7 +166,7 @@ const BREAKFAST = 30;
  * to altitude: the ceiling rises to 600 m above where you slept, or 800 m if you climbed
  * 300 m higher earlier that day ("climb high, sleep low"). Altitude sickness eases a lot
  * after sleeping at or below the ceiling, a little up to 500 m above it, and gets worse
- * after sleeping higher than that.
+ * after sleeping higher than that. The ceiling never rises above the death zone (8,000 m).
  */
 export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM: number; minutes: number; meals: boolean }): { body: Body; minutes: number } {
   const day = Math.floor(c.minutes / 1440);
@@ -193,7 +197,7 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
     thirst,
     wet: 0,
     health: clamp(night.health + (fedAndWatered(hunger, thirst) ? NIGHT_HEAL : 0)),
-    ceilingM: Math.max(b.ceilingM, c.sleepM + (climbedHigh ? 800 : 600)),
+    ceilingM: Math.max(b.ceilingM, Math.min(DEATH_ZONE_M, c.sleepM + (climbedHigh ? 800 : 600))),
     ams,
   };
   return { body: { ...body, stamina: maxStamina(body) }, minutes: wake };

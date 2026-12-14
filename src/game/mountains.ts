@@ -6,7 +6,7 @@
 
 import type { ItemId } from './items';
 
-export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua' | 'denali';
+export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua' | 'denali' | 'k2';
 
 export interface Stop {
   x: number;
@@ -47,6 +47,8 @@ export interface Mountain {
   needs?: ItemId[];
   /** Above this the trail is snow and glacier. */
   snowM?: number;
+  /** A long trek to base camp leaves the body used to this height at the start (else 3,000 m). */
+  acclimatizedM?: number;
 }
 
 /** Mount Fuji, Yoshida Trail: from the 5th Station (2,305 m) to the crater rim (3,776 m). */
@@ -316,7 +318,59 @@ const DENALI: Mountain = {
   snowM: 2200,
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI];
+/**
+ * K2, Abruzzi Spur: from base camp on the Godwin-Austen Glacier (5,000 m) to advanced base
+ * camp at the foot of the spur, up past House's Chimney, over the Black Pyramid to the
+ * Shoulder, then through the Bottleneck couloir to the summit (8,611 m). The camp heights
+ * are typical; expeditions place them a little differently each year.
+ */
+const K2: Mountain = {
+  id: 'k2',
+  name: 'K2',
+  route: 'Abruzzi Spur',
+  startName: 'K2 base camp',
+  startM: 5000,
+  summitName: 'K2 summit',
+  summitM: 8611,
+  worldW: 29300,
+  summitX: 29000,
+  pxPerM: 0.9,
+  baseCoins: 600,
+  summitBonus: 500,
+  treelineM: 0,
+  shrublineM: 0,
+  // High-altitude porters from Baltistan; "Shabash!" is Urdu for "well done!".
+  greetings: { up: ['Salaam!', 'Hello!', 'Salaam!'], down: ['Shabash!', 'Salaam!', 'Good luck!'] },
+  profile: [
+    [0, 5000],
+    [3000, 5400],
+    [9000, 6050],
+    [12500, 6600],
+    [13500, 6700],
+    [18500, 7400],
+    [23000, 7950],
+    [25500, 8200],
+    [29000, 8611],
+    [29300, 8611],
+  ],
+  stops: [
+    { x: 3000, name: 'Advanced base camp', kind: 'camp', m: 5400 },
+    { x: 9000, name: 'Camp 1', kind: 'camp', m: 6050 },
+    { x: 12500, name: "House's Chimney", kind: 'landmark', m: 6600 },
+    { x: 13500, name: 'Camp 2', kind: 'camp', m: 6700 },
+    { x: 18500, name: 'Camp 3', kind: 'camp', m: 7400 },
+    { x: 23000, name: 'Camp 4, the Shoulder', kind: 'camp', m: 7950 },
+    { x: 25500, name: 'The Bottleneck', kind: 'landmark', m: 8200 },
+  ],
+  peak: 6,
+  unlockAfter: 'denali',
+  needs: ['crampons'],
+  snowM: 5000,
+  // A week's trek up the Baltoro Glacier, and a night at base camp.
+  acclimatizedM: 5600,
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI, K2];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;

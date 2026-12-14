@@ -76,7 +76,8 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 | HAPE / HACE (severe) | Ignoring AMS above about 5,000 m | Fast health drain, distorted controls | Go down immediately, oxygen, medicine |
 
 ## 7. Altitude & acclimatization ✅ (as built)
-- **Ceiling:** the altitude the body is used to. It starts at 3,000 m.
+- **Ceiling:** the altitude the body is used to. It starts at 3,000 m, except on Himalayan peaks reached by a long trek: K2 starts used to 5,600 m (a week up the Baltoro Glacier and a night at base camp).
+- **Death zone:** above 8,000 m the body cannot acclimatize, so sleeping never raises the ceiling past 8,000 m. Every step above it builds altitude sickness.
 - **Altitude sickness (0–1)** builds while above the ceiling, by 0.6 × (metres above ÷ 1,000) per game hour, and fades by 0.5 per game hour below it.
   - From 0.3, **Headache**: stamina recovers up to 50% slower, walking up to 30% slower.
   - From 0.7, **Altitude sick**: also costs up to 12 health per game hour.
@@ -162,6 +163,10 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 **Denali ✅ (built):** West Buttress, Kahiltna base camp (7,200 ft, 2,200 m, where the glacier planes land) → summit (6,190 m). Camps at 7,800 ft (Camp 1, 2,377 m), 11,000 ft (3,353 m), 14,200 ft (4,328 m) and high camp at 17,200 ft (5,242 m), with free nights and bottle refills (snow melted at camp). Denali Pass (18,200 ft, 5,547 m) is a landmark. Snow and glacier the whole way, nothing grows. Opens after summiting Aconcagua and needs crampons & ice axe. Hikers greet in English ("Climb on!"; coming down, "Climb safe!"). Coins: 400 × share climbed, +300 at the summit.
 - Heights: the NPS gives base camp at 7,200 ft and high camp and Denali Pass at 17,200 and 18,200 ft. The 7,800, 11,000 and 14,200 ft camps follow guide (AAI) and NOVA route descriptions.
 - Checked by simulation and `e2e/playthrough.spec.ts`: a night at each camp reaches the summit on day 5 at full health, never above 0.2 altitude sickness. Rushing up in one day brings a headache from about 3,470 m and sickness from 4,020 m, reaching the top at about 35 health. Denali's real killers, extreme cold and storms, come with the planned weather and body temperature.
+
+**K2 ✅ (built):** Abruzzi Spur, base camp on the Godwin-Austen Glacier (5,000 m) → summit (8,611 m). Crew camps at advanced base camp (5,400 m, the foot of the spur), Camp 1 (6,050 m), Camp 2 (6,700 m), Camp 3 (7,400 m) and Camp 4 on the Shoulder (7,950 m). Landmarks: House's Chimney (about 6,600 m) and the Bottleneck (8,200 m). Snow and ice all the way. Opens after summiting Denali and needs crampons & ice axe. You start acclimatized to 5,600 m after the trek in. High-altitude porters greet with "Salaam!"; coming down, "Shabash!" (Urdu for "well done!"). Coins: 600 × share climbed, +500 at the summit.
+- Heights: base camp, Camp 1, Camp 2 and the Bottleneck agree across expedition sources. Camp 3 and Camp 4 move a little each year; these are typical figures (sources give 7,300–7,400 m and 7,800–7,950 m).
+- Checked by simulation and `e2e/playthrough.spec.ts`: a night at each camp reaches the summit on day 6 at full health, with a headache only near the top (the death zone, §7). Rushing up from base camp in one day brings a headache from about 6,080 m and sickness from 6,560 m, reaching the top at about 22 health. Supplemental oxygen comes with Everest.
 
 **MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · crampons & ice axe (gear, needed from Mont Blanc on)
 
