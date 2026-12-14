@@ -41,7 +41,7 @@ export const GAME_MIN_PER_SEC = 2;
 export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0 });
 
 /** Above this, the death zone, the body cannot acclimatize however long it sleeps. */
-export const DEATH_ZONE_M = 8000;
+const DEATH_ZONE_M = 8000;
 
 export const HEADACHE = 0.3;
 export const SICK = 0.7;
