@@ -16,6 +16,12 @@ export interface Body {
   ams: number;
   /** Body temperature, 0..100: comfortable from 35 to 65 (see WARM_BAND). */
   warmth: number;
+  /** Game hours on foot since the last night's sleep: long days in plain boots raise blisters. */
+  dayWalkH: number;
+  blisters: boolean;
+  sprain: boolean;
+  /** Maximum health lost to frostbite, for the rest of the climb. */
+  frostbite: number;
 }
 
 export type Activity = 'sleep' | 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
@@ -38,6 +44,8 @@ export interface Conditions {
   layers: boolean;
   /** In a hut or tent, or in a sleeping bag: out of the cold. */
   sheltered: boolean;
+  /** Wearing the better boots. */
+  boots: boolean;
   altitudeM: number;
   trait: Trait;
 }
@@ -46,7 +54,7 @@ export interface Conditions {
 export const GAME_MIN_PER_SEC = 2;
 
 /** `ceilingM`: what the body is used to at the start; most climbs start used to 3,000 m. */
-export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0, warmth: 50 });
+export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0, warmth: 50, dayWalkH: 0, blisters: false, sprain: false, frostbite: 0 });
 
 /** Comfortable body temperature; below SHIVER the hiker shivers, below HYPOTHERMIA it costs health, above OVERHEAT water drains twice as fast. */
 export const WARM_BAND = [35, 65] as const;
@@ -83,11 +91,31 @@ const DEATH_ZONE_M = 8000;
 
 export const HEADACHE = 0.3;
 export const SICK = 0.7;
+/** HAPE / HACE: fluid on the lungs or brain, the severe end of altitude sickness, from 5,000 m up. */
+const SEVERE = 0.9;
+export const severeAms = (ams: number, altitudeM: number) => ams >= SEVERE && altitudeM >= 5000;
+/** After this many hours on foot in a day without the better boots, blisters. */
+const BLISTER_H = 6;
+/** Frostbite: maximum health lost per game hour of hypothermia (half in the better boots), and its worst. */
+const FROSTBITE_PER_H = 10;
+const FROSTBITE_MAX = 60;
+/** A landing that costs this much health also sprains an ankle. */
+const SPRAIN_DMG = 8;
 
 /** Walking speed multiplier from altitude sickness (down to 70% at its worst). */
 export const amsSpeed = (ams: number) => 1 - 0.3 * ams;
 
 const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
+const maxHealth = (b: Body) => 100 - b.frostbite;
+
+/** Walking speed multiplier from sore feet: blisters 90%, a sprained ankle 70%. A sprain also stops sprinting. */
+export const feetSpeed = (b: Body) => (b.blisters ? 0.9 : 1) * (b.sprain ? 0.7 : 1);
+
+/** Landing after a drop of `dropPx` pixels: a hard one hurts and can sprain an ankle. */
+export function land(b: Body, dropPx: number, boots: boolean): Body {
+  const dmg = fallDamage(dropPx, boots);
+  return { ...b, health: clamp(b.health - dmg, maxHealth(b)), sprain: b.sprain || dmg >= SPRAIN_DMG };
+}
 
 /** Recovery needs some food and water in you. */
 const fedAndWatered = (hunger: number, thirst: number) => hunger > 20 && thirst > 20;
@@ -145,6 +173,9 @@ export function tickBody(b: Body, c: Conditions): Body {
 
   // Body temperature follows the conditions, most of the way within half a game hour.
   const warmth = clamp(b.warmth + (warmthTarget(c, wet) - b.warmth) * Math.min(1, hours * 2));
+  const onFoot = c.activity === 'walk' || c.activity === 'climb' || c.activity === 'sprint';
+  const dayWalkH = b.dayWalkH + (onFoot ? hours : 0);
+  const frostbite = warmth < HYPOTHERMIA ? Math.min(FROSTBITE_MAX, b.frostbite + FROSTBITE_PER_H * (c.boots ? 0.5 : 1) * hours) : b.frostbite;
 
   let rate = STAMINA_RATE[c.activity];
   if (c.trait === 'fast' && c.activity === 'sprint') rate *= 0.6;
@@ -157,19 +188,23 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (thirst <= 0) healthPerH -= 15;
   if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
   if (ams > SICK) healthPerH -= (12 * (ams - SICK)) / (1 - SICK);
+  if (severeAms(ams, c.altitudeM)) healthPerH -= 15;
   if (warmth < HYPOTHERMIA) healthPerH -= 10;
   // Sitting by the trail mostly catches your breath; real recovery happens in a hut (restInHut).
   if ((c.activity === 'rest' || c.activity === 'sleep') && fedAndWatered(hunger, thirst)) healthPerH += ROADSIDE_HEAL_PER_H;
-  const health = clamp(b.health + healthPerH * hours);
+  const health = clamp(b.health + healthPerH * hours, 100 - frostbite);
 
-  return { ...b, health, hunger, thirst, stamina, wet, ams, warmth };
+  return { ...b, health, hunger, thirst, stamina, wet, ams, warmth, dayWalkH, frostbite, blisters: b.blisters || (!c.boots && dayWalkH > BLISTER_H) };
 }
 
 export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
   const heal = (e.health ?? 0) * (trait === 'medic' ? 1.5 : 1);
   return {
     ...b,
-    health: clamp(b.health + heal),
+    health: clamp(b.health + heal, maxHealth(b)),
+    // A first-aid kit also tapes blisters and straps a sprained ankle.
+    blisters: b.blisters && !e.health,
+    sprain: b.sprain && !e.health,
     hunger: clamp(b.hunger + (e.hunger ?? 0)),
     thirst: clamp(b.thirst + (e.thirst ?? 0)),
     stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b)),
@@ -186,9 +221,9 @@ const HUT_HEAL = 20;
  * resting rate for the time spent.
  */
 export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
-  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, altitudeM, trait });
+  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
-  return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal) };
+  return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal, maxHealth(after)) };
 }
 
 /** When a night's sleep ends. */
@@ -226,6 +261,7 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
     night: true,
     layers: false,
     sheltered: true,
+    boots: false,
     // The night's effect on altitude sickness is decided below, not accumulated hour by hour.
     altitudeM: Math.min(c.sleepM, b.ceilingM),
     trait: c.trait,
@@ -241,7 +277,10 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
     hunger,
     thirst,
     wet: 0,
-    health: clamp(night.health + (fedAndWatered(hunger, thirst) ? NIGHT_HEAL : 0)),
+    // A night off your feet heals blisters; a sprain needs a first-aid kit.
+    dayWalkH: 0,
+    blisters: false,
+    health: clamp(night.health + (fedAndWatered(hunger, thirst) ? NIGHT_HEAL : 0), maxHealth(night)),
     ceilingM: Math.max(b.ceilingM, Math.min(DEATH_ZONE_M, c.sleepM + (climbedHigh ? 800 : 600))),
     ams,
   };

@@ -67,7 +67,7 @@ for (const plan of PLANS) {
           const b = s.body;
           if (b.hunger < 45) s.useItem('eat');
           if (b.thirst < 45) s.useItem('drink');
-          if (b.health < 40) s.useItem('heal');
+          if (b.health < 40 || b.sprain || b.blisters) s.useItem('heal');
           if (b.stamina < 15) s.resting = true;
           if (s.resting && b.stamina > 90) s.resting = false;
           if (plan.gear.includes('downJacket') && (b.warmth < 40 || b.warmth > 70)) s.layers = b.warmth < 40;
@@ -87,7 +87,7 @@ for (const plan of PLANS) {
           w.__logicMs.push(performance.now() - t0);
         }
         s.keys.D.isDown = false;
-        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}, coldest ${Math.round(w.__minWarmth)}` };
+        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}, coldest ${Math.round(w.__minWarmth)}${['blisters', 'sprain'].filter((k) => s.body[k]).join(' ')}${s.body.frostbite ? ' frostbite' : ''}` };
       }, plan);
       state = r;
       log.push(...r.notes, r.at);
