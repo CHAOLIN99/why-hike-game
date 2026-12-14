@@ -137,3 +137,28 @@ describe('Mont Blanc, Goûter Route', () => {
     expect(MB.summitM - night2.body.ceilingM).toBeLessThan(400);
   });
 });
+
+describe('Matterhorn, Hörnli Ridge', () => {
+  const MH = mountain('matterhorn');
+  const steepest = (m: typeof MH) => {
+    let max = 0;
+    for (let x = 0; x < m.summitX; x += 50) max = Math.max(max, (altAt(m, x + 50) - altAt(m, x)) / 50);
+    return max;
+  };
+
+  it('runs from Schwarzsee to the Swiss summit, passing each stop at its real height', () => {
+    expect(altAt(MH, 0)).toBe(2583);
+    expect(altAt(MH, MH.summitX)).toBe(4478);
+    for (const s of MH.stops) expect(altAt(MH, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('opens once Mont Blanc is summited, and needs crampons and an ice axe', () => {
+    expect(isUnlocked(MH, ['Mount Fuji', 'Kilimanjaro'])).toBe(false);
+    expect(isUnlocked(MH, ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc'])).toBe(true);
+    expect(missingGear(MH, [])).toEqual(['crampons']);
+  });
+
+  it('is steeper than any earlier route', () => {
+    for (const id of ['fuji', 'kilimanjaro', 'montBlanc'] as const) expect(steepest(MH)).toBeGreaterThan(steepest(mountain(id)));
+  });
+});

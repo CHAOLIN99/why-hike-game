@@ -41,7 +41,7 @@ export const PEAKS: Peak[] = [
     outline: [[0, 0], [0.15, 0.3], [0.28, 0.58], [0.36, 0.78], [0.42, 0.93], [0.48, 0.99], [0.54, 1], [0.6, 0.96], [0.66, 0.86], [0.7, 0.88], [0.75, 0.74], [0.85, 0.45], [1, 0]],
   },
   {
-    name: 'Matterhorn', country: 'Switzerland / Italy', route: 'Hörnli Ridge', startM: 3260, summitM: 4478, aspect: 0.8, snow: 0.7,
+    name: 'Matterhorn', country: 'Switzerland / Italy', route: 'Hörnli Ridge', startM: 2583, summitM: 4478, aspect: 0.8, snow: 0.7,
     // The leaning horn.
     outline: [[0, 0], [0.2, 0.22], [0.34, 0.45], [0.4, 0.62], [0.45, 0.86], [0.5, 1], [0.53, 0.97], [0.56, 0.86], [0.6, 0.7], [0.66, 0.55], [0.75, 0.36], [0.88, 0.18], [1, 0]],
   },
