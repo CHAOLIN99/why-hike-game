@@ -1,6 +1,6 @@
 import { mulberry32 } from '../art/noise';
 
-type Sky = 'sun' | 'rain';
+export type Sky = 'sun' | 'rain' | 'wind' | 'fog' | 'storm';
 
 /** The day is split into 2-hour blocks from 06:00 to 24:00. */
 const DAY_START_H = 6;
@@ -9,9 +9,13 @@ export const BLOCKS = 9;
 
 export interface DayWeather {
   blocks: Sky[];
-  /** Forecast chance of rain per block, 0..100. Right most of the time, not always. */
+  /** Forecast chance of rain (or snow) per block, 0..100. Right most of the time, not always. */
   forecast: number[];
+  /** Forecast wind, fog or storm per block, right three times in four. */
+  outlook: Sky[];
 }
+
+const wet = (sky: Sky) => sky === 'rain' || sky === 'storm';
 
 export function rollWeather(seed = Date.now()): DayWeather {
   const rnd = mulberry32(seed | 0);
@@ -19,15 +23,18 @@ export function rollWeather(seed = Date.now()): DayWeather {
   for (let i = 0; i < BLOCKS; i++) {
     // Fuji afternoons cloud up; rain tends to linger once it starts.
     let p = Math.min(0.5, 0.12 + 0.07 * i);
-    if (blocks[i - 1] === 'rain') p += 0.25;
-    blocks.push(rnd() < p ? 'rain' : 'sun');
+    if (i > 0 && wet(blocks[i - 1])) p += 0.25;
+    // A quarter of the wet blocks are storms; dry ones are sometimes windy or foggy.
+    const dry = rnd();
+    blocks.push(rnd() < p ? (rnd() < 0.25 ? 'storm' : 'rain') : dry < 0.15 ? 'wind' : dry < 0.25 ? 'fog' : 'sun');
   }
   const forecast = blocks.map((sky) => {
     const wrong = rnd() < 0.25;
-    const rainy = (sky === 'rain') !== wrong;
+    const rainy = wet(sky) !== wrong;
     return Math.round(rainy ? 55 + rnd() * 30 : 5 + rnd() * 30);
   });
-  return { blocks, forecast };
+  const outlook = blocks.map((sky) => (rnd() < 0.25 ? (['sun', 'wind', 'fog', 'storm'] as const)[Math.floor(rnd() * 4)] : sky === 'rain' ? 'sun' : sky));
+  return { blocks, forecast, outlook };
 }
 
 export function blockAt(minutes: number): number {
@@ -35,3 +42,23 @@ export function blockAt(minutes: number): number {
 }
 
 export const blockLabel = (i: number): string => `${String(DAY_START_H + i * BLOCK_H).padStart(2, '0')}:00`;
+
+/** What a block's sky means where you stand: above the snow line rain falls as snow, and fog or a storm there is a whiteout. */
+export interface Here {
+  rain: boolean;
+  snow: boolean;
+  wind: boolean;
+  fog: boolean;
+  whiteout: boolean;
+}
+
+export function weatherHere(sky: Sky, altitudeM: number, snowLineM: number): Here {
+  const high = altitudeM >= snowLineM;
+  return { rain: wet(sky) && !high, snow: wet(sky) && high, wind: sky === 'wind' || sky === 'storm', fog: sky === 'fog' && !high, whiteout: high && (sky === 'fog' || sky === 'storm') };
+}
+
+/** Walking speed: a headwind 85%, fresh snow 85%, fog 90% (picking out the trail), a whiteout 60%. */
+export function weatherSpeed(h: Here): number {
+  if (h.whiteout) return 0.6;
+  return (h.wind ? 0.85 : 1) * (h.snow ? 0.85 : 1) * (h.fog ? 0.9 : 1);
+}

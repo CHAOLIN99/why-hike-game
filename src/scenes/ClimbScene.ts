@@ -12,7 +12,7 @@ import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, 
 import { placeEvents, trailEvent, type EventId } from '../game/events';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
-import { blockAt, rollWeather, type DayWeather } from '../game/weather';
+import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
 import { button, card, coins, meter, text } from '../ui/widgets';
 import { TrailLife } from './TrailLife';
 
@@ -71,6 +71,7 @@ export class ClimbScene extends Phaser.Scene {
   private hud!: Phaser.GameObjects.Graphics;
   private rainGfx!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
+  private fog!: Phaser.GameObjects.Rectangle;
   private clockText!: Phaser.GameObjects.Text;
   private altText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
@@ -155,6 +156,8 @@ export class ClimbScene extends Phaser.Scene {
     this.rainGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H });
     this.night = this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep).setOrigin(0).setScrollFactor(0).setDepth(90).setAlpha(0);
+    // Under the hiker: in a whiteout you still see yourself, not the trail ahead.
+    this.fog = this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.card).setOrigin(0).setScrollFactor(0).setDepth(9).setAlpha(0);
     this.buildHud();
 
     const kb = this.input.keyboard!;
@@ -186,7 +189,7 @@ export class ClimbScene extends Phaser.Scene {
     cam.startFollow(this.hikerGfx, true, 0.08, 0.08, -160, 150);
     cam.preRender();
     this.camStartY = cam.scrollY;
-    this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${this.days[0].blocks[0] === 'rain' ? 'It is raining.' : 'Clear skies.'}`);
+    this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${{ sun: 'Clear skies.', rain: 'It is raining.', wind: 'It is windy.', fog: 'It is foggy.', storm: 'A storm is blowing.' }[this.days[0].blocks[0]]}`);
   }
 
   // ------------------------------------------------------------------
@@ -381,7 +384,7 @@ export class ClimbScene extends Phaser.Scene {
     const h = Math.floor(this.minutes / 60) % 24;
     const m = Math.floor(this.minutes % 60);
     const sky = this.sky();
-    const names = [sky.hot ? 'Hot sun' : '', sky.rain ? 'Rain' : '', sky.cold ? 'Cold' : ''].filter(Boolean);
+    const names = [sky.hot ? 'Hot sun' : '', sky.rain ? 'Rain' : '', sky.snow ? 'Snow' : '', sky.wind ? 'Wind' : '', sky.fog ? 'Fog' : '', sky.whiteout ? 'Whiteout' : '', sky.cold ? 'Cold' : ''].filter(Boolean);
     this.clockText.setText(`Day ${Math.floor(this.minutes / 1440) + 1} · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${names.length ? names.join(' · ') : 'Clear'}`);
     const w = weatherEffect({ ...sky, trait: this.def.trait });
     [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
@@ -597,21 +600,22 @@ export class ClimbScene extends Phaser.Scene {
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
   }
 
-  /** Weather that changes what hiking costs: strong midday sun, rain, and cold (night or high up). */
-  private sky(): { hot: boolean; rain: boolean; cold: boolean } {
+  /** Weather where the hiker stands: the day's sky, strong midday sun, and cold (night or high up). */
+  private sky() {
     const hour = this.hourOfDay();
-    const rain = this.isRaining();
-    return { hot: !rain && hour >= 10 && hour < 15, rain, cold: hour >= 18.5 || hour < 5 || this.alt(this.x) > 3300 };
+    const sky = this.skyNow();
+    // Mountains without a snowy route still get snow storms near 5,000 m.
+    return { ...weatherHere(sky, this.alt(this.x), this.m.snowM ?? 5000), hot: sky === 'sun' && hour >= 10 && hour < 15, cold: hour >= 18.5 || hour < 5 || this.alt(this.x) > 3300 };
   }
 
   private hourOfDay(): number {
     return (this.minutes / 60) % 24;
   }
 
-  private isRaining(): boolean {
+  private skyNow(): Sky {
     const day = Math.floor(this.minutes / 1440);
     this.days[day] ??= rollWeather(Date.now() + day);
-    return this.days[day].blocks[blockAt(this.minutes % 1440)] === 'rain';
+    return this.days[day].blocks[blockAt(this.minutes % 1440)];
   }
 
   // ------------------------------------------------------------------
@@ -624,7 +628,8 @@ export class ClimbScene extends Phaser.Scene {
     const startAltM = this.alt(this.x);
     let b = this.body;
     const gear = (id: ItemId) => save.gear.includes(id);
-    const rain = this.isRaining();
+    const sky = this.sky();
+    const { rain, snow } = sky;
     const hour = this.hourOfDay();
     const dark = hour >= 18.5 || hour < 5;
 
@@ -642,6 +647,7 @@ export class ClimbScene extends Phaser.Scene {
     if (b.health < 30) speed *= 0.8;
     speed *= amsSpeed(b.ams) * warmthSpeed(b.warmth) * feetSpeed(b);
     if (rain && !gear('boots')) speed *= 0.92; // slippery
+    speed *= weatherSpeed(sky);
     if (dark && !gear('headlamp')) speed *= 0.75;
     const rise = (this.groundY(this.x) - this.groundY(this.x + dir * 4)) / 4;
     // Steep ground is walked up slowly rather than blocked: at a 0.5 slope you move at 65%.
@@ -685,7 +691,7 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, boots: gear('boots'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...sky, jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, boots: gear('boots'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
@@ -698,6 +704,10 @@ export class ClimbScene extends Phaser.Scene {
     if (door) this.doorPrompt.setText(door.kind === 'camp' ? 'S · Go to your tent' : 'S · Enter the hut');
     if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 98);
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
+    this.once('snow', snow, gear('rainJacket') ? 'Snow. Fresh snow slows you; your jacket keeps it off.' : 'Snow. It melts into your clothes.');
+    this.once('wind', sky.wind, 'Wind. Leaning into it is slow, hard and cold work.');
+    this.once('fog', sky.fog, 'Fog. You pick out the trail slowly.');
+    this.once('whiteout', sky.whiteout, 'Whiteout. You can hardly see your feet. Shelter, or go very slowly.');
     this.once('night', dark, gear('headlamp') ? 'Night. You switch on your headlamp.' : 'Night. It is hard to see the trail.');
     this.once('hungry', this.body.hunger < 30, 'You are getting hungry.');
     this.once('thirsty', this.body.thirst < 30, 'You are thirsty.');
@@ -738,21 +748,28 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     this.rainGfx.clear();
-    if (rain) {
-      this.rainGfx.lineStyle(1.5, PAL.steel, 0.45);
+    // Rain streaks, snowflakes, or in dry wind blown streaks; the wind drives everything sideways.
+    if (rain || snow || sky.wind) {
+      const fall = rain ? 520 : snow ? 90 : 30;
+      const blow = sky.wind ? 420 : rain ? 90 : 30;
+      this.rainGfx.lineStyle(1.5, PAL.steel, rain ? 0.45 : 0.3);
+      this.rainGfx.fillStyle(PAL.card, 0.9);
       for (const d of this.drops) {
-        d.y += 520 * dt;
-        d.x -= 90 * dt;
-        if (d.y > VIEW_H) {
-          d.y = -10;
-          d.x = Math.random() * (VIEW_W + 100);
+        d.y += fall * dt;
+        d.x -= blow * dt;
+        if (d.y > VIEW_H || d.x < -20) {
+          d.y = Math.random() * VIEW_H * (d.y > VIEW_H ? 0 : 1) - 10;
+          d.x = d.x < -20 ? VIEW_W + 10 : Math.random() * (VIEW_W + 100);
         }
-        this.rainGfx.lineBetween(d.x, d.y, d.x - 3, d.y + 12);
+        if (rain) this.rainGfx.lineBetween(d.x, d.y, d.x - 3 - blow / 40, d.y + 12);
+        else if (snow) this.rainGfx.fillCircle(d.x, d.y, 2);
+        else this.rainGfx.lineBetween(d.x, d.y, d.x + 18, d.y);
       }
     }
+    this.fog.setAlpha(sky.whiteout ? 0.8 : sky.fog ? 0.45 : snow ? 0.15 : 0);
     // Darkness fades in from 17:30 and out again by 06:00.
     const darkness = Math.max(Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1), Phaser.Math.Clamp((6 - hour) / 1.5, 0, 1));
-    this.night.setAlpha(darkness * (gear('headlamp') ? 0.3 : 0.55) + (rain ? 0.05 : 0));
+    this.night.setAlpha(darkness * (gear('headlamp') ? 0.3 : 0.55) + (rain || snow ? 0.05 : 0));
     this.drawHud();
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, SHIVER, sleepAtStop, tickBody, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 
-const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
+const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
@@ -86,11 +86,11 @@ describe('weather', () => {
   });
 
   it('effects stack: cold rain costs both', () => {
-    expect(weatherEffect({ hot: false, rain: true, cold: true, trait: 'fast' }).hunger).toBeCloseTo(1.15 * 1.3);
+    expect(weatherEffect({ hot: false, rain: true, snow: false, wind: false, cold: true, trait: 'fast' }).hunger).toBeCloseTo(1.15 * 1.3);
   });
 
   it('clear weather changes nothing', () => {
-    expect(weatherEffect({ hot: false, rain: false, cold: false, trait: 'fast' })).toEqual({ hunger: 1, thirst: 1, spend: 1, recover: 1 });
+    expect(weatherEffect({ hot: false, rain: false, snow: false, wind: false, cold: false, trait: 'fast' })).toEqual({ hunger: 1, thirst: 1, spend: 1, recover: 1 });
   });
 });
 
@@ -319,3 +319,23 @@ describe('illness and injuries', () => {
     expect(at(5200) - at(4800)).toBeCloseTo(15);
   });
 });
+
+describe('wind and snow', () => {
+  const plain: Conditions = { ...base, trait: 'fast' };
+
+  it('wind chill and falling snow cool you', () => {
+    const calm = warmthTarget(plain, 0);
+    expect(warmthTarget({ ...plain, wind: true }, 0)).toBe(calm - 15);
+    expect(warmthTarget({ ...plain, snow: true }, 0)).toBe(calm - 10);
+  });
+
+  it('snow soaks you like rain unless you wear the jacket', () => {
+    expect(tickBody(freshBody(), { ...plain, snow: true }).wet).toBe(1);
+    expect(tickBody(freshBody(), { ...plain, snow: true, jacket: true }).wet).toBe(0);
+  });
+
+  it('leaning into the wind costs more food and stamina', () => {
+    expect(weatherEffect({ ...plain, wind: true })).toMatchObject({ hunger: 1.1, spend: 1.2 });
+  });
+});
+

@@ -35,6 +35,9 @@ export interface Conditions {
   gainM: number;
   activity: Activity;
   rain: boolean;
+  /** Snow falling: rain above the snow line. */
+  snow: boolean;
+  wind: boolean;
   jacket: boolean;
   /** Strong sun (late morning to mid afternoon, no rain). */
   hot: boolean;
@@ -69,15 +72,16 @@ export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
 
 /**
  * The body temperature the hiker drifts towards: a mild day on the trail is 60. Thin cold
- * air takes 0.6 per 100 m above 2,000 m, night 15, wet clothes 15; strong sun adds 15.
+ * air takes 0.6 per 100 m above 2,000 m, night 15, wet clothes 15, wind chill 15, falling
+ * snow 10; strong sun adds 15.
  * Climbing warms you, standing about cools you. The down jacket adds 35, so on a sunny
  * trail in it you overheat; the warm hiker holds 10 more out of the sun. In a hut or tent
  * you are comfortable.
  */
-export function warmthTarget(c: Pick<Conditions, 'activity' | 'hot' | 'night' | 'layers' | 'sheltered' | 'altitudeM' | 'trait'>, wet: number): number {
+export function warmthTarget(c: Pick<Conditions, 'activity' | 'hot' | 'night' | 'wind' | 'snow' | 'layers' | 'sheltered' | 'altitudeM' | 'trait'>, wet: number): number {
   if (c.sheltered) return 50;
   const effort = { sleep: 0, rest: -5, stand: -5, walk: 0, climb: 10, sprint: 15 }[c.activity];
-  return 60 - Math.max(0, c.altitudeM - 2000) * 0.006 - (c.night ? 15 : 0) - (wet > 0.5 ? 15 : 0) + (c.hot ? 15 : 0) + effort + (c.layers ? 35 : 0) + (c.trait === 'warm' && !c.hot ? 10 : 0);
+  return 60 - Math.max(0, c.altitudeM - 2000) * 0.006 - (c.night ? 15 : 0) - (wet > 0.5 ? 15 : 0) - (c.wind ? 15 : 0) - (c.snow ? 10 : 0) + (c.hot ? 15 : 0) + effort + (c.layers ? 35 : 0) + (c.trait === 'warm' && !c.hot ? 10 : 0);
 }
 
 /**
@@ -146,11 +150,13 @@ export interface WeatherEffect {
   recover: number;
 }
 
-export function weatherEffect(c: Pick<Conditions, 'hot' | 'rain' | 'cold' | 'trait'>): WeatherEffect {
+export function weatherEffect(c: Pick<Conditions, 'hot' | 'rain' | 'snow' | 'wind' | 'cold' | 'trait'>): WeatherEffect {
   const e = { hunger: 1, thirst: 1, spend: 1, recover: 1 };
   if (c.hot) Object.assign(e, { thirst: e.thirst * 1.4, spend: e.spend * 1.25, recover: e.recover * 0.85 });
-  // Rain: the body burns more keeping warm, the air is cooler, the trail is slippery.
-  if (c.rain) Object.assign(e, { hunger: e.hunger * 1.15, thirst: e.thirst * 0.85, spend: e.spend * 1.15, recover: e.recover * 0.85 });
+  // Rain or snow: the body burns more keeping warm, the air is cooler, the trail is slippery.
+  if (c.rain || c.snow) Object.assign(e, { hunger: e.hunger * 1.15, thirst: e.thirst * 0.85, spend: e.spend * 1.15, recover: e.recover * 0.85 });
+  // Wind: leaning into it is hard work.
+  if (c.wind) Object.assign(e, { hunger: e.hunger * 1.1, spend: e.spend * 1.2 });
   // Cold: staying warm burns food; the warm hiker shrugs most of it off.
   if (c.cold) Object.assign(e, { hunger: e.hunger * (c.trait === 'warm' ? 1.1 : 1.3), spend: e.spend * 1.1 });
   return e;
@@ -167,7 +173,7 @@ export function tickBody(b: Body, c: Conditions): Body {
   const thirst = clamp(b.thirst - (THIRST_PER_H * effort * hours + THIRST_PER_M * c.gainM) * thrift * thirstMul);
 
   // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
-  const wet = c.rain && !c.jacket ? clamp(b.wet + 2 * hours, 1) : clamp(b.wet - hours, 1);
+  const wet = (c.rain || c.snow) && !c.jacket ? clamp(b.wet + 2 * hours, 1) : clamp(b.wet - hours, 1);
 
   // Altitude sickness builds faster the further above the acclimatized ceiling, and fades below it.
   const over = c.altitudeM - b.ceilingM;
@@ -224,7 +230,7 @@ const HUT_HEAL = 20;
  * resting rate for the time spent.
  */
 export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
-  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
+  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
   return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal, maxHealth(after)) };
 }
@@ -258,6 +264,8 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
     gainM: 0,
     activity: 'sleep',
     rain: false,
+    snow: false,
+    wind: false,
     jacket: true,
     hot: false,
     cold: true,
