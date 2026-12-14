@@ -147,8 +147,8 @@ export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
 
 /** When a night's sleep ends. */
 export const WAKE_HOUR = 6;
-/** Sleeping is only possible from mid-afternoon. */
-export const SLEEP_FROM_HOUR = 14;
+/** Dinner time: with meals, an earlier bedtime is fed and watered as if the night began here. */
+const EVENING_HOUR = 18;
 const NIGHT_HEAL = 30;
 const DINNER = 50;
 const BREAKFAST = 30;
@@ -156,7 +156,9 @@ const BREAKFAST = 30;
 /**
  * Sleeping at a hut or camp until 06:00. With meals there is dinner before the night and
  * breakfast after (a hut's, or the crew's at camp); sleep itself burns food and water at
- * 40% of the walking rate. You wake rested and dry. Sleeping is also how the body adapts
+ * 40% of the walking rate. You can turn in as soon as you arrive: with meals, the hut or
+ * crew also covers lunch and tea, so an early night costs no more food and water than one
+ * from 18:00. You wake rested and dry. Sleeping is also how the body adapts
  * to altitude: the ceiling rises to 600 m above where you slept, or 800 m if you climbed
  * 300 m higher earlier that day ("climb high, sleep low"). Altitude sickness eases a lot
  * after sleeping at or below the ceiling, a little up to 500 m above it, and gets worse
@@ -166,8 +168,9 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
   const day = Math.floor(c.minutes / 1440);
   const wake = (c.minutes % 1440 < WAKE_HOUR * 60 ? day : day + 1) * 1440 + WAKE_HOUR * 60;
   const fed = c.meals ? { ...b, hunger: clamp(b.hunger + DINNER), thirst: clamp(b.thirst + DINNER) } : b;
+  const bedtime = c.meals && c.minutes % 1440 >= WAKE_HOUR * 60 ? Math.max(c.minutes, day * 1440 + EVENING_HOUR * 60) : c.minutes;
   const night = tickBody(fed, {
-    dtSec: (wake - c.minutes) / GAME_MIN_PER_SEC,
+    dtSec: (wake - bedtime) / GAME_MIN_PER_SEC,
     gainM: 0,
     activity: 'sleep',
     rain: false,

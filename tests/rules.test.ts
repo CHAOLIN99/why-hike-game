@@ -3,7 +3,7 @@ import { altAt, hutPrice, isUnlocked, missingGear, mountain } from '../src/game/
 import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
-import { packWeight, pickItem } from '../src/game/items';
+import { packWeight, pickItem, refillBottles } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
 
@@ -50,6 +50,14 @@ describe('weather', () => {
     expect(blockAt(6 * 60)).toBe(0);
     expect(blockAt(9 * 60)).toBe(1);
     expect(blockAt(30 * 60)).toBe(BLOCKS - 1);
+  });
+});
+
+describe('refillBottles', () => {
+  it('fills the bottles you brought back up, and no more', () => {
+    expect(refillBottles({ water: 1, riceBall: 2 }, 4)).toEqual({ water: 4, riceBall: 2 });
+    expect(refillBottles({}, 0).water).toBe(0);
+    expect(refillBottles({ water: 5 }, 3).water).toBe(5);
   });
 });
 

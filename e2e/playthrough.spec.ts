@@ -1,0 +1,173 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// A bot plays each built mountain end to end through the real scenes, so a balance change
+// that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
+// when tired, and at the planned huts or camps clicks the real buttons: fill bottles, sleep.
+// Like the smoke test, it steps the loop by hand (headless WebGL is slow).
+
+interface Plan {
+  id: string;
+  name: string;
+  sleepAt: string[];
+  pack: Record<string, number>;
+  gear: string[];
+}
+
+const PLANS: Plan[] = [
+  { id: 'fuji', name: 'Mount Fuji', sleepAt: [], pack: { water: 4, riceBall: 4, firstAid: 1 }, gear: ['boots', 'headlamp'] },
+  // The standard Machame itinerary: a night at every camp. The pack is as full as it gets.
+  { id: 'kilimanjaro', name: 'Kilimanjaro', sleepAt: ['Machame Camp', 'Shira Camp', 'Barranco Camp', 'Karanga Camp', 'Barafu Camp'], pack: { water: 5, sportsDrink: 3, riceBall: 6, firstAid: 1 }, gear: ['boots', 'headlamp', 'rainJacket'] },
+  { id: 'montBlanc', name: 'Mont Blanc', sleepAt: ['Tête Rousse', 'Goûter'], pack: { water: 4, riceBall: 6, sportsDrink: 2, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
+];
+
+async function openGame(page: Page, save: object): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/');
+  await page.evaluate((s) => localStorage.setItem('why-hike/save/v1', JSON.stringify(s)), save);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
+  return errors;
+}
+
+const savedGame = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!));
+
+for (const plan of PLANS) {
+  test(`a careful hiker summits ${plan.name}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
+    await page.evaluate(() => (window as any).__game.loop.sleep());
+
+    const log: string[] = [];
+    let state = { ended: false, health: 100 };
+    for (let chunk = 0; chunk < 40 && !state.ended; chunk++) {
+      const r = await page.evaluate((plan) => {
+        const w = window as any;
+        const g = w.__game;
+        const s = g.scene.getScene('Climb');
+        w.__slept ??= [];
+        w.__t ??= performance.now();
+        w.__logicMs ??= [];
+        const notes: string[] = [];
+        const click = (prefix: string) => {
+          const btn = s.hutUi?.list.find((o: any) => o.list?.some((t: any) => typeof t.text === 'string' && t.text.startsWith(prefix)));
+          if (!btn) throw new Error(`no "${prefix}" button`);
+          btn.emit('pointerup');
+        };
+        for (let i = 0; i < 2000 && !s.ended; i++) {
+          const b = s.body;
+          if (b.hunger < 45) s.useItem('eat');
+          if (b.thirst < 45) s.useItem('drink');
+          if (b.health < 40) s.useItem('heal');
+          if (b.stamina < 15) s.resting = true;
+          if (s.resting && b.stamina > 90) s.resting = false;
+          const door = s.stationAtDoor();
+          if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
+            s.toggleHut();
+            if (door.kind === 'camp' && (s.pack.water ?? 0) < s.bottles) click('Fill your bottles');
+            click(door.kind === 'hut' ? 'Stay the night' : 'Sleep until');
+            notes.push(`slept at ${door.name}: day ${Math.floor(s.minutes / 1440) + 1}, altitude sickness ${s.body.ams.toFixed(2)}, water ${Math.round(s.body.thirst)}, health ${Math.round(s.body.health)}`);
+            click('Leave');
+            w.__slept.push(door.name);
+          }
+          s.keys.D.isDown = !s.resting;
+          const t0 = performance.now();
+          g.scene.update((w.__t += 40), 40);
+          w.__logicMs.push(performance.now() - t0);
+        }
+        s.keys.D.isDown = false;
+        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}` };
+      }, plan);
+      state = r;
+      log.push(...r.notes, r.at);
+    }
+    // Step past the pause before the result screen.
+    await page.evaluate(() => {
+      const w = window as any;
+      for (let i = 0; i < 80 && !w.__game.scene.isActive('Result'); i++) w.__game.scene.update((w.__t += 50), 50);
+      w.__game.step((w.__t += 50), 50);
+    });
+    test.info().annotations.push({ type: 'climb', description: log.join('\n') });
+
+    expect(state.health, log.join('\n')).toBeGreaterThan(0);
+    expect(await page.evaluate(() => (window as any).__game.scene.isActive('Result'))).toBe(true);
+    expect((await savedGame(page)).summits).toContain(plan.name);
+    // Game logic must stay cheap: a 60 fps frame has about 16 ms in all.
+    const meanMs = await page.evaluate(() => (window as any).__logicMs.reduce((a: number, b: number) => a + b, 0) / (window as any).__logicMs.length);
+    expect(meanMs).toBeLessThan(2);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('collapsing ends in a rescue that keeps the coins you had', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await openGame(page, { coins: 50, mountain: 'fuji', pack: {}, gear: [] });
+  await page.evaluate(() => {
+    const g = (window as any).__game;
+    g.loop.sleep();
+    const s = g.scene.getScene('Climb');
+    s.body = { ...s.body, hunger: 0, thirst: 0, health: 5 };
+    let t = performance.now();
+    s.keys.D.isDown = true;
+    for (let i = 0; i < 3000 && !s.ended; i++) g.scene.update((t += 40), 40);
+    for (let i = 0; i < 80 && !g.scene.isActive('Result'); i++) g.scene.update((t += 50), 50);
+    g.step((t += 50), 50);
+  });
+  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Result'))).toBe(true);
+  expect((await savedGame(page)).coins).toBeGreaterThanOrEqual(50);
+  expect(errors).toEqual([]);
+});
+
+test('keys: Q eats, E drinks, R sits, D gets up, S enters a hut where buying costs coins', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await openGame(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [] });
+  // Phaser reads key-ups in its own loop, so this test leaves the real loop running.
+  const settle = () => page.waitForTimeout(300);
+  const climb = () =>
+    page.evaluate(() => {
+      const s = (window as any).__game.scene.getScene('Climb');
+      return { hunger: s.body.hunger, thirst: s.body.thirst, resting: s.resting, paused: s.paused, pack: { ...s.pack } };
+    });
+
+  await page.evaluate(() => Object.assign((window as any).__game.scene.getScene('Climb').body, { hunger: 40, thirst: 40 }));
+  await page.keyboard.press('q');
+  await settle();
+  await page.keyboard.press('e');
+  await settle();
+  let c = await climb();
+  expect(c.hunger).toBeGreaterThan(70);
+  expect(c.thirst).toBeGreaterThan(80);
+  expect(c.pack).toMatchObject({ riceBall: 1, water: 1 });
+
+  await page.keyboard.press('r');
+  await settle();
+  expect((await climb()).resting).toBe(true);
+  await page.keyboard.press('d');
+  await settle();
+  expect((await climb()).resting).toBe(false);
+
+  // Stand at the 6th Station hut door and go in.
+  await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.x = s.m.stops[0].x + 40;
+    s.y = s.groundY(s.x);
+  });
+  await settle();
+  await page.keyboard.press('s');
+  await settle();
+  expect((await climb()).paused).toBe(true);
+  await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.hutUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Buy')).emit('pointerup');
+  });
+  expect((await savedGame(page)).coins).toBeLessThan(300);
+  await page.keyboard.press('s');
+  await settle();
+  c = await climb();
+  expect(c.paused).toBe(false);
+  expect(c.pack.riceBall).toBe(2);
+  expect(errors).toEqual([]);
+});

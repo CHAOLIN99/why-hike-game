@@ -6,9 +6,9 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, restInHut, SICK, SLEEP_FROM_HOUR, sleepAtStop, tickBody, WAKE_HOUR, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, restInHut, SICK, sleepAtStop, tickBody, WAKE_HOUR, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
-import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, type ItemId, type Pack, type Use } from '../game/items';
+import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, rollWeather, type DayWeather } from '../game/weather';
@@ -84,6 +84,8 @@ export class ClimbScene extends Phaser.Scene {
 
   private body: Body = freshBody();
   private pack: Pack = {};
+  /** Water bottles brought from base camp: what a camp crew fills back up. */
+  private bottles = 0;
   private x = 120;
   private y = 0;
   private vy = 0;
@@ -112,6 +114,7 @@ export class ClimbScene extends Phaser.Scene {
     this.m = mountain(data.mountainId);
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
+    this.bottles = save.pack.water ?? 0;
     this.body = freshBody();
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, lastStep: 0 });
@@ -461,7 +464,8 @@ export class ClimbScene extends Phaser.Scene {
       this.renderHut(st);
     }, { primary: true }));
     const night = hut ? hutPrice(NIGHT_PRICE, this.m, st.m) : 0;
-    const canSleep = this.hourOfDay() >= SLEEP_FROM_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
+    // Any time but the last hour before 06:00, which would be a night of minutes.
+    const canSleep = this.hourOfDay() >= WAKE_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
     c.add(button(this, 648, 222, 240, 38, hut ? `Stay the night · ${night}` : 'Sleep until 06:00', () => {
       const r = sleepAtStop(this.body, { trait: this.def.trait, sleepM: st.m, dayMaxM: this.dayMaxM, minutes: this.minutes, meals: true });
       save.coins -= night;
@@ -473,7 +477,7 @@ export class ClimbScene extends Phaser.Scene {
       this.toast(`Dinner, a night's sleep and breakfast. Day ${Math.floor(this.minutes / 1440) + 1}, 06:00.`);
       this.renderHut(st);
     }, { enabled: canSleep && save.coins >= night }));
-    c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${canSleep ? '' : ' (from 14:00)'}.`, 12, PAL.muted));
+    c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${canSleep ? '' : ' (not after 05:00)'}.`, 12, PAL.muted));
 
     if (hut) CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
@@ -493,6 +497,14 @@ export class ClimbScene extends Phaser.Scene {
         this.renderHut(st);
       }, { enabled: save.coins >= price }));
     });
+    if (!hut) {
+      c.add(button(this, 568, 306, 240, 38, `Fill your bottles · ${this.bottles} L`, () => {
+        this.pack = refillBottles(this.pack, this.bottles);
+        sound.sfx('drink');
+        this.toast('The crew fills your bottles with treated water.');
+        this.renderHut(st);
+      }, { enabled: (this.pack.water ?? 0) < this.bottles }));
+    }
     c.add(button(this, 392, hut ? 568 : 306, 160, 38, 'Leave  (S)', () => this.toggleHut()));
   }
 
