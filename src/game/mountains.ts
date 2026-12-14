@@ -6,7 +6,7 @@
 
 import type { ItemId } from './items';
 
-export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua' | 'denali' | 'k2';
+export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua' | 'denali' | 'k2' | 'everest';
 
 export interface Stop {
   x: number;
@@ -370,7 +370,55 @@ const K2: Mountain = {
   acclimatizedM: 5600,
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI, K2];
+/**
+ * Mount Everest, Southeast Ridge: from Everest Base Camp (5,364 m) through the Khumbu
+ * Icefall and the Western Cwm, up the Lhotse Face to the South Col (7,906 m), then up the
+ * ridge past the South Summit to the top of the world (8,849 m). Camp 1 and 2 heights vary
+ * by source and season (about 5,940–6,065 m and 6,400–6,550 m).
+ */
+const EVEREST: Mountain = {
+  id: 'everest',
+  name: 'Mount Everest',
+  route: 'Southeast Ridge',
+  startName: 'Everest Base Camp',
+  startM: 5364,
+  summitName: 'Everest summit',
+  summitM: 8849,
+  worldW: 26300,
+  summitX: 26000,
+  pxPerM: 0.9,
+  baseCoins: 800,
+  summitBonus: 800,
+  treelineM: 0,
+  shrublineM: 0,
+  // Sherpa greetings; "Bistarai!" is Nepali for "slowly!".
+  greetings: { up: ['Namaste!', 'Tashi delek!', 'Namaste!'], down: ['Bistarai!', 'Namaste!', 'Tashi delek!'] },
+  profile: [
+    [0, 5364],
+    [5000, 6000],
+    [9000, 6400],
+    [14000, 7163],
+    [18000, 7906],
+    [24500, 8749],
+    [26000, 8849],
+    [26300, 8849],
+  ],
+  stops: [
+    { x: 5000, name: 'Camp 1', kind: 'camp', m: 6000 },
+    { x: 9000, name: 'Camp 2', kind: 'camp', m: 6400 },
+    { x: 14000, name: 'Camp 3', kind: 'camp', m: 7163 },
+    { x: 18000, name: 'South Col', kind: 'camp', m: 7906 },
+    { x: 24500, name: 'South Summit', kind: 'landmark', m: 8749 },
+  ],
+  peak: 7,
+  unlockAfter: 'k2',
+  needs: ['crampons', 'oxygen'],
+  snowM: 5364,
+  // Ten days' trek up the Khumbu valley, and a night at base camp.
+  acclimatizedM: 5964,
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI, K2, EVEREST];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;

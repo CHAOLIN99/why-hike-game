@@ -6,7 +6,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, fallDamage, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, restInHut, SICK, sleepAtStop, tickBody, WAKE_HOUR, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, fallDamage, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, restInHut, SICK, sleepAtStop, tickBody, WAKE_HOUR, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
@@ -193,7 +193,11 @@ export class ClimbScene extends Phaser.Scene {
     for (let x = 600; x < this.m.summitX - 300; ) {
       const t = x / this.m.worldW;
       const h = 30 + rnd() * 30 + t * 30;
-      if (this.m.stops.every((s) => Math.abs(s.x - x) > 400)) this.rises.push({ x, w: h * (3 + rnd()), h });
+      if (this.m.stops.every((s) => Math.abs(s.x - x) > 400)) {
+        const w = h * (3 + rnd());
+        // A rise must end before the summit, or the top of the mountain sits in a dip after it.
+        if (x + w < this.m.summitX - 100) this.rises.push({ x, w, h });
+      }
       x += 700 - t * 380 + rnd() * 300;
     }
   }
@@ -633,7 +637,7 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: this.alt(this.x), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));

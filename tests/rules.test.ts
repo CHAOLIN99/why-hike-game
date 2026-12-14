@@ -244,3 +244,29 @@ describe('K2, Abruzzi Spur', () => {
     expect(K.summitM).toBeGreaterThan(body.ceilingM + 500);
   });
 });
+
+describe('Mount Everest, Southeast Ridge', () => {
+  const EV = mountain('everest');
+
+  it('runs from Everest Base Camp to the summit, passing each stop at its height', () => {
+    expect(altAt(EV, 0)).toBe(5364);
+    expect(altAt(EV, EV.summitX)).toBe(8849);
+    for (const s of EV.stops) expect(altAt(EV, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('opens once K2 is summited, and needs crampons and an oxygen system', () => {
+    expect(isUnlocked(EV, ['Denali'])).toBe(false);
+    expect(isUnlocked(EV, ['Denali', 'K2'])).toBe(true);
+    expect(missingGear(EV, ['crampons'])).toEqual(['oxygen']);
+    expect(missingGear(EV, ['crampons', 'oxygen'])).toEqual([]);
+  });
+
+  it('a night at every camp never sleeps more than 500 m above what the body is used to', () => {
+    let body = freshBody(EV.acclimatizedM);
+    for (const s of EV.stops.filter((st) => st.kind === 'camp')) {
+      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
+      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
+    }
+    expect(body.ams).toBe(0);
+  });
+});

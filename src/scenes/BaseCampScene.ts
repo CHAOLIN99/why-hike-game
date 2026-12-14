@@ -124,7 +124,7 @@ export class BaseCampScene extends Phaser.Scene {
     add(card(this, x, 140, 460, 436));
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 150 + i * 47;
+      const y = 148 + i * 43;
       drawItemIcon(add(this.add.graphics()), id, x + 16, y + 6);
       add(text(this, x + 60, y + 4, item.name, 15, PAL.deep, '600'));
       add(text(this, x + 60, y + 24, item.desc, 12, PAL.muted));
