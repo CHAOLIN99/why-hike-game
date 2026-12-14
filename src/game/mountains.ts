@@ -36,6 +36,10 @@ export interface Mountain {
   shrublineM: number;
   /** What passing hikers say, to someone climbing and to someone descending. */
   greetings: { up: string[]; down: string[] };
+  /** Streams cross the trail below this height (none on dry or glaciated routes). */
+  streamBelowM?: number;
+  /** The bird or animal known for raiding hikers' food here. */
+  thief: string;
   /** [x, metres] waypoints; altitude eases between them. */
   profile: [number, number][];
   /** Huts, camps and landmarks along the route. */
@@ -70,6 +74,7 @@ const FUJI: Mountain = {
   shrublineM: 2750,
   // Climbers on Fuji greet each other; those coming down cheer on those going up.
   greetings: { up: ['Konnichiwa!', 'Good morning!', 'Nice pace!'], down: ['Ganbatte!', 'Konnichiwa!', 'Enjoy the climb!'] },
+  thief: 'large-billed crow',
   profile: [
     [0, 2305],
     [2200, 2390],
@@ -111,6 +116,9 @@ const KILIMANJARO: Mountain = {
   shrublineM: 4000,
   // "Jambo!" (hello); "Pole pole!" (slowly, slowly) is what everyone says to climbers on Kilimanjaro.
   greetings: { up: ['Jambo!', 'Habari?', 'Jambo!'], down: ['Pole pole!', 'Jambo!', 'Pole pole!'] },
+  // Karanga Camp (3,995 m) is the last water point on the Machame Route.
+  streamBelowM: 4000,
+  thief: 'white-necked raven',
   profile: [
     [0, 1640],
     [7000, 2835],
@@ -158,6 +166,8 @@ const MONT_BLANC: Mountain = {
   treelineM: 2200,
   shrublineM: 2600,
   greetings: { up: ['Bonjour !', 'Salut !', 'Bonjour !'], down: ['Bon courage !', 'Bonjour !', 'Courage !'] },
+  streamBelowM: 3200,
+  thief: 'alpine chough',
   profile: [
     [0, 2372],
     [8500, 3167],
@@ -205,6 +215,7 @@ const MATTERHORN: Mountain = {
   shrublineM: 2700,
   // Swiss German hellos; climbers coming down wish you "Bergheil!", the old summit greeting.
   greetings: { up: ['Grüezi!', 'Hoi!', 'Grüezi!'], down: ['Bergheil!', 'Grüezi!', 'Hopp!'] },
+  thief: 'alpine chough',
   profile: [
     [0, 2583],
     [7000, 3260],
@@ -247,6 +258,9 @@ const ACONCAGUA: Mountain = {
   treelineM: 2500,
   shrublineM: 3500,
   greetings: { up: ['¡Hola!', '¡Buen día!', '¡Hola!'], down: ['¡Vamos!', '¡Hola!', '¡Suerte!'] },
+  // Glacier streams run past Confluencia and Plaza de Mulas.
+  streamBelowM: 4400,
+  thief: 'Andean fox',
   profile: [
     [0, 2950],
     [4000, 3368],
@@ -294,6 +308,7 @@ const DENALI: Mountain = {
   treelineM: 0,
   shrublineM: 0,
   greetings: { up: ['Hey!', 'Morning!', 'Climb on!'], down: ['Climb safe!', 'Good luck up there!', 'Hey!'] },
+  thief: 'raven',
   profile: [
     [0, 2200],
     [3000, 2377],
@@ -341,6 +356,7 @@ const K2: Mountain = {
   shrublineM: 0,
   // High-altitude porters from Baltistan; "Shabash!" is Urdu for "well done!".
   greetings: { up: ['Salaam!', 'Hello!', 'Salaam!'], down: ['Shabash!', 'Salaam!', 'Good luck!'] },
+  thief: 'yellow-billed chough',
   profile: [
     [0, 5000],
     [3000, 5400],
@@ -393,6 +409,7 @@ const EVEREST: Mountain = {
   shrublineM: 0,
   // Sherpa greetings; "Bistarai!" is Nepali for "slowly!".
   greetings: { up: ['Namaste!', 'Tashi delek!', 'Namaste!'], down: ['Bistarai!', 'Namaste!', 'Tashi delek!'] },
+  thief: 'yellow-billed chough',
   profile: [
     [0, 5364],
     [5000, 6000],

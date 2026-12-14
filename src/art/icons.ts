@@ -86,6 +86,18 @@ export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: numb
       g.fillTriangle(x + 15, y + 2, x + 29, y + 6, x + 22, y + 6);
       g.fillRect(x + 17, y + 3, 3, 6);
       break;
+    case 'filter': // squeeze pouch with a filter cartridge and drops
+      g.fillStyle(PAL.sky, 1);
+      g.fillRoundedRect(x + 5, y + 14, 14, 16, 4);
+      g.strokeRoundedRect(x + 5, y + 14, 14, 16, 4);
+      g.fillStyle(PAL.card, 1);
+      g.fillRect(x + 8, y + 3, 8, 11);
+      g.strokeRect(x + 8, y + 3, 8, 11);
+      g.lineBetween(x + 8, y + 7, x + 16, y + 7);
+      g.fillStyle(PAL.steel, 1);
+      g.fillCircle(x + 24, y + 18, 2.2);
+      g.fillCircle(x + 27, y + 25, 2.2);
+      break;
     case 'downJacket': // puffy jacket: body and sleeves in stitched baffles
       g.fillStyle(PAL.accent, 1);
       g.fillRoundedRect(x + 9, y + 4, 14, 25, 4);

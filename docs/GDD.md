@@ -64,14 +64,14 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 - **Hot side:** above 85 the hiker **overheats** and water drains ×2: the down jacket on a sunny trail does it within the hour.
 - Being **wet** still also chills a non-warm hiker (−4 health/h, §8). Wind chill and snow come with the planned weather.
 
-## 6. Illness & conditions ✅ (built, except the stomach bug)
+## 6. Illness & conditions ✅ (as built)
 Conditions are status effects, not extra bars. Each one has a cause, a symptom you can feel in play, and a cure.
 
 | Condition | Cause | Effect | Cure |
 |---|---|---|---|
 | Blisters ✅ | More than 6 game hours on foot in a day without the better boots | −10% speed | A first-aid kit (F), or a night at a hut or camp; better boots prevent them |
 | Sprained ankle ✅ | A landing that costs 8 or more health (about a 217 px drop without boots) | −30% speed, no sprinting | A first-aid kit (F): it holds a bandage. Sleep alone does not fix it |
-| Stomach bug (planned) | Drinking untreated water | Hunger/thirst drain ×2, random stops | Medicine; prevented by a filter or tablets. Waits for a source of untreated water (a stream event): today every drink is bought or treated by a crew |
+| Stomach bug ✅ | Filling bottles at a stream (§10) without a water filter: a 1-in-2 chance | Food and water drain ×2 | A first-aid kit (it has medicine); the water filter prevents it |
 | Hypothermia ✅ | Warmth below 10 (§5) | −10 health/h; shivering below 25 slows you 10% | Warm up: hut, tent, the down jacket, keep moving |
 | Frostbite ✅ | Hypothermia (warmth below 10) | Maximum health −10 per game hour of it (−5 in the better boots), down to 40, for the rest of the climb | Prevention only: the down jacket, shelter, keep moving |
 | Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down, medicine |
@@ -109,14 +109,18 @@ On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill �
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
 - **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.
 
-## 10. Events 🟡
-Short pop-up choices or encounters during the climb, for example:
-- Another hiker offers to trade food for water
-- An injured hiker asks for help (spend time and supplies, earn a coin bonus)
-- Rockfall warning: wait or run
-- A shortcut that's riskier but faster
-- A lost item on the trail
-- A mountain animal steals your snack (a comedy beat)
+## 10. Events ✅ (as built)
+Short pop-up encounters on the trail that pause the climb until you choose (`src/game/events.ts`). About one every 3,000 px, placed at random for each climb but never within 900 px of a hut, camp or landmark (so the shortcut never skips one) or near the summit. They come in a shuffled order with no repeats until all seven have come up. The last choice is always the cautious one: it never costs supplies or health.
+
+| Event | Choices |
+|---|---|
+| A hiker coming down trades | Your smallest snack for 1 L of water · No thanks |
+| An injured hiker | Patch them up: a first-aid kit and 1 hour, +60 coins · Promise to send help from the next hut |
+| Rockfall in a gully | Run across: stamina −25, a 1-in-3 chance of −25 health · Wait 30 min |
+| A shortcut scramble | Skip 400 px of trail: stamina −30, a 1-in-4 chance of a hard landing (it can sprain an ankle) · Stay on the trail |
+| A dropped energy bar | Pick it up · Leave it |
+| A food thief, the real one for each mountain: large-billed crow (Fuji), white-necked raven (Kilimanjaro), alpine chough (Mont Blanc, Matterhorn), Andean fox (Aconcagua), raven (Denali), yellow-billed chough (K2, Everest) | Ignore it: a 1-in-2 chance it takes a snack · Shoo it away: stamina −10 |
+| A stream (only if you carry bottles, and only where streams really cross the trail: Kilimanjaro below 4,000 m, since Karanga is the last water point; Mont Blanc below 3,200 m; Aconcagua below 4,400 m. Fuji, the Matterhorn, Denali, K2 and Everest are dry or frozen) | Fill your bottles back up: untreated, a 1-in-2 chance of a stomach bug; through the water filter, safe · Walk on |
 
 ## 11. Inventory & weight 🟡
 - Backpacks have a **weight capacity**: day pack 8 kg · trekking pack 15 kg · expedition pack 25 kg.
@@ -175,9 +179,9 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 - Heights: base camp, Camp 3 and the South Col agree across sources. Camps 1 and 2 vary by source and season (about 5,940–6,065 m and 6,400–6,550 m).
 - Checked by simulation and `e2e/playthrough.spec.ts`: with oxygen and a night at each camp, the summit comes on day 5 with no altitude sickness. Without oxygen (not allowed in the game), the same plan would turn sick at 8,820 m. Rushing up from base camp with oxygen reaches the top at about 79 health.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · down jacket (90 coins, 0.8 kg, gear, worn with L) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
 
-**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
+**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.

@@ -9,6 +9,7 @@ import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
+import { placeEvents, trailEvent, type EventId } from '../game/events';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, rollWeather, type DayWeather } from '../game/weather';
@@ -79,6 +80,9 @@ export class ClimbScene extends Phaser.Scene {
   private toastText!: Phaser.GameObjects.Text;
   private pauseUi?: Phaser.GameObjects.Container;
   private hutUi?: Phaser.GameObjects.Container;
+  private eventUi?: Phaser.GameObjects.Container;
+  /** Encounters still ahead on this climb, nearest first. */
+  private encounters: { x: number; id: EventId }[] = [];
   private doorPrompt!: Phaser.GameObjects.Text;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -117,6 +121,7 @@ export class ClimbScene extends Phaser.Scene {
     this.def = HIKERS[save.hiker];
     this.pack = { ...save.pack };
     this.bottles = save.pack.water ?? 0;
+    this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, layers: false, lastStep: 0 });
@@ -381,7 +386,7 @@ export class ClimbScene extends Phaser.Scene {
     const w = weatherEffect({ ...sky, trait: this.def.trait });
     [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
     this.altText.setText(`${Math.round(this.alt(this.x)).toLocaleString('en-US')} m`);
-    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', severeAms(b.ams, this.alt(this.x)) ? 'HAPE / HACE' : b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : '', b.blisters ? 'Blisters' : '', b.sprain ? 'Sprained ankle' : '', b.frostbite > 0 ? 'Frostbite' : ''].filter(Boolean);
+    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', severeAms(b.ams, this.alt(this.x)) ? 'HAPE / HACE' : b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : '', b.blisters ? 'Blisters' : '', b.sprain ? 'Sprained ankle' : '', b.frostbite > 0 ? 'Frostbite' : '', b.stomachBug ? 'Stomach bug' : ''].filter(Boolean);
     this.statusText.setText(status.join(' · '));
   }
 
@@ -422,6 +427,7 @@ export class ClimbScene extends Phaser.Scene {
       this.toggleHut();
       return;
     }
+    if (this.eventUi) return; // an encounter needs an answer first
     this.paused = !this.paused;
     this.pauseUi?.destroy();
     this.pauseUi = undefined;
@@ -436,6 +442,36 @@ export class ClimbScene extends Phaser.Scene {
     c.add(button(this, 470, 450, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
     c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
     this.pauseUi = c;
+  }
+
+  private openEvent(id: EventId): void {
+    this.paused = true;
+    this.resting = false;
+    const ev = trailEvent(id, { body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 }, { thief: this.m.thief, bottles: this.bottles, filter: save.gear.includes('filter') });
+    const c = this.add.container().setScrollFactor(0).setDepth(200);
+    this.eventUi = c;
+    c.add(this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep, 0.25).setOrigin(0));
+    c.add(card(this, 360, 200, 560, 120 + ev.choices.length * 50));
+    c.add(text(this, 392, 228, ev.text, 16, PAL.deep, '600').setWordWrapWidth(496));
+    ev.choices.forEach((ch, i) => {
+      c.add(button(this, 392, 290 + i * 50, 496, 38, ch.label, () => {
+        const { trail, msg } = ch.pick({ body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 }, Math.random());
+        Object.assign(this, { body: trail.body, pack: trail.pack, minutes: trail.minutes });
+        if (trail.coins !== save.coins) {
+          save.coins = trail.coins;
+          persist();
+          sound.sfx('coin');
+        }
+        if (trail.aheadPx) {
+          this.x += trail.aheadPx;
+          this.y = this.groundY(this.x);
+        }
+        this.eventUi?.destroy();
+        this.eventUi = undefined;
+        this.paused = false;
+        if (msg) this.toast(msg);
+      }, { enabled: ch.enabled, primary: i === 0 && ch.enabled }));
+    });
   }
 
   private stationAtDoor(): Stop | undefined {
@@ -675,6 +711,7 @@ export class ClimbScene extends Phaser.Scene {
     this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now.');
     this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
 
+    if (this.encounters.length && this.x >= this.encounters[0].x && this.grounded) this.openEvent(this.encounters.shift()!.id);
     if (this.body.health <= 0) this.end('collapse');
     else if (this.x >= this.m.summitX) this.end('summit');
 

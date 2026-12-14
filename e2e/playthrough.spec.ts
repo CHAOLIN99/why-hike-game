@@ -72,6 +72,11 @@ for (const plan of PLANS) {
           if (s.resting && b.stamina > 90) s.resting = false;
           if (plan.gear.includes('downJacket') && (b.warmth < 40 || b.warmth > 70)) s.layers = b.warmth < 40;
           w.__minWarmth = Math.min(w.__minWarmth ?? 100, b.warmth);
+          // Encounters: always the cautious choice, which is the last one.
+          if (s.eventUi) {
+            notes.push(`event at ${Math.round(s.alt(s.x))} m: ${s.eventUi.list[2].text}`);
+            s.eventUi.list[s.eventUi.list.length - 1].emit('pointerup');
+          }
           const door = s.stationAtDoor();
           if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
             s.toggleHut();
