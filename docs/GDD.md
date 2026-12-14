@@ -76,7 +76,8 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 | HAPE / HACE (severe) | Ignoring AMS above about 5,000 m | Fast health drain, distorted controls | Go down immediately, oxygen, medicine |
 
 ## 7. Altitude & acclimatization ✅ (as built)
-- **Ceiling:** the altitude the body is used to. It starts at 3,000 m, except on Himalayan peaks reached by a long trek: K2 starts used to 5,600 m (a week up the Baltoro Glacier and a night at base camp).
+- **Ceiling:** the altitude the body is used to. It starts at 3,000 m, except on Himalayan peaks reached by a long trek: K2 starts used to 5,600 m (a week up the Baltoro Glacier and a night at base camp), Everest to 5,964 m (ten days up the Khumbu valley and a night at base camp).
+- **Bottled oxygen** (the oxygen system, worn from 7,000 m up): the air feels 1,500 m lower, so altitude sickness builds as if you were that much lower.
 - **Death zone:** above 8,000 m the body cannot acclimatize, so sleeping never raises the ceiling past 8,000 m. Every step above it builds altitude sickness.
 - **Altitude sickness (0–1)** builds while above the ceiling, by 0.6 × (metres above ÷ 1,000) per game hour, and fades by 0.5 per game hour below it.
   - From 0.3, **Headache**: stamina recovers up to 50% slower, walking up to 30% slower.
@@ -131,7 +132,7 @@ coins = base × share_climbed                  (Fuji base 120; share = metres cl
       + health × 0.3 × share_climbed          (no rescue)
 ```
 - **Rescue penalty:** you keep **50%** of the coins you earned, and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
-- **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear (crampons + ice axe for the Alps, an oxygen system for Everest).
+- **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear: crampons & ice axe from Mont Blanc on, and an oxygen system for Everest. Base camp will not start a climb without it.
 - **Gear tiers:** basic → good → pro (lighter and stronger). Upgrades are permanent.
 
 ## 13. Hikers (original characters) 🟡
@@ -168,9 +169,13 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 - Heights: base camp, Camp 1, Camp 2 and the Bottleneck agree across expedition sources. Camp 3 and Camp 4 move a little each year; these are typical figures (sources give 7,300–7,400 m and 7,800–7,950 m).
 - Checked by simulation and `e2e/playthrough.spec.ts`: a night at each camp reaches the summit on day 6 at full health, with a headache only near the top (the death zone, §7). Rushing up from base camp in one day brings a headache from about 6,080 m and sickness from 6,560 m, reaching the top at about 22 health. Supplemental oxygen comes with Everest.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · crampons & ice axe (gear, needed from Mont Blanc on)
+**Mount Everest ✅ (built):** Southeast Ridge, Everest Base Camp (5,364 m) → summit (8,849 m), the top of the world. Crew camps at Camp 1 (about 6,000 m, above the Khumbu Icefall), Camp 2 (6,400 m, in the Western Cwm), Camp 3 (7,163 m, on the Lhotse Face) and Camp 4 on the South Col (7,906 m). The South Summit (8,749 m) is a landmark. Snow and ice all the way. Opens after summiting K2 and needs crampons & ice axe and the **oxygen system** (400 coins, 3 kg; §7). You start acclimatized to 5,964 m after the trek in. Sherpas greet with "Namaste!" and "Tashi delek!"; coming down, "Bistarai!" (Nepali for "slowly!"). Coins: 800 × share climbed, +800 at the summit.
+- Heights: base camp, Camp 3 and the South Col agree across sources. Camps 1 and 2 vary by source and season (about 5,940–6,065 m and 6,400–6,550 m).
+- Checked by simulation and `e2e/playthrough.spec.ts`: with oxygen and a night at each camp, the summit comes on day 5 with no altitude sickness. Without oxygen (not allowed in the game), the same plan would turn sick at 8,820 m. Rushing up from base camp with oxygen reaches the top at about 79 health.
 
-**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, ice axe over crampon spikes), shown in the base-camp shop and hut shops.
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
+
+**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.

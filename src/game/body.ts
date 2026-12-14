@@ -40,6 +40,14 @@ export const GAME_MIN_PER_SEC = 2;
 /** `ceilingM`: what the body is used to at the start; most climbs start used to 3,000 m. */
 export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0 });
 
+/**
+ * Bottled oxygen, worn from 7,000 m up as on Everest, makes the air feel 1,500 m lower
+ * to the body: altitude sickness builds as if you were that much lower.
+ */
+export function feltAltitude(altitudeM: number, oxygen: boolean): number {
+  return oxygen && altitudeM > 7000 ? altitudeM - 1500 : altitudeM;
+}
+
 /** Above this, the death zone, the body cannot acclimatize however long it sleeps. */
 const DEATH_ZONE_M = 8000;
 

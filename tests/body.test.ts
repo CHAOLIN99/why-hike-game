@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, freshBody, restInHut, sleepAtStop, tickBody, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, freshBody, restInHut, sleepAtStop, tickBody, weatherEffect, type Conditions } from '../src/game/body';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
@@ -144,6 +144,14 @@ describe('altitude sickness', () => {
   it('costs health only once it is real sickness', () => {
     expect(hour({ activity: 'stand', altitudeM: 2500 }, { ...freshBody(), ams: 0.5 }).health).toBe(100);
     expect(hour({ activity: 'stand', altitudeM: 4500 }, { ...freshBody(), ams: 1 }).health).toBeLessThan(90);
+  });
+});
+
+describe('feltAltitude', () => {
+  it('bottled oxygen makes the air above 7,000 m feel 1,500 m lower, and does nothing below', () => {
+    expect(feltAltitude(8849, true)).toBe(7349);
+    expect(feltAltitude(8849, false)).toBe(8849);
+    expect(feltAltitude(6400, true)).toBe(6400);
   });
 });
 

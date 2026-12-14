@@ -86,5 +86,21 @@ export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: numb
       g.fillTriangle(x + 15, y + 2, x + 29, y + 6, x + 22, y + 6);
       g.fillRect(x + 17, y + 3, 3, 6);
       break;
+    case 'oxygen': // bottle with a valve, a hose and a mask
+      g.fillStyle(PAL.sky, 1);
+      g.fillRoundedRect(x + 4, y + 8, 11, 21, 4);
+      g.strokeRoundedRect(x + 4, y + 8, 11, 21, 4);
+      g.fillStyle(ink, 1);
+      g.fillRect(x + 7, y + 3, 5, 5);
+      g.lineStyle(1.6, ink, 1);
+      g.beginPath();
+      g.moveTo(x + 12, y + 5);
+      g.lineTo(x + 20, y + 5);
+      g.lineTo(x + 22, y + 14);
+      g.strokePath();
+      g.fillStyle(PAL.card, 1);
+      g.fillEllipse(x + 24, y + 19, 12, 10);
+      g.strokeEllipse(x + 24, y + 19, 12, 10);
+      break;
   }
 }
