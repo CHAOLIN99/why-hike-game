@@ -46,7 +46,7 @@ export const PEAKS: Peak[] = [
     outline: [[0, 0], [0.2, 0.22], [0.34, 0.45], [0.4, 0.62], [0.45, 0.86], [0.5, 1], [0.53, 0.97], [0.56, 0.86], [0.6, 0.7], [0.66, 0.55], [0.75, 0.36], [0.88, 0.18], [1, 0]],
   },
   {
-    name: 'Aconcagua', country: 'Argentina', route: 'Normal Route', startM: 4300, summitM: 6961, aspect: 1.25, snow: 0.6,
+    name: 'Aconcagua', country: 'Argentina', route: 'Normal Route', startM: 2950, summitM: 6961, aspect: 1.25, snow: 0.6,
     outline: [[0, 0], [0.15, 0.3], [0.3, 0.6], [0.4, 0.82], [0.46, 0.96], [0.5, 1], [0.55, 0.97], [0.6, 0.98], [0.66, 0.88], [0.76, 0.62], [0.88, 0.32], [1, 0]],
   },
   {

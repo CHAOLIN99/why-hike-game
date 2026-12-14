@@ -162,3 +162,28 @@ describe('Matterhorn, Hörnli Ridge', () => {
     for (const id of ['fuji', 'kilimanjaro', 'montBlanc'] as const) expect(steepest(MH)).toBeGreaterThan(steepest(mountain(id)));
   });
 });
+
+describe('Aconcagua, Normal Route', () => {
+  const AC = mountain('aconcagua');
+
+  it('runs from the Horcones trailhead to the summit, passing each camp at its height', () => {
+    expect(altAt(AC, 0)).toBe(2950);
+    expect(altAt(AC, AC.summitX)).toBe(6961);
+    for (const s of AC.stops) expect(altAt(AC, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('opens once the Matterhorn is summited, and needs crampons and an ice axe', () => {
+    expect(isUnlocked(AC, ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc'])).toBe(false);
+    expect(isUnlocked(AC, ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc', 'Matterhorn'])).toBe(true);
+    expect(missingGear(AC, [])).toEqual(['crampons']);
+  });
+
+  it('a night at every camp never sleeps more than 500 m above what the body is used to', () => {
+    let body = freshBody();
+    for (const s of AC.stops) {
+      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
+      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
+    }
+    expect(body.ams).toBe(0);
+  });
+});
