@@ -24,7 +24,8 @@ export function payout(r: RunResult, m: Mountain): Payout {
   const share = climbed / span;
   const lines: [string, number][] = [];
   lines.push([`Height climbed (${climbed.toLocaleString('en-US')} of ${span.toLocaleString('en-US')} m)`, Math.round(m.baseCoins * share)]);
-  if (r.summited) lines.push(['Summit bonus', m.summitBonus]);
+  // The summit is only half the climb: its bonus is paid on getting back down safely.
+  if (r.summited && !r.rescued) lines.push(['Summit bonus', m.summitBonus]);
   // Return bonuses scale with the share climbed, so turning back at the trailhead earns nothing.
   if (!r.rescued) {
     lines.push(['Safe return', Math.round(30 * share)]);

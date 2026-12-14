@@ -7,7 +7,7 @@ import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
-import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
+import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { placeEvents, trailEvent, type EventId } from '../game/events';
 import type { RunResult } from '../game/run';
@@ -111,6 +111,8 @@ export class ClimbScene extends Phaser.Scene {
   private layers = false;
   private lastStep = 0;
   private ended = false;
+  /** Reached the top: now the way down to the highest hut or camp. */
+  private summited = false;
 
   constructor() {
     super('Climb');
@@ -125,7 +127,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, layers: false, lastStep: 0 });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0 });
   }
 
   create(): void {
@@ -443,7 +445,8 @@ export class ClimbScene extends Phaser.Scene {
     const gear = save.gear.map((id) => ITEMS[id].name);
     c.add(text(this, 470, 246, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4));
     c.add(button(this, 470, 450, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
-    c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
+    // After the summit there is no turning back: the only way is down.
+    if (!this.summited) c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
     this.pauseUi = c;
   }
 
@@ -587,16 +590,16 @@ export class ClimbScene extends Phaser.Scene {
 
     const result: RunResult = {
       reachedM: Math.round(this.maxAltM),
-      summited: how === 'summit',
+      summited: this.summited,
       rescued: how === 'collapse',
       turnedBack: how === 'turnedBack',
       health: this.body.health,
       hours: (this.minutes - DAY_START_MIN) / 60,
       lost,
     };
-    const msg = { summit: `${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
+    const msg = { summit: `Back at ${descentStop(this.m).name}. Summit and safe return!`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
     this.toast(msg);
-    if (how !== 'turnedBack') sound.sfx(how);
+    if (how === 'collapse') sound.sfx(how);
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
   }
 
@@ -723,7 +726,11 @@ export class ClimbScene extends Phaser.Scene {
 
     if (this.encounters.length && this.x >= this.encounters[0].x && this.grounded) this.openEvent(this.encounters.shift()!.id);
     if (this.body.health <= 0) this.end('collapse');
-    else if (this.x >= this.m.summitX) this.end('summit');
+    else if (!this.summited && this.x >= this.m.summitX) {
+      this.summited = true;
+      sound.sfx('summit');
+      this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. Now down to ${descentStop(this.m).name} (A).`);
+    } else if (this.summited && this.x <= descentStop(this.m).x + DOOR_DX) this.end('summit');
 
     // Drawing.
     const targetMove = dir !== 0 && dx !== 0 ? 1 : 0;

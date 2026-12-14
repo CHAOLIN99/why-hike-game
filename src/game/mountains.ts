@@ -437,6 +437,11 @@ const EVEREST: Mountain = {
 
 export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI, K2, EVEREST];
 
+/** Where the descent ends: the highest hut or camp, as real summit days end there. */
+export function descentStop(m: Mountain): Stop {
+  return m.stops.filter((st) => st.kind !== 'landmark').reduce((a, b) => (b.x > a.x ? b : a));
+}
+
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;
 }

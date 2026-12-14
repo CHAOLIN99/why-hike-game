@@ -118,7 +118,7 @@ On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill �
 - **Fuji station huts** (6th–9th): long low huts dug into the slope, stones on the roof, a curtained doorway and a bench. Press S at the door to go in: **rest inside** (30 min: dries you, refills stamina, +20 health if not starving or parched, resting-rate food and water drain) or **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. **Stay the night** (any time after arriving, except 05:00–06:00; at hut prices from a base of 60 coins): dinner (+50 food and water), sleep until 06:00 (food and water drain at 40% of the walking rate), breakfast (+30), +30 health if fed, full stamina, dry clothes, and acclimatization (§7). Turning in before 18:00 costs no more food and water than a night from 18:00: the hut or crew covers lunch and tea too. Stages end mid-morning, so without this you would wait for hours at every hut or camp, using up water and, high up, getting altitude sick while you wait. The climb then continues as Day 2, with its own weather. The toilet fee is not built.
 - **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
-- **Summit:** a photo moment (a screenshot with the hiker posing, which you keep in an album). Then **the descent counts too**: you have to walk back down to a camp or the trailhead (shorter, often compressed), because many real accidents happen on the way down.
+- **Summit and descent ✅ (built):** reaching the top does not end the climb, because many real accidents happen on the way down. You walk back (A) to the **highest hut or camp** on the route, where real summit days end: Fuji's 9th Station, Barafu Camp, the Goûter hut, the Hörnli hut, Berlín, high camp, Camp 4 on K2's Shoulder, the South Col. Everything still counts on the way down: food, water, cold, weather, altitude sickness until you are below your ceiling. Once past the summit there is no "turn back" in the pause menu; the only way is down. The summit counts for unlocking the next mountain as soon as you stand on it, but its coin bonus waits for the safe return (§12). The summit photo album is not built.
 
 ## 10. Events ✅ (as built)
 Short pop-up encounters on the trail that pause the climb until you choose (`src/game/events.ts`). About one every 3,000 px, placed at random for each climb but never within 900 px of a hut, camp or landmark (so the shortcut never skips one) or near the summit. They come in a shuffled order with no repeats until all seven have come up. The last choice is always the cautious one: it never costs supplies or health.
@@ -144,11 +144,11 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 **Coins per climb:**
 ```
 coins = base × share_climbed                  (Fuji base 120; share = metres climbed / route height)
-      + summit bonus 80 (if summited)
+      + summit bonus 80 (if summited and back down at the highest hut or camp)
       + safe return 30 × share_climbed        (no rescue)
       + health × 0.3 × share_climbed          (no rescue)
 ```
-- **Rescue penalty:** you keep **50%** of the coins you earned, and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
+- **Rescue penalty:** you keep **50%** of the coins you earned (a collapse on the way down from the summit also loses the summit bonus, though the summit still unlocks the next mountain), and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
 - **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear: crampons & ice axe from Mont Blanc on, and an oxygen system for Everest. Base camp will not start a climb without it.
 - **Gear tiers:** basic → good → pro (lighter and stronger). Upgrades are permanent.
 
@@ -220,6 +220,6 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
     - Health 0 → rescue: half coins, each carried consumable 50% lost; summit and turn-back paths pay per §12 → `tests/rules.test.ts`, checked by hand
     - Progress saves to localStorage → smoke test reads the save
   - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
-- **Phase 2, systems:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, saving
+- **Phase 2, systems ✅:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, the descent, saving
 - **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
 - **Phase 4, polish:** animation, sound, title screen, touch controls and a mobile wrapper
