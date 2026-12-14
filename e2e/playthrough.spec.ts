@@ -21,6 +21,7 @@ const PLANS: Plan[] = [
   // A night at every camp; the crew refills the bottles at each one.
   { id: 'aconcagua', name: 'Aconcagua', sleepAt: ['Confluencia', 'Plaza de Mulas', 'Plaza Canadá', 'Nido de Cóndores', 'Berlín'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
   { id: 'denali', name: 'Denali', sleepAt: ['Camp 1', '11,000 ft camp', '14,200 ft camp', 'High camp'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
+  { id: 'k2', name: 'K2', sleepAt: ['Advanced base camp', 'Camp 1', 'Camp 2', 'Camp 3', 'Camp 4, the Shoulder'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
   { id: 'matterhorn', name: 'Matterhorn', sleepAt: ['Hörnli'], pack: { water: 4, riceBall: 5, sportsDrink: 2, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
 ];
 
@@ -42,7 +43,7 @@ const savedGame = (page: Page) => page.evaluate(() => JSON.parse(localStorage.ge
 for (const plan of PLANS) {
   test(`a careful hiker summits ${plan.name}`, async ({ page }) => {
     test.setTimeout(240_000);
-    const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc', 'Matterhorn', 'Aconcagua'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
+    const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc', 'Matterhorn', 'Aconcagua', 'Denali'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
     await page.evaluate(() => (window as any).__game.loop.sleep());
 
     const log: string[] = [];

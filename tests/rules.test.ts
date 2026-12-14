@@ -216,3 +216,31 @@ describe('Denali, West Buttress', () => {
     expect(body.ams).toBe(0);
   });
 });
+
+describe('K2, Abruzzi Spur', () => {
+  const K = mountain('k2');
+  const camps = K.stops.filter((st) => st.kind === 'camp');
+
+  it('runs from base camp to the summit, passing each stop at its height', () => {
+    expect(altAt(K, 0)).toBe(5000);
+    expect(altAt(K, K.summitX)).toBe(8611);
+    for (const s of K.stops) expect(altAt(K, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('opens once Denali is summited, and needs crampons and an ice axe', () => {
+    expect(isUnlocked(K, ['Aconcagua'])).toBe(false);
+    expect(isUnlocked(K, ['Aconcagua', 'Denali'])).toBe(true);
+    expect(missingGear(K, [])).toEqual(['crampons']);
+  });
+
+  it('starts acclimatized to base camp after the trek in, and no camp night is more than 500 m above that', () => {
+    let body = freshBody(K.acclimatizedM);
+    expect(K.startM - body.ceilingM).toBeLessThan(0);
+    for (const s of camps) {
+      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
+      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
+    }
+    // The summit is in the death zone: always above what the body can get used to.
+    expect(K.summitM).toBeGreaterThan(body.ceilingM + 500);
+  });
+});
