@@ -3,7 +3,7 @@ import { drawHiker, HIKERS } from '../art/hiker';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
-import { isUnlocked, mountain, MOUNTAINS } from '../game/mountains';
+import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
@@ -32,6 +32,7 @@ export class BaseCampScene extends Phaser.Scene {
   }
 
   private startClimb(): void {
+    if (missingGear(mountain(save.mountain), save.gear).length) return;
     this.scene.start('Climb', { weather: this.weather, mountainId: save.mountain });
   }
 
@@ -66,7 +67,9 @@ export class BaseCampScene extends Phaser.Scene {
 
     this.renderPeaks(add);
     add(text(this, VIEW_W - 40, 60, 'M turns sound on or off', 12, PAL.muted).setOrigin(1, 0));
-    add(button(this, 860, 628, 380, 48, 'Start the climb  (Enter)', () => this.startClimb(), { primary: true }));
+    const missing = missingGear(m, save.gear).map((id) => ITEMS[id].name.toLowerCase());
+    const label = missing.length ? `You need ${missing.join(', ')}` : 'Start the climb  (Enter)';
+    add(button(this, 860, 628, 380, 48, label, () => this.startClimb(), { primary: true, enabled: !missing.length }));
   }
 
   /** The famous peaks in climbing order: pick a built, unlocked one to climb next. */
@@ -121,7 +124,7 @@ export class BaseCampScene extends Phaser.Scene {
     add(card(this, x, 140, 460, 436));
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 154 + i * 52;
+      const y = 150 + i * 47;
       drawItemIcon(add(this.add.graphics()), id, x + 16, y + 6);
       add(text(this, x + 60, y + 4, item.name, 15, PAL.deep, '600'));
       add(text(this, x + 60, y + 24, item.desc, 12, PAL.muted));

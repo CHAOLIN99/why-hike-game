@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, hutPrice, isUnlocked, mountain } from '../src/game/mountains';
+import { altAt, hutPrice, isUnlocked, missingGear, mountain } from '../src/game/mountains';
+import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
 import { packWeight, pickItem } from '../src/game/items';
@@ -100,5 +101,31 @@ describe('Kilimanjaro, Machame Route', () => {
   it('opens once Mount Fuji is summited', () => {
     expect(isUnlocked(KILI, [])).toBe(false);
     expect(isUnlocked(KILI, ['Mount Fuji'])).toBe(true);
+  });
+});
+
+describe('Mont Blanc, Goûter Route', () => {
+  const MB = mountain('montBlanc');
+  const stop = (name: string) => MB.stops.find((s) => s.name === name)!;
+
+  it("runs from the Nid d'Aigle to the summit, passing each stop at its real height", () => {
+    expect(altAt(MB, 0)).toBe(2372);
+    expect(altAt(MB, MB.summitX)).toBe(4806);
+    for (const s of MB.stops) expect(altAt(MB, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('opens once Kilimanjaro is summited, and needs crampons and an ice axe', () => {
+    expect(isUnlocked(MB, ['Mount Fuji'])).toBe(false);
+    expect(isUnlocked(MB, ['Mount Fuji', 'Kilimanjaro'])).toBe(true);
+    expect(missingGear(MB, ['boots'])).toEqual(['crampons']);
+    expect(missingGear(MB, ['boots', 'crampons'])).toEqual([]);
+    expect(missingGear(FUJI, [])).toEqual([]);
+  });
+
+  it('a night at Tête Rousse, then one at the Goûter hut, leaves the summit within 400 m of what the body is used to', () => {
+    const night1 = sleepAtStop(freshBody(), { trait: 'warm', sleepM: stop('Tête Rousse').m, dayMaxM: stop('Tête Rousse').m, minutes: 15 * 60, meals: true });
+    const night2 = sleepAtStop(night1.body, { trait: 'warm', sleepM: stop('Goûter').m, dayMaxM: stop('Goûter').m, minutes: night1.minutes + 9 * 60, meals: true });
+    expect(night2.body.ams).toBe(0);
+    expect(MB.summitM - night2.body.ceilingM).toBeLessThan(400);
   });
 });
