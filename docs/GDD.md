@@ -33,6 +33,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |
+| Down jacket | L | Puts the down jacket on or takes it off (if you own one) |
 | Enter hut | S at a station hut door | Inside: rest 30 min (dries you, refills stamina) and a hut shop |
 | Pause / pack / turn back | Esc or Tab | Pauses the game |
 
@@ -47,7 +48,7 @@ Bracing against wind (planned) will need another key, since S now enters huts.
 - **Camping** skips to morning in a short sequence (cook → sleep → wake-up report).
 - **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
 
-## 5. Survival stats 🟡
+## 5. Survival stats ✅ (as built)
 All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collapses, which triggers a rescue.
 
 | Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
@@ -57,10 +58,11 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 | Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
-**Body temperature** is a separate gauge with a comfort band in the middle:
-- **Cold side:** wind chill, snow, night, wet clothes. Leads to shivering (shaky controls), then hypothermia.
-- **Hot side:** strong sun at low altitude while wearing heavy layers. Leads to heat exhaustion (thirst drains ×2).
-- Clothing layers move the comfort band. Being **wet** pushes you hard toward cold until you dry off at camp or in the sun.
+**Body temperature** (warmth, 0–100) is a fifth HUD gauge, comfortable from 35 to 65 (two ticks mark the band). It drifts toward a target set by the conditions, most of the way in half a game hour:
+- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, +15 in hot sun. Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
+- **Cold side:** below 25 the hiker **shivers** (−10% speed, stamina recovery ×0.7); below 10 **hypothermia** costs 10 health per hour. Climbing on the summit ridge of an 8,000 m peak at night needs the jacket: without it the target is about 15, standing still about 0.
+- **Hot side:** above 85 the hiker **overheats** and water drains ×2: the down jacket on a sunny trail does it within the hour.
+- Being **wet** still also chills a non-warm hiker (−4 health/h, §8). Wind chill and snow come with the planned weather.
 
 ## 6. Illness & conditions 🟡
 Conditions are status effects, not extra bars. Each one has a cause, a symptom you can feel in play, and a cure.
@@ -70,7 +72,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 | Blisters | Cheap boots, long days | −10% speed | Blister kit, better boots |
 | Sprained ankle | Hard landing | −30% speed, no sprinting | Bandage + rest |
 | Stomach bug | Drinking untreated water | Hunger/thirst drain ×2, random stops | Medicine; prevented by a filter or tablets |
-| Hypothermia | Body temp very cold too long | Health drain, slow controls | Warm up: tent, stove, layers |
+| Hypothermia ✅ | Warmth below 10 (§5) | −10 health/h; shivering below 25 slows you 10% | Warm up: hut, tent, the down jacket, keep moving |
 | Frostbite | Extreme cold without proper gloves or boots | Permanent −max health for that climb | Prevention only (gear) |
 | Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down, medicine |
 | HAPE / HACE (severe) | Ignoring AMS above about 5,000 m | Fast health drain, distorted controls | Go down immediately, oxygen, medicine |
@@ -173,9 +175,9 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 - Heights: base camp, Camp 3 and the South Col agree across sources. Camps 1 and 2 vary by source and season (about 5,940–6,065 m and 6,400–6,550 m).
 - Checked by simulation and `e2e/playthrough.spec.ts`: with oxygen and a night at each camp, the summit comes on day 5 with no altitude sickness. Without oxygen (not allowed in the game), the same plan would turn sick at 8,820 m. Rushing up from base camp with oxygen reaches the top at about 79 health.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · down jacket (90 coins, 0.8 kg, gear, worn with L) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
 
-**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
+**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.

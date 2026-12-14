@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, freshBody, restInHut, sleepAtStop, tickBody, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, freshBody, HYPOTHERMIA, OVERHEAT, restInHut, SHIVER, sleepAtStop, tickBody, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 
-const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, altitudeM: 2500, trait: 'warm' };
+const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
@@ -215,5 +215,51 @@ describe('sleepAtStop', () => {
     expect(r.health).toBeGreaterThanOrEqual(90);
     expect(r.hunger).toBeGreaterThan(30);
     expect(r.thirst).toBeGreaterThan(30);
+  });
+});
+
+describe('body temperature', () => {
+  const plain: Conditions = { ...base, trait: 'fast' };
+  const hours = (c: Conditions, n: number, b = freshBody()) => Array.from({ length: n }).reduce<typeof b>((x) => tickBody(x, c), b);
+
+  it('a day walk on a low trail is comfortable', () => {
+    const w = hours(plain, 3).warmth;
+    expect(w).toBeGreaterThanOrEqual(WARM_BAND[0]);
+    expect(w).toBeLessThanOrEqual(WARM_BAND[1]);
+  });
+
+  it('standing about at night high up makes you shiver, then hypothermia costs health', () => {
+    const cold = { ...plain, activity: 'stand' as const, night: true, altitudeM: 8000 };
+    const b = hours(cold, 3, freshBody(8000)); // acclimatized: only the cold hurts
+    expect(b.warmth).toBeLessThan(HYPOTHERMIA);
+    expect(warmthSpeed(b.warmth)).toBeLessThan(1);
+    expect(b.health).toBeLessThan(90);
+  });
+
+  it('wet clothes on a cold night make you shiver even lower down', () => {
+    expect(warmthTarget({ ...plain, activity: 'stand', night: true, altitudeM: 3000 }, 1)).toBeLessThan(SHIVER);
+    expect(warmthTarget({ ...plain, activity: 'stand', night: true, altitudeM: 3000 }, 0)).toBeGreaterThanOrEqual(SHIVER);
+  });
+
+  it('the down jacket keeps you warm moving on the summit of Everest at night', () => {
+    const top = { ...plain, activity: 'climb' as const, night: true, altitudeM: 8849 };
+    expect(warmthTarget(top, 0)).toBeLessThan(SHIVER);
+    expect(warmthTarget({ ...top, layers: true }, 0)).toBeGreaterThanOrEqual(WARM_BAND[0]);
+  });
+
+  it('the jacket in hot sun on a low trail overheats you and drains water twice as fast', () => {
+    const sunny = { ...plain, hot: true, altitudeM: 1500 };
+    const hot = hours({ ...sunny, layers: true }, 2);
+    expect(hot.warmth).toBeGreaterThan(OVERHEAT);
+    expect(hours(sunny, 2).warmth).toBeLessThanOrEqual(OVERHEAT);
+    const fresh = { ...freshBody(), warmth: 50 };
+    const drained = (w: number) => 100 - tickBody({ ...fresh, warmth: w }, sunny).thirst;
+    expect(drained(90)).toBeCloseTo(drained(50) * 2);
+  });
+
+  it('a hut or tent is comfortable whatever the night outside', () => {
+    expect(warmthTarget({ ...plain, activity: 'sleep', night: true, altitudeM: 7900, sheltered: true }, 0)).toBe(50);
+    const cold = { ...freshBody(5600), warmth: 5 };
+    expect(sleepAtStop(cold, { trait: 'fast', sleepM: 7900, dayMaxM: 7900, minutes: 20 * 60, meals: true }).body.warmth).toBe(50);
   });
 });
