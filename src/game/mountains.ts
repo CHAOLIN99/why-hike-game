@@ -6,7 +6,7 @@
 
 import type { ItemId } from './items';
 
-export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua';
+export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua' | 'denali';
 
 export interface Stop {
   x: number;
@@ -269,7 +269,54 @@ const ACONCAGUA: Mountain = {
   snowM: 5800,
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA];
+/**
+ * Denali, West Buttress: from Kahiltna base camp (7,200 ft, 2,200 m), where the glacier
+ * planes land, up the Kahiltna Glacier to the 14,200 ft camp, over the West Buttress to
+ * high camp (17,200 ft) and Denali Pass, to the summit (6,190 m). Snow and ice all the way.
+ * Camp heights are the feet figures climbers and the park use, in metres.
+ */
+const DENALI: Mountain = {
+  id: 'denali',
+  name: 'Denali',
+  route: 'West Buttress',
+  startName: 'Kahiltna base camp',
+  startM: 2200,
+  summitName: 'Denali summit',
+  summitM: 6190,
+  worldW: 29300,
+  summitX: 29000,
+  pxPerM: 0.9,
+  baseCoins: 400,
+  summitBonus: 300,
+  // Nothing grows on the glacier.
+  treelineM: 0,
+  shrublineM: 0,
+  greetings: { up: ['Hey!', 'Morning!', 'Climb on!'], down: ['Climb safe!', 'Good luck up there!', 'Hey!'] },
+  profile: [
+    [0, 2200],
+    [3000, 2377],
+    [11000, 3353],
+    [17000, 4328],
+    [22000, 5242],
+    [24500, 5547],
+    [29000, 6190],
+    [29300, 6190],
+  ],
+  stops: [
+    { x: 3000, name: 'Camp 1', kind: 'camp', m: 2377 },
+    { x: 11000, name: '11,000 ft camp', kind: 'camp', m: 3353 },
+    { x: 17000, name: '14,200 ft camp', kind: 'camp', m: 4328 },
+    { x: 22000, name: 'High camp', kind: 'camp', m: 5242 },
+    { x: 24500, name: 'Denali Pass', kind: 'landmark', m: 5547 },
+  ],
+  peak: 5,
+  unlockAfter: 'aconcagua',
+  needs: ['crampons'],
+  // The whole route is on glacier.
+  snowM: 2200,
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;
