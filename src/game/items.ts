@@ -1,6 +1,6 @@
 import type { Trait } from './body';
 
-export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'rainJacket' | 'boots' | 'headlamp' | 'downJacket' | 'crampons' | 'oxygen';
+export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'rainJacket' | 'boots' | 'headlamp' | 'filter' | 'downJacket' | 'crampons' | 'oxygen';
 
 export type Use = 'eat' | 'drink' | 'heal';
 
@@ -37,6 +37,7 @@ export const ITEMS: Record<ItemId, Item> = {
   rainJacket: { id: 'rainJacket', name: 'Rain jacket', short: 'Jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
   boots: { id: 'boots', name: 'Better boots', short: 'Boots', price: 80, weight: 0, kind: 'gear', desc: 'Faster, sure-footed, half fall damage' },
   headlamp: { id: 'headlamp', name: 'Headlamp', short: 'Headlamp', price: 40, weight: 0.1, kind: 'gear', desc: 'See the trail after dark' },
+  filter: { id: 'filter', name: 'Water filter', short: 'Filter', price: 45, weight: 0.3, kind: 'gear', desc: 'Makes stream water safe to drink' },
   downJacket: { id: 'downJacket', name: 'Down jacket', short: 'Down', price: 90, weight: 0.8, kind: 'gear', desc: 'L puts it on: warm on cold heights' },
   oxygen: { id: 'oxygen', name: 'Oxygen system', short: 'Oxygen', price: 400, weight: 3.0, kind: 'gear', desc: 'Breathe easier above 7,000 m' },
   crampons: { id: 'crampons', name: 'Crampons & ice axe', short: 'Crampons', price: 150, weight: 1.4, kind: 'gear', desc: 'For glaciers, from Mont Blanc on' },
@@ -44,7 +45,7 @@ export const ITEMS: Record<ItemId, Item> = {
 
 /** Hotbar order: food first, then drinks, then medical. */
 export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid'];
-export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'headlamp', 'downJacket', 'crampons', 'oxygen'];
+export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
 
 /** Day pack capacity in kg; the warm hiker carries 20% more. Above 70% of it the hiker slows down. */
 export const packCapacity = (trait: Trait): number => (trait === 'warm' ? 9.6 : 8);

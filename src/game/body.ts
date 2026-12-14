@@ -22,6 +22,8 @@ export interface Body {
   sprain: boolean;
   /** Maximum health lost to frostbite, for the rest of the climb. */
   frostbite: number;
+  /** From untreated stream water: food and water drain twice as fast. */
+  stomachBug: boolean;
 }
 
 export type Activity = 'sleep' | 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
@@ -54,7 +56,7 @@ export interface Conditions {
 export const GAME_MIN_PER_SEC = 2;
 
 /** `ceilingM`: what the body is used to at the start; most climbs start used to 3,000 m. */
-export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0, warmth: 50, dayWalkH: 0, blisters: false, sprain: false, frostbite: 0 });
+export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0, warmth: 50, dayWalkH: 0, blisters: false, sprain: false, frostbite: 0, stomachBug: false });
 
 /** Comfortable body temperature; below SHIVER the hiker shivers, below HYPOTHERMIA it costs health, above OVERHEAT water drains twice as fast. */
 export const WARM_BAND = [35, 65] as const;
@@ -157,7 +159,7 @@ export function weatherEffect(c: Pick<Conditions, 'hot' | 'rain' | 'cold' | 'tra
 export function tickBody(b: Body, c: Conditions): Body {
   const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
   const effort = { sleep: 0.4, rest: 0.7, stand: 1, walk: 1, climb: 1, sprint: 2 }[c.activity];
-  const thrift = c.trait === 'efficient' ? 0.8 : 1;
+  const thrift = (c.trait === 'efficient' ? 0.8 : 1) * (b.stomachBug ? 2 : 1);
   const w = weatherEffect(c);
   const thirstMul = w.thirst * (c.altitudeM > 3000 ? 1.3 : 1) * (b.warmth > OVERHEAT ? 2 : 1);
 
@@ -202,9 +204,10 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
   return {
     ...b,
     health: clamp(b.health + heal, maxHealth(b)),
-    // A first-aid kit also tapes blisters and straps a sprained ankle.
+    // A first-aid kit also tapes blisters, straps a sprained ankle and has medicine for a stomach bug.
     blisters: b.blisters && !e.health,
     sprain: b.sprain && !e.health,
+    stomachBug: b.stomachBug && !e.health,
     hunger: clamp(b.hunger + (e.hunger ?? 0)),
     thirst: clamp(b.thirst + (e.thirst ?? 0)),
     stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b)),
