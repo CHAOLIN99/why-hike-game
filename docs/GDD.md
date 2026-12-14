@@ -37,8 +37,6 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Enter hut | S at a station hut door | Inside: rest 30 min (dries you, refills stamina) and a hut shop |
 | Pause / pack / turn back | Esc or Tab | Pauses the game |
 
-Bracing against wind (planned) will need another key, since S now enters huts.
-
 **Movement feel:** grounded and weighty, not floaty. The trail never needs a jump: rises are smooth hills, 3–4× wider than tall, that you walk up. Steep ground slows you (65% speed at a 0.5 slope) and costs stamina. Falls over 150 px hurt; boots halve it.
 
 ## 4. Time & pacing 🟡
@@ -59,10 +57,10 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
 **Body temperature** (warmth, 0–100) is a fifth HUD gauge, comfortable from 35 to 65 (two ticks mark the band). It drifts toward a target set by the conditions, most of the way in half a game hour:
-- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, +15 in hot sun. Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
+- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, −15 in wind, −10 in falling snow, +15 in hot sun. Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
 - **Cold side:** below 25 the hiker **shivers** (−10% speed, stamina recovery ×0.7); below 10 **hypothermia** costs 10 health per hour. Climbing on the summit ridge of an 8,000 m peak at night needs the jacket: without it the target is about 15, standing still about 0.
 - **Hot side:** above 85 the hiker **overheats** and water drains ×2: the down jacket on a sunny trail does it within the hour.
-- Being **wet** still also chills a non-warm hiker (−4 health/h, §8). Wind chill and snow come with the planned weather.
+- Being **wet** still also chills a non-warm hiker (−4 health/h, §8).
 
 ## 6. Illness & conditions ✅ (as built)
 Conditions are status effects, not extra bars. Each one has a cause, a symptom you can feel in play, and a cure.
@@ -87,18 +85,31 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
   - On Fuji a fast climber gets a mild headache near the top; rushing high on bigger peaks gets dangerous.
 - **Sleeping** is how you adapt: the ceiling rises to 600 m above where you slept, or 800 m if you climbed at least 300 m higher that day ("climb high, sleep low"). Sickness eases by 0.7 after sleeping at or below the ceiling, by 0.3 up to 500 m above it (guides advise sleeping no more than about 500 m higher per night above 3,000 m), and gets 0.2 worse higher than that.
 
-## 8. Weather ✅ (built: clear, hot sun, rain, cold) 🟡 (planned: wind, fog, snow, storm, whiteout)
+## 8. Weather ✅ (as built)
 Weather changes what hiking costs. Multipliers are relative to clear weather and stack:
 
 | Condition | When | Food | Water | Stamina spent (climb, sprint) | Stamina recovered |
 |---|---|---|---|---|---|
 | Hot sun | Clear, 10:00–15:00 | ×1 | ×1.4 | ×1.25 | ×0.85 |
 | Rain | By forecast block | ×1.15 | ×0.85 | ×1.15 | ×0.85 |
+| Snow | Rain or storm above the snow line | ×1.15 | ×0.85 | ×1.15 | ×0.85 |
+| Wind | Wind or storm block | ×1.1 | ×1 | ×1.2 | ×1 |
 | Cold | Night (18:30–05:00) or above 3,300 m | ×1.3 (warm hiker ×1.1) | ×1 | ×1.1 | ×1 |
+
+**Skies:** each 2-hour block is sun, rain, wind, fog or storm (wind with rain). Rain grows likelier through the day and lingers; a quarter of wet blocks are storms; a dry block is windy 15% and foggy 10% of the time. Where you stand decides what that means: above the **snow line** (the mountain's snow height, or 5,000 m where the route has none) rain falls as **snow**, and fog or a storm becomes a **whiteout**.
+
+| Weather | Speed | Body |
+|---|---|---|
+| Wind (headwind) | ×0.85 | Wind chill: warmth −15 (§5) |
+| Snow | ×0.85 (breaking trail) | Soaks you like rain without a jacket; warmth −10 |
+| Fog | ×0.9 (picking out the trail) | — |
+| Whiteout | ×0.6 | As snow and wind |
+
+Fog washes the screen pale; a whiteout nearly blanks it, but you still see your hiker. Snow falls as flakes, wind blows streaks across the screen. Bracing against wind is not needed: the wind here slows and chills, it does not knock you down.
 
 On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill −4 health/h); above 3,000 m water drains ×1.3; rain makes the trail slippery without boots; night slows you without a headlamp. The HUD names the conditions next to the clock and shows each active multiplier beside its meter.
 
-**Forecast:** at base camp, a chance of rain for each 2-hour block from 06:00 to 24:00. It is right about 75% of the time.
+**Forecast:** at base camp, a chance of rain (snow up high) for each 2-hour block from 06:00 to 24:00, with "wind", "fog" or "storm" written above the blocks where they are expected. Each is right about 75% of the time.
 
 ## 9. Mountain structure 🟡
 - Each mountain is a **handcrafted side-scrolling level** split into **segments** between named camps, based on the real route. For example, Kilimanjaro on the Machame route: Machame Gate → Machame Camp → Shira → Barranco → Barafu → Uhuru Peak.
@@ -165,11 +176,11 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 
 **Aconcagua ✅ (built):** Normal Route, Horcones trailhead (2,950 m) → summit (6,961 m), the highest point outside Asia. Crew camps at Confluencia (3,368 m), Plaza de Mulas base camp (4,370 m), Plaza Canadá (4,900 m), Nido de Cóndores (5,570 m) and Berlín (5,940 m), each with a tent, free nights and bottle refills (the crew melts or treats water). No huts and no shop. Not technical, but long and very high. Snow above about 5,800 m. Opens after summiting the Matterhorn and needs crampons & ice axe. A dry Andean valley: no trees, low shrubs to 3,500 m. Hikers greet with "¡Hola!" and "¡Buen día!"; those coming down say "¡Vamos!" and "¡Suerte!". Coins: 400 × share climbed, +300 at the summit.
 - Heights: Plaza de Mulas, Nido de Cóndores, Berlín and the summit follow Wikipedia. Horcones, Confluencia and Plaza Canadá use commonly cited figures; sources differ by up to about 100 m. The Independencia refuge is left out because no height for it could be confirmed.
-- Checked by simulation and `e2e/playthrough.spec.ts`: a night at every camp never sleeps more than 500 m above what the body is used to, and reaches the summit at full health with at most a slight headache (0.18). Rushing up without sleeping brings a headache from about 3,440 m and sickness from 3,840 m, and a collapse at about 6,910 m, just short of the top. The real dangers of Aconcagua, cold and the "viento blanco" wind, come with the planned weather.
+- Checked by simulation and `e2e/playthrough.spec.ts`: a night at every camp never sleeps more than 500 m above what the body is used to, and reaches the summit at full health with at most a slight headache (0.18). Rushing up without sleeping brings a headache from about 3,440 m and sickness from 3,840 m, and a collapse at about 6,910 m, just short of the top. The real dangers of Aconcagua, cold and the "viento blanco" wind, are the body temperature and wind of §5 and §8.
 
 **Denali ✅ (built):** West Buttress, Kahiltna base camp (7,200 ft, 2,200 m, where the glacier planes land) → summit (6,190 m). Camps at 7,800 ft (Camp 1, 2,377 m), 11,000 ft (3,353 m), 14,200 ft (4,328 m) and high camp at 17,200 ft (5,242 m), with free nights and bottle refills (snow melted at camp). Denali Pass (18,200 ft, 5,547 m) is a landmark. Snow and glacier the whole way, nothing grows. Opens after summiting Aconcagua and needs crampons & ice axe. Hikers greet in English ("Climb on!"; coming down, "Climb safe!"). Coins: 400 × share climbed, +300 at the summit.
 - Heights: the NPS gives base camp at 7,200 ft and high camp and Denali Pass at 17,200 and 18,200 ft. The 7,800, 11,000 and 14,200 ft camps follow guide (AAI) and NOVA route descriptions.
-- Checked by simulation and `e2e/playthrough.spec.ts`: a night at each camp reaches the summit on day 5 at full health, never above 0.2 altitude sickness. Rushing up in one day brings a headache from about 3,470 m and sickness from 4,020 m, reaching the top at about 35 health. Denali's real killers, extreme cold and storms, come with the planned weather and body temperature.
+- Checked by simulation and `e2e/playthrough.spec.ts`: a night at each camp reaches the summit on day 5 at full health, never above 0.2 altitude sickness. Rushing up in one day brings a headache from about 3,470 m and sickness from 4,020 m, reaching the top at about 35 health. Denali's real killers, extreme cold and storms, are the body temperature and weather of §5 and §8.
 
 **K2 ✅ (built):** Abruzzi Spur, base camp on the Godwin-Austen Glacier (5,000 m) → summit (8,611 m). Crew camps at advanced base camp (5,400 m, the foot of the spur), Camp 1 (6,050 m), Camp 2 (6,700 m), Camp 3 (7,400 m) and Camp 4 on the Shoulder (7,950 m). Landmarks: House's Chimney (about 6,600 m) and the Bottleneck (8,200 m). Snow and ice all the way. Opens after summiting Denali and needs crampons & ice axe. You start acclimatized to 5,600 m after the trek in. High-altitude porters greet with "Salaam!"; coming down, "Shabash!" (Urdu for "well done!"). Coins: 600 × share climbed, +500 at the summit.
 - Heights: base camp, Camp 1, Camp 2 and the Bottleneck agree across expedition sources. Camp 3 and Camp 4 move a little each year; these are typical figures (sources give 7,300–7,400 m and 7,800–7,950 m).

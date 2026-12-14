@@ -5,7 +5,7 @@ import { freshBody, sleepAtStop } from '../src/game/body';
 const FUJI = mountain('fuji');
 import { packWeight, pickItem, refillBottles } from '../src/game/items';
 import { payout } from '../src/game/run';
-import { BLOCKS, blockAt, rollWeather } from '../src/game/weather';
+import { BLOCKS, blockAt, rollWeather, weatherHere, weatherSpeed, type Sky } from '../src/game/weather';
 
 describe('Fuji route', () => {
   it('runs from the 5th Station to the crater rim', () => {
@@ -44,6 +44,33 @@ describe('weather', () => {
     const w = rollWeather(42);
     expect(w.blocks).toHaveLength(BLOCKS);
     expect(w.forecast.every((p) => p >= 0 && p <= 100)).toBe(true);
+  });
+
+  it('rolls every kind of sky over many days, mostly dry, and forecasts the outlook', () => {
+    const seen = new Map<Sky, number>();
+    for (let seed = 0; seed < 200; seed++) for (const sky of rollWeather(seed).blocks) seen.set(sky, (seen.get(sky) ?? 0) + 1);
+    expect([...seen.keys()].sort()).toEqual(['fog', 'rain', 'storm', 'sun', 'wind']);
+    expect(seen.get('sun')!).toBeGreaterThan(seen.get('storm')! * 3);
+    const w = rollWeather(42);
+    expect(w.outlook).toHaveLength(BLOCKS);
+    expect(w.outlook).not.toContain('rain'); // rain is in the bars
+  });
+
+  it('rain falls as snow above the snow line, where fog and storms become a whiteout', () => {
+    expect(weatherHere('rain', 3000, 4000)).toEqual({ rain: true, snow: false, wind: false, fog: false, whiteout: false });
+    expect(weatherHere('rain', 4200, 4000)).toEqual({ rain: false, snow: true, wind: false, fog: false, whiteout: false });
+    expect(weatherHere('storm', 3000, 4000)).toMatchObject({ rain: true, wind: true, whiteout: false });
+    expect(weatherHere('storm', 4200, 4000)).toMatchObject({ snow: true, wind: true, whiteout: true });
+    expect(weatherHere('fog', 4200, 4000)).toMatchObject({ fog: false, whiteout: true });
+  });
+
+  it('wind, snow and fog slow you; a whiteout slows you most', () => {
+    expect(weatherSpeed(weatherHere('sun', 3000, 4000))).toBe(1);
+    expect(weatherSpeed(weatherHere('wind', 3000, 4000))).toBeCloseTo(0.85);
+    expect(weatherSpeed(weatherHere('fog', 3000, 4000))).toBeCloseTo(0.9);
+    expect(weatherSpeed(weatherHere('rain', 4200, 4000))).toBeCloseTo(0.85);
+    expect(weatherSpeed(weatherHere('storm', 3000, 4000))).toBeCloseTo(0.85);
+    expect(weatherSpeed(weatherHere('storm', 4200, 4000))).toBe(0.6);
   });
 
   it('maps clock time to 2-hour blocks', () => {

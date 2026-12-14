@@ -152,7 +152,7 @@ export class BaseCampScene extends Phaser.Scene {
     meter(g, x + 20, 328, 340, 10, kg / cap, kg > cap * 0.7 ? PAL.deep : PAL.steel);
     add(text(this, x + 20, 346, `${kg.toFixed(1)} of ${cap.toFixed(1)} kg${kg > cap * 0.7 ? ' · heavy: you will move slower' : ''}`, 13, PAL.muted));
 
-    // Forecast: chance of rain per 2-hour block. It is right most of the time, not always.
+    // Forecast: chance of rain per 2-hour block, and wind, fog or storms. Right most of the time, not always.
     add(text(this, x, 410, 'Forecast for today', 17, PAL.deep, '600'));
     add(card(this, x, 440, 380, 160));
     const fg = add(this.add.graphics());
@@ -163,7 +163,9 @@ export class BaseCampScene extends Phaser.Scene {
       fg.fillStyle(PAL.steel, 1);
       fg.fillRoundedRect(bx, 462 + 80 * (1 - p / 100), 30, Math.max(6, (80 * p) / 100), 6);
       add(text(this, bx + 15, 548, blockLabel(i).slice(0, 2), 11, PAL.muted).setOrigin(0.5, 0));
+      const look = this.weather.outlook[i];
+      if (look !== 'sun') add(text(this, bx + 15, 447, look, 10, PAL.deep, '600').setOrigin(0.5, 0));
     });
-    add(text(this, x + 20, 572, 'Bars show the chance of rain from 06:00 to 24:00.', 12, PAL.muted));
+    add(text(this, x + 20, 572, 'Chance of rain (snow up high), 06:00 to 24:00.', 12, PAL.muted));
   }
 }
