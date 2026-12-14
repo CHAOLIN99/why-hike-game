@@ -34,11 +34,11 @@ export const ITEMS: Record<ItemId, Item> = {
   water: { id: 'water', name: 'Water, 1 L', short: 'Water', price: 12, weight: 1.0, kind: 'consumable', use: 'drink', desc: 'Water +45', effect: { thirst: 45 }, verb: 'Drank some water' },
   sportsDrink: { id: 'sportsDrink', name: 'Sports drink', short: 'Sports drink', price: 18, weight: 0.6, kind: 'consumable', use: 'drink', desc: 'Water +30 · Stamina +20', effect: { thirst: 30, stamina: 20 }, verb: 'Drank a sports drink' },
   firstAid: { id: 'firstAid', name: 'First-aid kit', short: 'First aid', price: 30, weight: 0.3, kind: 'consumable', use: 'heal', desc: 'Health +40', effect: { health: 40 }, verb: 'Used a first-aid kit' },
-  rainJacket: { id: 'rainJacket', name: 'Rain jacket', short: 'Jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
+  rainJacket: { id: 'rainJacket', name: 'Rain jacket', short: 'Rain jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
   boots: { id: 'boots', name: 'Better boots', short: 'Boots', price: 80, weight: 0, kind: 'gear', desc: 'Faster, sure-footed, half fall damage' },
   headlamp: { id: 'headlamp', name: 'Headlamp', short: 'Headlamp', price: 40, weight: 0.1, kind: 'gear', desc: 'See the trail after dark' },
   filter: { id: 'filter', name: 'Water filter', short: 'Filter', price: 45, weight: 0.3, kind: 'gear', desc: 'Makes stream water safe to drink' },
-  downJacket: { id: 'downJacket', name: 'Down jacket', short: 'Down', price: 90, weight: 0.8, kind: 'gear', desc: 'L puts it on: warm on cold heights' },
+  downJacket: { id: 'downJacket', name: 'Down jacket', short: 'Down jacket', price: 90, weight: 0.8, kind: 'gear', desc: 'L puts it on: warm on cold heights' },
   oxygen: { id: 'oxygen', name: 'Oxygen system', short: 'Oxygen', price: 400, weight: 3.0, kind: 'gear', desc: 'Breathe easier above 7,000 m' },
   crampons: { id: 'crampons', name: 'Crampons & ice axe', short: 'Crampons', price: 150, weight: 1.4, kind: 'gear', desc: 'For glaciers, from Mont Blanc on' },
 };

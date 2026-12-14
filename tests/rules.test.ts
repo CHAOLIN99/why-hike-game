@@ -63,7 +63,7 @@ describe('weather', () => {
     expect(w.forecast.every((p) => p >= 0 && p <= 100)).toBe(true);
   });
 
-  it('rolls every kind of sky over many days, mostly dry, and forecasts the outlook', () => {
+  it('rolls every kind of sky over many days, mostly dry, and forecasts an outlook that agrees with the rain bars', () => {
     const seen = new Map<Sky, number>();
     for (let seed = 0; seed < 200; seed++) for (const sky of rollWeather(seed).blocks) seen.set(sky, (seen.get(sky) ?? 0) + 1);
     expect([...seen.keys()].sort()).toEqual(['fog', 'rain', 'storm', 'sun', 'wind']);
@@ -71,6 +71,13 @@ describe('weather', () => {
     const w = rollWeather(42);
     expect(w.outlook).toHaveLength(BLOCKS);
     expect(w.outlook).not.toContain('rain'); // rain is in the bars
+    for (let seed = 0; seed < 200; seed++) {
+      const d = rollWeather(seed);
+      d.outlook.forEach((o, i) => {
+        if (o === 'storm') expect(d.forecast[i]).toBeGreaterThanOrEqual(50);
+        if (o === 'wind') expect(d.forecast[i]).toBeLessThan(50);
+      });
+    }
   });
 
   it('rain falls as snow above the snow line, where fog and storms become a whiteout', () => {

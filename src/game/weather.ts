@@ -33,7 +33,12 @@ export function rollWeather(seed = Date.now()): DayWeather {
     const rainy = wet(sky) !== wrong;
     return Math.round(rainy ? 55 + rnd() * 30 : 5 + rnd() * 30);
   });
-  const outlook = blocks.map((sky) => (rnd() < 0.25 ? (['sun', 'wind', 'fog', 'storm'] as const)[Math.floor(rnd() * 4)] : sky === 'rain' ? 'sun' : sky));
+  const outlook = blocks.map((sky, i): Sky => {
+    const guess = rnd() < 0.25 ? (['sun', 'wind', 'fog', 'storm'] as const)[Math.floor(rnd() * 4)] : sky === 'rain' ? 'sun' : sky;
+    // The two halves of the forecast agree: a storm is wind with rain, so it only shows where rain is likely.
+    const wetLikely = forecast[i] >= 50;
+    return guess === 'storm' && !wetLikely ? 'wind' : guess === 'wind' && wetLikely ? 'storm' : guess;
+  });
   return { blocks, forecast, outlook };
 }
 

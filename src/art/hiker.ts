@@ -17,7 +17,7 @@ export interface HikerDef {
 }
 
 export const HIKERS: HikerDef[] = [
-  { name: 'Boulder', trait: 'warm', perk: 'Stays warm when wet · carries +20%', pack: 0, hat: 'beanie', scale: 1.08 },
+  { name: 'Boulder', trait: 'warm', perk: 'Warm when wet · carries +20%', pack: 0, hat: 'beanie', scale: 1.08 },
   { name: 'Zippy', trait: 'fast', perk: 'Faster · cheaper sprinting', pack: 1, hat: 'cap', scale: 1.0 },
   { name: 'Moss', trait: 'efficient', perk: 'Food & water last 20% longer', pack: 2, hat: 'none', scale: 0.92 },
   { name: 'Patch', trait: 'medic', perk: 'First aid heals 50% more', pack: 3, hat: 'band', scale: 1.0 },

@@ -142,9 +142,10 @@ export class BaseCampScene extends Phaser.Scene {
     add(card(this, x, 140, 380, 250));
 
     const lines = CONSUMABLES.filter((id) => (save.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${save.pack[id]}`);
-    const gear = save.gear.map((id) => ITEMS[id].name);
+    // Short names, wrapped: with every piece of gear the full names run off the screen.
+    const gear = save.gear.map((id) => ITEMS[id].short);
     add(text(this, x + 20, 156, lines.length ? lines.join('\n') : 'Nothing to eat or drink yet.', 14, PAL.deep).setLineSpacing(6));
-    add(text(this, x + 20, 290, gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', 13, PAL.muted));
+    add(text(this, x + 20, 280, gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', 13, PAL.muted).setWordWrapWidth(340));
 
     const kg = packWeight(save.pack, save.gear);
     const cap = packCapacity(trait);

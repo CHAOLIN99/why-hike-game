@@ -265,7 +265,7 @@ const ACONCAGUA: Mountain = {
     [0, 2950],
     [4000, 3368],
     [13000, 4370],
-    [18000, 4900],
+    [18000, 4910],
     [22000, 5570],
     [25000, 5940],
     [31000, 6961],
@@ -274,7 +274,7 @@ const ACONCAGUA: Mountain = {
   stops: [
     { x: 4000, name: 'Confluencia', kind: 'camp', m: 3368 },
     { x: 13000, name: 'Plaza de Mulas', kind: 'camp', m: 4370 },
-    { x: 18000, name: 'Plaza Canadá', kind: 'camp', m: 4900 },
+    { x: 18000, name: 'Plaza Canadá', kind: 'camp', m: 4910 },
     { x: 22000, name: 'Nido de Cóndores', kind: 'camp', m: 5570 },
     { x: 25000, name: 'Berlín', kind: 'camp', m: 5940 },
   ],
@@ -412,7 +412,7 @@ const EVEREST: Mountain = {
   thief: 'yellow-billed chough',
   profile: [
     [0, 5364],
-    [5000, 6000],
+    [5000, 5943],
     [9000, 6400],
     [14000, 7163],
     [18000, 7906],
@@ -421,7 +421,7 @@ const EVEREST: Mountain = {
     [26300, 8849],
   ],
   stops: [
-    { x: 5000, name: 'Camp 1', kind: 'camp', m: 6000 },
+    { x: 5000, name: 'Camp 1', kind: 'camp', m: 5943 },
     { x: 9000, name: 'Camp 2', kind: 'camp', m: 6400 },
     { x: 14000, name: 'Camp 3', kind: 'camp', m: 7163 },
     { x: 18000, name: 'South Col', kind: 'camp', m: 7906 },
