@@ -64,18 +64,18 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 - **Hot side:** above 85 the hiker **overheats** and water drains ×2: the down jacket on a sunny trail does it within the hour.
 - Being **wet** still also chills a non-warm hiker (−4 health/h, §8). Wind chill and snow come with the planned weather.
 
-## 6. Illness & conditions 🟡
+## 6. Illness & conditions ✅ (built, except the stomach bug)
 Conditions are status effects, not extra bars. Each one has a cause, a symptom you can feel in play, and a cure.
 
 | Condition | Cause | Effect | Cure |
 |---|---|---|---|
-| Blisters | Cheap boots, long days | −10% speed | Blister kit, better boots |
-| Sprained ankle | Hard landing | −30% speed, no sprinting | Bandage + rest |
-| Stomach bug | Drinking untreated water | Hunger/thirst drain ×2, random stops | Medicine; prevented by a filter or tablets |
+| Blisters ✅ | More than 6 game hours on foot in a day without the better boots | −10% speed | A first-aid kit (F), or a night at a hut or camp; better boots prevent them |
+| Sprained ankle ✅ | A landing that costs 8 or more health (about a 217 px drop without boots) | −30% speed, no sprinting | A first-aid kit (F): it holds a bandage. Sleep alone does not fix it |
+| Stomach bug (planned) | Drinking untreated water | Hunger/thirst drain ×2, random stops | Medicine; prevented by a filter or tablets. Waits for a source of untreated water (a stream event): today every drink is bought or treated by a crew |
 | Hypothermia ✅ | Warmth below 10 (§5) | −10 health/h; shivering below 25 slows you 10% | Warm up: hut, tent, the down jacket, keep moving |
-| Frostbite | Extreme cold without proper gloves or boots | Permanent −max health for that climb | Prevention only (gear) |
+| Frostbite ✅ | Hypothermia (warmth below 10) | Maximum health −10 per game hour of it (−5 in the better boots), down to 40, for the rest of the climb | Prevention only: the down jacket, shelter, keep moving |
 | Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down, medicine |
-| HAPE / HACE (severe) | Ignoring AMS above about 5,000 m | Fast health drain, distorted controls | Go down immediately, oxygen, medicine |
+| HAPE / HACE (severe) ✅ | Altitude sickness 0.9 or more at 5,000 m or higher | A further −15 health per game hour on top of the sickness drain | Go down at once (below 5,000 m, or below your ceiling so it fades); bottled oxygen above 7,000 m. Medicine is planned |
 
 ## 7. Altitude & acclimatization ✅ (as built)
 - **Ceiling:** the altitude the body is used to. It starts at 3,000 m, except on Himalayan peaks reached by a long trek: K2 starts used to 5,600 m (a week up the Baltoro Glacier and a night at base camp), Everest to 5,964 m (ten days up the Khumbu valley and a night at base camp).

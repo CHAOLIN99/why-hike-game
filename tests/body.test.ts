@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, freshBody, HYPOTHERMIA, OVERHEAT, restInHut, SHIVER, sleepAtStop, tickBody, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, SHIVER, sleepAtStop, tickBody, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 
-const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, altitudeM: 2500, trait: 'warm' };
+const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
@@ -261,5 +261,61 @@ describe('body temperature', () => {
     expect(warmthTarget({ ...plain, activity: 'sleep', night: true, altitudeM: 7900, sheltered: true }, 0)).toBe(50);
     const cold = { ...freshBody(5600), warmth: 5 };
     expect(sleepAtStop(cold, { trait: 'fast', sleepM: 7900, dayMaxM: 7900, minutes: 20 * 60, meals: true }).body.warmth).toBe(50);
+  });
+});
+
+describe('illness and injuries', () => {
+  const hours = (c: Conditions, n: number, b = freshBody()) => Array.from({ length: n }).reduce<typeof b>((x) => tickBody(x, c), b);
+  const kit = { health: 40 };
+
+  it('a long day in plain boots raises blisters that slow you; better boots prevent them', () => {
+    const plain = { ...base, boots: false };
+    expect(hours(plain, 6).blisters).toBe(false);
+    const sore = hours(plain, 7);
+    expect(sore.blisters).toBe(true);
+    expect(feetSpeed(sore)).toBeCloseTo(0.9);
+    expect(hours(base, 10).blisters).toBe(false);
+    expect(hours({ ...plain, activity: 'rest' }, 10).blisters).toBe(false);
+  });
+
+  it('blisters heal with a first-aid kit or a night at a hut or camp', () => {
+    const sore = { ...hours({ ...base, boots: false }, 7) };
+    expect(applyEffect(sore, kit, 'fast').blisters).toBe(false);
+    const slept = sleepAtStop(sore, { trait: 'fast', sleepM: 2000, dayMaxM: 2000, minutes: 19 * 60, meals: true }).body;
+    expect(slept.blisters).toBe(false);
+    expect(hours({ ...base, boots: false }, 5, slept).blisters).toBe(false);
+  });
+
+  it('a hard landing sprains an ankle, which only a first-aid kit fixes; boots soften the fall', () => {
+    const b = freshBody();
+    expect(land(b, 180, false).sprain).toBe(false);
+    const hurt = land(b, 250, false);
+    expect(hurt.sprain).toBe(true);
+    expect(hurt.health).toBeLessThan(100);
+    expect(land(b, 250, true).sprain).toBe(false);
+    expect(feetSpeed(hurt)).toBeCloseTo(0.7);
+    expect(sleepAtStop(hurt, { trait: 'fast', sleepM: 2000, dayMaxM: 2000, minutes: 19 * 60, meals: true }).body.sprain).toBe(true);
+    expect(applyEffect(hurt, kit, 'fast').sprain).toBe(false);
+  });
+
+  it('hypothermia brings frostbite that lowers maximum health for the rest of the climb', () => {
+    const frozen = { ...freshBody(8000), warmth: 0 };
+    const cold = { ...base, trait: 'fast' as const, activity: 'stand' as const, night: true, altitudeM: 8000, boots: false };
+    const b = hours(cold, 2, frozen);
+    expect(b.frostbite).toBeCloseTo(20);
+    expect(hours({ ...cold, boots: true }, 2, frozen).frostbite).toBeCloseTo(10);
+    const healed = applyEffect(applyEffect(b, kit, 'fast'), kit, 'fast');
+    expect(healed.health).toBe(80);
+    const slept = sleepAtStop(healed, { trait: 'fast', sleepM: 7900, dayMaxM: 7900, minutes: 20 * 60, meals: true }).body;
+    expect(slept.health).toBe(80);
+    expect(slept.frostbite).toBeCloseTo(20);
+  });
+
+  it('HAPE / HACE: severe altitude sickness above 5,000 m drains health fast', () => {
+    expect(severeAms(0.95, 5200)).toBe(true);
+    expect(severeAms(0.95, 4800)).toBe(false);
+    expect(severeAms(0.8, 6000)).toBe(false);
+    const at = (altitudeM: number) => 100 - tickBody({ ...freshBody(altitudeM - 1), ams: 0.95 }, { ...base, altitudeM }).health; // just above the ceiling: the sickness holds
+    expect(at(5200) - at(4800)).toBeCloseTo(15);
   });
 });

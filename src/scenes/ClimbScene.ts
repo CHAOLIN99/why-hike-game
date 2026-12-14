@@ -6,7 +6,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, fallDamage, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, restInHut, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
@@ -381,7 +381,7 @@ export class ClimbScene extends Phaser.Scene {
     const w = weatherEffect({ ...sky, trait: this.def.trait });
     [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
     this.altText.setText(`${Math.round(this.alt(this.x)).toLocaleString('en-US')} m`);
-    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : ''].filter(Boolean);
+    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', severeAms(b.ams, this.alt(this.x)) ? 'HAPE / HACE' : b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : '', b.blisters ? 'Blisters' : '', b.sprain ? 'Sprained ankle' : '', b.frostbite > 0 ? 'Frostbite' : ''].filter(Boolean);
     this.statusText.setText(status.join(' · '));
   }
 
@@ -586,7 +586,7 @@ export class ClimbScene extends Phaser.Scene {
     const dt = Math.min(deltaMs, 50) / 1000;
     const k = this.keys;
     const startAltM = this.alt(this.x);
-    const b = this.body;
+    let b = this.body;
     const gear = (id: ItemId) => save.gear.includes(id);
     const rain = this.isRaining();
     const hour = this.hourOfDay();
@@ -594,7 +594,7 @@ export class ClimbScene extends Phaser.Scene {
 
     const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0);
     if (dir) this.facing = dir;
-    const sprinting = dir !== 0 && k.SHIFT.isDown && b.stamina > 5;
+    const sprinting = dir !== 0 && k.SHIFT.isDown && b.stamina > 5 && !b.sprain;
     const heavy = packWeight(this.pack, save.gear) > packCapacity(this.def.trait) * 0.7;
 
     // Horizontal: every condition that slows a real hiker slows this one.
@@ -604,7 +604,7 @@ export class ClimbScene extends Phaser.Scene {
     if (heavy) speed *= 0.85;
     if (b.stamina < 15) speed *= 0.8;
     if (b.health < 30) speed *= 0.8;
-    speed *= amsSpeed(b.ams) * warmthSpeed(b.warmth);
+    speed *= amsSpeed(b.ams) * warmthSpeed(b.warmth) * feetSpeed(b);
     if (rain && !gear('boots')) speed *= 0.92; // slippery
     if (dark && !gear('headlamp')) speed *= 0.75;
     const rise = (this.groundY(this.x) - this.groundY(this.x + dir * 4)) / 4;
@@ -636,11 +636,10 @@ export class ClimbScene extends Phaser.Scene {
       this.y += this.vy * dt;
       this.airTop = Math.min(this.airTop, this.y);
       if (this.y >= gy) {
-        const dmg = fallDamage(gy - this.airTop, gear('boots'));
-        if (dmg > 0) {
-          b.health -= dmg;
-          this.toast('Ouch. That was a hard landing.');
-        }
+        const landed = land(b, gy - this.airTop, gear('boots'));
+        if (landed.sprain && !b.sprain) this.toast('You sprained your ankle. Use a first-aid kit (F).');
+        else if (landed.health < b.health) this.toast('Ouch. That was a hard landing.');
+        b = landed;
         this.y = gy;
         this.vy = 0;
         this.grounded = true;
@@ -650,7 +649,7 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, boots: gear('boots'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
@@ -671,6 +670,9 @@ export class ClimbScene extends Phaser.Scene {
     this.once('shiver', this.body.warmth < SHIVER, this.layers || !gear('downJacket') ? 'You are shivering. Keep moving, or get to shelter.' : 'You are shivering. Press L to put on your down jacket.');
     this.once('hypothermia', this.body.warmth < HYPOTHERMIA, 'Hypothermia. Get warm now, or it will cost your health.');
     this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'You are overheating. Press L to take off your jacket.' : 'You are overheating. Slow down and drink.');
+    this.once('blisters', this.body.blisters, 'Blisters. A first-aid kit (F) or a night\'s sleep fixes them; better boots prevent them.');
+    this.once('frostbite', this.body.frostbite > 0, 'Frostbite: you will not get that health back on this climb. Warm up now.');
+    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now.');
     this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
 
     if (this.body.health <= 0) this.end('collapse');
