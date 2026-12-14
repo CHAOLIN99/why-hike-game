@@ -6,7 +6,7 @@
 
 import type { ItemId } from './items';
 
-export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc';
+export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn';
 
 export interface Stop {
   x: number;
@@ -180,7 +180,49 @@ const MONT_BLANC: Mountain = {
   snowM: 3800,
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC];
+/**
+ * Matterhorn, Hörnli Ridge: from the Schwarzsee cable car (2,583 m) up to the Hörnli hut
+ * (3,260 m) at the foot of the ridge, then straight up the ridge past the Solvay emergency
+ * shelter (4,003 m) to the Swiss summit (4,478 m). Shorter than Mont Blanc but far steeper.
+ */
+const MATTERHORN: Mountain = {
+  id: 'matterhorn',
+  name: 'Matterhorn',
+  route: 'Hörnli Ridge',
+  startName: 'Schwarzsee',
+  startM: 2583,
+  summitName: 'Swiss summit',
+  summitM: 4478,
+  worldW: 13100,
+  summitX: 12800,
+  pxPerM: 0.9,
+  baseCoins: 300,
+  summitBonus: 250,
+  // Above Zermatt the larches end around 2,300 m; only low shrubs and grass around Schwarzsee.
+  treelineM: 2300,
+  shrublineM: 2700,
+  // Swiss German hellos; climbers coming down wish you "Bergheil!", the old summit greeting.
+  greetings: { up: ['Grüezi!', 'Hoi!', 'Grüezi!'], down: ['Bergheil!', 'Grüezi!', 'Hopp!'] },
+  profile: [
+    [0, 2583],
+    [7000, 3260],
+    [10000, 4003],
+    [12800, 4478],
+    [13100, 4478],
+  ],
+  stops: [
+    { x: 7000, name: 'Hörnli', kind: 'hut', m: 3260 },
+    // An emergency shelter on a ledge of the ridge: you pass it, you cannot stay.
+    { x: 10000, name: 'Solvay shelter', kind: 'landmark', m: 4003 },
+  ],
+  peak: 3,
+  unlockAfter: 'montBlanc',
+  needs: ['crampons'],
+  // The upper ridge above the Shoulder holds snow and ice through the summer.
+  snowM: 4200,
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;
