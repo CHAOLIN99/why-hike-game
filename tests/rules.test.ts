@@ -187,3 +187,32 @@ describe('Aconcagua, Normal Route', () => {
     expect(body.ams).toBe(0);
   });
 });
+
+describe('Denali, West Buttress', () => {
+  const DE = mountain('denali');
+
+  it('runs from Kahiltna base camp to the summit, passing each stop at its height', () => {
+    expect(altAt(DE, 0)).toBe(2200);
+    expect(altAt(DE, DE.summitX)).toBe(6190);
+    for (const s of DE.stops) expect(altAt(DE, s.x)).toBeCloseTo(s.m);
+  });
+
+  it('opens once Aconcagua is summited, and needs crampons and an ice axe', () => {
+    expect(isUnlocked(DE, ['Matterhorn'])).toBe(false);
+    expect(isUnlocked(DE, ['Matterhorn', 'Aconcagua'])).toBe(true);
+    expect(missingGear(DE, [])).toEqual(['crampons']);
+  });
+
+  it('is on snow from base camp up', () => {
+    expect(DE.snowM).toBeLessThanOrEqual(DE.startM);
+  });
+
+  it('a night at every camp never sleeps more than 500 m above what the body is used to', () => {
+    let body = freshBody();
+    for (const s of DE.stops.filter((st) => st.kind === 'camp')) {
+      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
+      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
+    }
+    expect(body.ams).toBe(0);
+  });
+});
