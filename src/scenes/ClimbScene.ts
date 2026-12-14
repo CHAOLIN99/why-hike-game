@@ -260,6 +260,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private drawHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number, rnd: () => number): void {
+    if (this.m.id !== 'fuji') return this.drawAlpineHut(g, st, y);
     // A Fuji mountain hut: long and low, dug into the slope, stones weighing down the roof
     // against the wind, a dark open doorway with a short curtain, and a bench outside.
     const x0 = st.x - 80;
@@ -288,13 +289,39 @@ export class ClimbScene extends Phaser.Scene {
     g.lineBetween(x1 + 42, y - 12, x1 + 42, y);
   }
 
-  /** A crew camp: three tents, the nearest with an open door, and a flag. */
+  /**
+   * An Alpine refuge: a stone ground floor, a wooden upper floor with small shuttered
+   * windows, and a steep gable roof that sheds snow.
+   */
+  private drawAlpineHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
+    const x0 = st.x - 60;
+    const x1 = st.x + 60;
+    g.fillStyle(PAL.sky, 1);
+    g.fillRect(x0, y - 30, x1 - x0, 30);
+    g.fillStyle(PAL.steel, 0.5);
+    for (let row = 0; row < 3; row++) for (let x = x0 + 4 + (row % 2) * 9; x < x1 - 8; x += 18) g.fillRoundedRect(x, y - 27 + row * 9, 14, 6, 2);
+    g.fillStyle(PAL.card, 1);
+    g.fillRect(x0, y - 58, x1 - x0, 28);
+    g.lineStyle(1.5, PAL.deep, 1);
+    g.strokeRect(x0, y - 58, x1 - x0, 58);
+    g.lineBetween(x0, y - 30, x1, y - 30);
+    g.fillStyle(PAL.deep, 0.85);
+    for (const wx of [x0 + 14, st.x - 7, x1 - 28]) g.fillRect(wx, y - 50, 14, 12);
+    g.fillStyle(PAL.steel, 1);
+    g.fillTriangle(x0 - 10, y - 58, x1 + 10, y - 58, st.x, y - 96);
+    g.strokeTriangle(x0 - 10, y - 58, x1 + 10, y - 58, st.x, y - 96);
+    const dx = st.x + DOOR_DX;
+    g.fillStyle(PAL.deep, 0.9);
+    g.fillRect(dx - 9, y - 26, 18, 26);
+  }
+
+  /** A crew camp: three tents, the nearest with an open door, and a flag. Dark edges keep them clear on snow. */
   private drawCamp(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
-    for (const [dx, fill] of [[-70, PAL.card], [-15, PAL.accent], [DOOR_DX, PAL.card]] as const) {
+    for (const [dx, fill] of [[-70, PAL.sky], [-15, PAL.steel], [DOOR_DX, PAL.card]] as const) {
       const x = st.x + dx;
       g.fillStyle(fill, 1);
       g.fillTriangle(x - 24, y, x + 24, y, x, y - 32);
-      g.lineStyle(1.5, PAL.steel, 1);
+      g.lineStyle(2, PAL.deep, 1);
       g.strokeTriangle(x - 24, y, x + 24, y, x, y - 32);
     }
     g.fillStyle(PAL.deep, 0.85);
@@ -325,7 +352,7 @@ export class ClimbScene extends Phaser.Scene {
       if (st.kind === 'hut') this.drawHut(g, st, y, rnd);
       else if (st.kind === 'camp') this.drawCamp(g, st, y);
       else this.drawCairn(g, st, y);
-      label(st.x, y - 80, `${st.name} · ${st.m.toLocaleString('en-US')} m`);
+      label(st.x, y - (st.kind === 'hut' && this.m.id !== 'fuji' ? 126 : 80), `${st.name} · ${st.m.toLocaleString('en-US')} m`); // above an Alpine hut's tall roof
     }
     const sx = this.m.summitX + 40;
     const sy = this.groundY(sx);
@@ -442,8 +469,8 @@ export class ClimbScene extends Phaser.Scene {
     c.add(card(this, 440, 180, 400, 340));
     c.add(text(this, 470, 206, 'Paused', 20, PAL.deep, '600'));
     const items = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${this.pack[id]}`);
-    const gear = save.gear.map((id) => ITEMS[id].name);
-    c.add(text(this, 470, 246, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4));
+    const gear = save.gear.map((id) => ITEMS[id].short);
+    c.add(text(this, 470, 246, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
     c.add(button(this, 470, 450, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
     // After the summit there is no turning back: the only way is down.
     if (!this.summited) c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
