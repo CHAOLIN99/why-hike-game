@@ -4,7 +4,9 @@
  * silhouette) live in PEAKS (src/art/peaks.ts); `peak` is the index into it.
  */
 
-export type MountainId = 'fuji' | 'kilimanjaro';
+import type { ItemId } from './items';
+
+export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc';
 
 export interface Stop {
   x: number;
@@ -41,6 +43,10 @@ export interface Mountain {
   peak: number;
   /** Must be summited before this one opens. */
   unlockAfter?: MountainId;
+  /** Gear you cannot start without. */
+  needs?: ItemId[];
+  /** Above this the trail is snow and glacier. */
+  snowM?: number;
 }
 
 /** Mount Fuji, Yoshida Trail: from the 5th Station (2,305 m) to the crater rim (3,776 m). */
@@ -128,7 +134,53 @@ const KILIMANJARO: Mountain = {
   unlockAfter: 'fuji',
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO];
+/**
+ * Mont Blanc, Goûter Route: from the Nid d'Aigle tram stop (2,372 m) past Tête Rousse,
+ * across the Grand Couloir and up the Aiguille du Goûter rock ridge to the Goûter hut,
+ * then on glacier over the Dôme du Goûter and the Bosses ridge to the summit (4,806 m).
+ */
+const MONT_BLANC: Mountain = {
+  id: 'montBlanc',
+  name: 'Mont Blanc',
+  route: 'Goûter Route',
+  startName: "Nid d'Aigle",
+  startM: 2372,
+  summitName: 'Mont Blanc summit',
+  summitM: 4806,
+  worldW: 28300,
+  summitX: 28000,
+  pxPerM: 0.9,
+  baseCoins: 250,
+  summitBonus: 180,
+  // The tram stops above the Chamonix treeline; only low alpine shrubs grow around it.
+  treelineM: 2200,
+  shrublineM: 2600,
+  greetings: { up: ['Bonjour !', 'Salut !', 'Bonjour !'], down: ['Bon courage !', 'Bonjour !', 'Courage !'] },
+  profile: [
+    [0, 2372],
+    [8500, 3167],
+    [10500, 3300],
+    [15500, 3835],
+    [21500, 4304],
+    [23000, 4362],
+    [28000, 4806],
+    [28300, 4806],
+  ],
+  stops: [
+    { x: 8500, name: 'Tête Rousse', kind: 'hut', m: 3167 },
+    { x: 10500, name: 'Grand Couloir', kind: 'landmark', m: 3300 },
+    { x: 15500, name: 'Goûter', kind: 'hut', m: 3835 },
+    { x: 21500, name: 'Dôme du Goûter', kind: 'landmark', m: 4304 },
+    // An unstaffed emergency shelter: you pass it, you cannot stay.
+    { x: 23000, name: 'Vallot shelter', kind: 'landmark', m: 4362 },
+  ],
+  peak: 2,
+  unlockAfter: 'kilimanjaro',
+  needs: ['crampons'],
+  snowM: 3800,
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;
@@ -136,6 +188,11 @@ export function mountain(id: MountainId): Mountain {
 
 export function isUnlocked(m: Mountain, summits: string[]): boolean {
   return !m.unlockAfter || summits.includes(mountain(m.unlockAfter).name);
+}
+
+/** Required gear you do not own yet. */
+export function missingGear(m: Mountain, gear: ItemId[]): ItemId[] {
+  return (m.needs ?? []).filter((id) => !gear.includes(id));
 }
 
 /**

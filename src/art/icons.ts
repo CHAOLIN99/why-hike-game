@@ -76,5 +76,15 @@ export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: numb
       g.lineBetween(x + 27, y + 16, x + 32, y + 16);
       g.lineBetween(x + 27, y + 20, x + 31, y + 23);
       break;
+    case 'crampons': // ice axe over a crampon's row of spikes
+      g.fillStyle(PAL.steel, 1);
+      g.fillRect(x + 3, y + 22, 26, 3);
+      for (let i = 0; i < 5; i++) g.fillTriangle(x + 4 + i * 6, y + 25, x + 8 + i * 6, y + 25, x + 6 + i * 6, y + 30);
+      g.lineStyle(2.2, ink, 1);
+      g.lineBetween(x + 10, y + 19, x + 22, y + 4);
+      g.fillStyle(ink, 1);
+      g.fillTriangle(x + 15, y + 2, x + 29, y + 6, x + 22, y + 6);
+      g.fillRect(x + 17, y + 3, 3, 6);
+      break;
   }
 }

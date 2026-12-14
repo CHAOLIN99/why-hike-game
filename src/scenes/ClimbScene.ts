@@ -220,6 +220,13 @@ export class ClimbScene extends Phaser.Scene {
         g.fillStyle(PAL.sky, alpha);
         g.fillPoints([...surface.map((p) => ({ x: p.x, y: p.y + offset })), { x: x1, y: this.groundBottom() }, { x: x0, y: this.groundBottom() }], true);
       }
+      // Snow and glacier lie on top of the ground above the snowline.
+      const snowM = this.m.snowM;
+      const snow = snowM === undefined ? [] : surface.filter((p) => this.alt(p.x) >= snowM);
+      if (snow.length > 1) {
+        g.fillStyle(PAL.card, 1);
+        g.fillPoints([...snow, ...snow.map((p) => ({ x: p.x, y: p.y + 14 })).reverse()], true);
+      }
       g.lineStyle(3, PAL.steel, 1);
       g.strokePoints(surface, false);
       this.groundChunks.push({ g, x0, x1 });
@@ -672,8 +679,9 @@ export class ClimbScene extends Phaser.Scene {
         this.rainGfx.lineBetween(d.x, d.y, d.x - 3, d.y + 12);
       }
     }
-    const dusk = Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1);
-    this.night.setAlpha(dusk * (gear('headlamp') ? 0.3 : 0.55) + (rain ? 0.05 : 0));
+    // Darkness fades in from 17:30 and out again by 06:00.
+    const darkness = Math.max(Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1), Phaser.Math.Clamp((6 - hour) / 1.5, 0, 1));
+    this.night.setAlpha(darkness * (gear('headlamp') ? 0.3 : 0.55) + (rain ? 0.05 : 0));
     this.drawHud();
   }
 }
