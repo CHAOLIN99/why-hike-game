@@ -14,6 +14,8 @@ export interface Body {
   ceilingM: number;
   /** Altitude sickness, 0..1: a headache from 0.3, real sickness that costs health from 0.7. */
   ams: number;
+  /** Body temperature, 0..100: comfortable from 35 to 65 (see WARM_BAND). */
+  warmth: number;
 }
 
 export type Activity = 'sleep' | 'rest' | 'stand' | 'walk' | 'climb' | 'sprint';
@@ -30,6 +32,12 @@ export interface Conditions {
   hot: boolean;
   /** Night, or high on the mountain. */
   cold: boolean;
+  /** Between dusk and dawn. */
+  night: boolean;
+  /** Wearing the warm layer (the down jacket). */
+  layers: boolean;
+  /** In a hut or tent, or in a sleeping bag: out of the cold. */
+  sheltered: boolean;
   altitudeM: number;
   trait: Trait;
 }
@@ -38,7 +46,29 @@ export interface Conditions {
 export const GAME_MIN_PER_SEC = 2;
 
 /** `ceilingM`: what the body is used to at the start; most climbs start used to 3,000 m. */
-export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0 });
+export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0, warmth: 50 });
+
+/** Comfortable body temperature; below SHIVER the hiker shivers, below HYPOTHERMIA it costs health, above OVERHEAT water drains twice as fast. */
+export const WARM_BAND = [35, 65] as const;
+export const SHIVER = 25;
+export const HYPOTHERMIA = 10;
+export const OVERHEAT = 85;
+
+/** Walking speed multiplier from cold: shivering hands and stiff legs. */
+export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
+
+/**
+ * The body temperature the hiker drifts towards: a mild day on the trail is 60. Thin cold
+ * air takes 0.6 per 100 m above 2,000 m, night 15, wet clothes 15; strong sun adds 15.
+ * Climbing warms you, standing about cools you. The down jacket adds 35, so on a sunny
+ * trail in it you overheat; the warm hiker holds 10 more out of the sun. In a hut or tent
+ * you are comfortable.
+ */
+export function warmthTarget(c: Pick<Conditions, 'activity' | 'hot' | 'night' | 'layers' | 'sheltered' | 'altitudeM' | 'trait'>, wet: number): number {
+  if (c.sheltered) return 50;
+  const effort = { sleep: 0, rest: -5, stand: -5, walk: 0, climb: 10, sprint: 15 }[c.activity];
+  return 60 - Math.max(0, c.altitudeM - 2000) * 0.006 - (c.night ? 15 : 0) - (wet > 0.5 ? 15 : 0) + (c.hot ? 15 : 0) + effort + (c.layers ? 35 : 0) + (c.trait === 'warm' && !c.hot ? 10 : 0);
+}
 
 /**
  * Bottled oxygen, worn from 7,000 m up as on Everest, makes the air feel 1,500 m lower
@@ -101,7 +131,7 @@ export function tickBody(b: Body, c: Conditions): Body {
   const effort = { sleep: 0.4, rest: 0.7, stand: 1, walk: 1, climb: 1, sprint: 2 }[c.activity];
   const thrift = c.trait === 'efficient' ? 0.8 : 1;
   const w = weatherEffect(c);
-  const thirstMul = w.thirst * (c.altitudeM > 3000 ? 1.3 : 1);
+  const thirstMul = w.thirst * (c.altitudeM > 3000 ? 1.3 : 1) * (b.warmth > OVERHEAT ? 2 : 1);
 
   const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift * w.hunger);
   const thirst = clamp(b.thirst - (THIRST_PER_H * effort * hours + THIRST_PER_M * c.gainM) * thrift * thirstMul);
@@ -113,9 +143,12 @@ export function tickBody(b: Body, c: Conditions): Body {
   const over = c.altitudeM - b.ceilingM;
   const ams = clamp(over > 0 ? b.ams + (over / 1000) * 0.6 * hours : b.ams - 0.5 * hours, 1);
 
+  // Body temperature follows the conditions, most of the way within half a game hour.
+  const warmth = clamp(b.warmth + (warmthTarget(c, wet) - b.warmth) * Math.min(1, hours * 2));
+
   let rate = STAMINA_RATE[c.activity];
   if (c.trait === 'fast' && c.activity === 'sprint') rate *= 0.6;
-  if (rate > 0) rate *= w.recover * (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1) * (1 - 0.5 * ams);
+  if (rate > 0) rate *= w.recover * (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1) * (1 - 0.5 * ams) * (warmth < SHIVER ? 0.7 : 1);
   else rate *= w.spend;
   const stamina = clamp(b.stamina + rate * c.dtSec, maxStamina({ ...b, hunger }));
 
@@ -124,11 +157,12 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (thirst <= 0) healthPerH -= 15;
   if (wet > 0.5 && c.trait !== 'warm') healthPerH -= 4; // chilled
   if (ams > SICK) healthPerH -= (12 * (ams - SICK)) / (1 - SICK);
+  if (warmth < HYPOTHERMIA) healthPerH -= 10;
   // Sitting by the trail mostly catches your breath; real recovery happens in a hut (restInHut).
   if ((c.activity === 'rest' || c.activity === 'sleep') && fedAndWatered(hunger, thirst)) healthPerH += ROADSIDE_HEAL_PER_H;
   const health = clamp(b.health + healthPerH * hours);
 
-  return { ...b, health, hunger, thirst, stamina, wet, ams };
+  return { ...b, health, hunger, thirst, stamina, wet, ams, warmth };
 }
 
 export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
@@ -152,7 +186,7 @@ const HUT_HEAL = 20;
  * resting rate for the time spent.
  */
 export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
-  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, altitudeM, trait });
+  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, altitudeM, trait });
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
   return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal) };
 }
@@ -189,6 +223,9 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
     jacket: true,
     hot: false,
     cold: true,
+    night: true,
+    layers: false,
+    sheltered: true,
     // The night's effect on altitude sickness is decided below, not accumulated hour by hour.
     altitudeM: Math.min(c.sleepM, b.ceilingM),
     trait: c.trait,

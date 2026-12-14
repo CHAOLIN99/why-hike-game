@@ -6,7 +6,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, fallDamage, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, restInHut, SICK, sleepAtStop, tickBody, WAKE_HOUR, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, fallDamage, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, restInHut, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import type { RunResult } from '../game/run';
@@ -102,6 +102,8 @@ export class ClimbScene extends Phaser.Scene {
   private paused = false;
   /** Sitting down: toggled with R, ended by R or by walking or jumping. */
   private resting = false;
+  /** Wearing the down jacket: toggled with L. */
+  private layers = false;
   private lastStep = 0;
   private ended = false;
 
@@ -117,7 +119,7 @@ export class ClimbScene extends Phaser.Scene {
     this.bottles = save.pack.water ?? 0;
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, lastStep: 0 });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, resting: false, layers: false, lastStep: 0 });
   }
 
   create(): void {
@@ -151,13 +153,20 @@ export class ClimbScene extends Phaser.Scene {
     this.buildHud();
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,L,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
     this.keys.S.on('down', () => this.toggleHut());
     this.keys.R.on('down', () => {
       if (this.paused || this.ended || !this.grounded) return;
       this.resting = !this.resting;
       sound.sfx('rustle');
       this.toast(this.resting ? 'You sit down to rest. Press R to get up.' : 'You get up.');
+    });
+    this.keys.L.on('down', () => {
+      if (this.paused || this.ended) return;
+      if (!save.gear.includes('downJacket')) return this.toast('No down jacket. Buy one at base camp.');
+      this.layers = !this.layers;
+      sound.sfx('rustle');
+      this.toast(this.layers ? 'You put on your down jacket.' : 'You take off your down jacket.');
     });
     // Even a quick tap on A or D gets the hiker up (key-down and key-up can fall between frames).
     for (const key of ['A', 'D'] as const) this.keys[key].on('down', () => (this.resting = false));
@@ -334,14 +343,14 @@ export class ClimbScene extends Phaser.Scene {
     fixed(text(this, VIEW_W - 40, 58, `Summit ${this.m.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
 
     this.hud = fixed(this.add.graphics());
-    ['Health', 'Food', 'Water', 'Stamina'].forEach((l, i) => fixed(text(this, 40, 594 + i * 26, l, 12, PAL.muted)));
-    for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 594 + i * 26, '', 12, PAL.deep, '600')));
-    this.statusText = fixed(text(this, 40, 568, '', 13, PAL.deep, '600'));
+    ['Health', 'Food', 'Water', 'Stamina', 'Warmth'].forEach((l, i) => fixed(text(this, 40, 568 + i * 26, l, 12, PAL.muted)));
+    for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', 12, PAL.deep, '600')));
+    this.statusText = fixed(text(this, 40, 542, '', 13, PAL.deep, '600'));
     USE_KEYS.forEach((_, i) => {
       fixed(card(this, 486 + i * 104, 636, 96, 52));
       this.slotTexts.push(fixed(text(this, 534 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
     });
-    fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
+    fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · L jacket · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
     this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
     this.doorPrompt = text(this, 0, 0, 'S · Enter the hut', 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false);
   }
@@ -354,7 +363,11 @@ export class ClimbScene extends Phaser.Scene {
     const g = this.hud;
     g.clear();
     const b = this.body;
-    [b.health, b.hunger, b.thirst, b.stamina].forEach((v, i) => meter(g, 110, 598 + i * 26, 220, 9, v / 100, v < 30 ? PAL.deep : PAL.steel));
+    [b.health, b.hunger, b.thirst, b.stamina].forEach((v, i) => meter(g, 110, 572 + i * 26, 220, 9, v / 100, v < 30 ? PAL.deep : PAL.steel));
+    const cosy = b.warmth >= WARM_BAND[0] && b.warmth <= WARM_BAND[1];
+    meter(g, 110, 676, 220, 9, b.warmth / 100, cosy ? PAL.steel : PAL.deep);
+    g.fillStyle(PAL.deep, 1);
+    for (const t of WARM_BAND) g.fillRect(110 + 2.2 * t - 1, 673, 2, 15); // the comfort band
     USE_KEYS.forEach(({ key, use, label }, i) => {
       const id = pickItem(this.pack, use, this.missing(use));
       const left = CONSUMABLES.filter((c) => ITEMS[c].use === use).reduce((n, c) => n + (this.pack[c] ?? 0), 0);
@@ -368,7 +381,7 @@ export class ClimbScene extends Phaser.Scene {
     const w = weatherEffect({ ...sky, trait: this.def.trait });
     [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
     this.altText.setText(`${Math.round(this.alt(this.x)).toLocaleString('en-US')} m`);
-    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : ''].filter(Boolean);
+    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : ''].filter(Boolean);
     this.statusText.setText(status.join(' · '));
   }
 
@@ -591,7 +604,7 @@ export class ClimbScene extends Phaser.Scene {
     if (heavy) speed *= 0.85;
     if (b.stamina < 15) speed *= 0.8;
     if (b.health < 30) speed *= 0.8;
-    speed *= amsSpeed(b.ams);
+    speed *= amsSpeed(b.ams) * warmthSpeed(b.warmth);
     if (rain && !gear('boots')) speed *= 0.92; // slippery
     if (dark && !gear('headlamp')) speed *= 0.75;
     const rise = (this.groundY(this.x) - this.groundY(this.x + dir * 4)) / 4;
@@ -637,7 +650,7 @@ export class ClimbScene extends Phaser.Scene {
     // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...this.sky(), jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
@@ -655,6 +668,9 @@ export class ClimbScene extends Phaser.Scene {
     this.once('thirsty', this.body.thirst < 30, 'You are thirsty.');
     this.once('hurt', this.body.health < 30, 'You are hurt. Rest, eat, or use first aid.');
     this.once('headache', this.body.ams >= HEADACHE, 'A headache: the altitude. Slow down, or go lower.');
+    this.once('shiver', this.body.warmth < SHIVER, this.layers || !gear('downJacket') ? 'You are shivering. Keep moving, or get to shelter.' : 'You are shivering. Press L to put on your down jacket.');
+    this.once('hypothermia', this.body.warmth < HYPOTHERMIA, 'Hypothermia. Get warm now, or it will cost your health.');
+    this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'You are overheating. Press L to take off your jacket.' : 'You are overheating. Slow down and drink.');
     this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
 
     if (this.body.health <= 0) this.end('collapse');

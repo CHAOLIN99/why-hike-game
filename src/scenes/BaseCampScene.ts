@@ -124,14 +124,14 @@ export class BaseCampScene extends Phaser.Scene {
     add(card(this, x, 140, 460, 436));
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 148 + i * 43;
-      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 6);
-      add(text(this, x + 60, y + 4, item.name, 15, PAL.deep, '600'));
-      add(text(this, x + 60, y + 24, item.desc, 12, PAL.muted));
-      add(text(this, x + 330, y + 12, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
+      const y = 146 + i * 39;
+      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 4);
+      add(text(this, x + 60, y + 2, item.name, 15, PAL.deep, '600'));
+      add(text(this, x + 60, y + 20, item.desc, 12, PAL.muted));
+      add(text(this, x + 330, y + 9, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       const owned = item.kind === 'gear' && save.gear.includes(id);
-      if (owned) add(text(this, x + 400, y + 12, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
-      else add(button(this, x + 346, y + 6, 96, 32, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
+      if (owned) add(text(this, x + 400, y + 9, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
+      else add(button(this, x + 346, y + 4, 96, 30, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
     });
   }
 

@@ -19,10 +19,10 @@ const PLANS: Plan[] = [
   { id: 'kilimanjaro', name: 'Kilimanjaro', sleepAt: ['Machame Camp', 'Shira Camp', 'Barranco Camp', 'Karanga Camp', 'Barafu Camp'], pack: { water: 5, sportsDrink: 3, riceBall: 6, firstAid: 1 }, gear: ['boots', 'headlamp', 'rainJacket'] },
   { id: 'montBlanc', name: 'Mont Blanc', sleepAt: ['Tête Rousse', 'Goûter'], pack: { water: 4, riceBall: 6, sportsDrink: 2, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
   // A night at every camp; the crew refills the bottles at each one.
-  { id: 'aconcagua', name: 'Aconcagua', sleepAt: ['Confluencia', 'Plaza de Mulas', 'Plaza Canadá', 'Nido de Cóndores', 'Berlín'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
-  { id: 'denali', name: 'Denali', sleepAt: ['Camp 1', '11,000 ft camp', '14,200 ft camp', 'High camp'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
-  { id: 'k2', name: 'K2', sleepAt: ['Advanced base camp', 'Camp 1', 'Camp 2', 'Camp 3', 'Camp 4, the Shoulder'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
-  { id: 'everest', name: 'Mount Everest', sleepAt: ['Camp 1', 'Camp 2', 'Camp 3', 'South Col'], pack: { water: 3, sportsDrink: 2, riceBall: 5, firstAid: 1 }, gear: ['boots', 'headlamp', 'crampons', 'oxygen'] },
+  { id: 'aconcagua', name: 'Aconcagua', sleepAt: ['Confluencia', 'Plaza de Mulas', 'Plaza Canadá', 'Nido de Cóndores', 'Berlín'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['downJacket', 'boots', 'headlamp', 'rainJacket', 'crampons'] },
+  { id: 'denali', name: 'Denali', sleepAt: ['Camp 1', '11,000 ft camp', '14,200 ft camp', 'High camp'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['downJacket', 'boots', 'headlamp', 'rainJacket', 'crampons'] },
+  { id: 'k2', name: 'K2', sleepAt: ['Advanced base camp', 'Camp 1', 'Camp 2', 'Camp 3', 'Camp 4, the Shoulder'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['downJacket', 'boots', 'headlamp', 'rainJacket', 'crampons'] },
+  { id: 'everest', name: 'Mount Everest', sleepAt: ['Camp 1', 'Camp 2', 'Camp 3', 'South Col'], pack: { water: 3, sportsDrink: 2, riceBall: 5, firstAid: 1 }, gear: ['downJacket', 'boots', 'headlamp', 'crampons', 'oxygen'] },
   { id: 'matterhorn', name: 'Matterhorn', sleepAt: ['Hörnli'], pack: { water: 4, riceBall: 5, sportsDrink: 2, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
 ];
 
@@ -70,6 +70,8 @@ for (const plan of PLANS) {
           if (b.health < 40) s.useItem('heal');
           if (b.stamina < 15) s.resting = true;
           if (s.resting && b.stamina > 90) s.resting = false;
+          if (plan.gear.includes('downJacket') && (b.warmth < 40 || b.warmth > 70)) s.layers = b.warmth < 40;
+          w.__minWarmth = Math.min(w.__minWarmth ?? 100, b.warmth);
           const door = s.stationAtDoor();
           if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
             s.toggleHut();
@@ -85,7 +87,7 @@ for (const plan of PLANS) {
           w.__logicMs.push(performance.now() - t0);
         }
         s.keys.D.isDown = false;
-        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}` };
+        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}, coldest ${Math.round(w.__minWarmth)}` };
       }, plan);
       state = r;
       log.push(...r.notes, r.at);
