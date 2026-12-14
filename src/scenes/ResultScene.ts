@@ -25,7 +25,7 @@ export class ResultScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor(PAL.bg);
     sound.quiet();
-    const title = r.summited ? 'You reached the summit' : r.rescued ? 'Rescued' : 'You turned back';
+    const title = r.rescued ? (r.summited ? 'Summit, then a rescue' : 'Rescued') : r.summited ? 'Summit and safe return' : 'You turned back';
     text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600');
     text(this, 40, 66, `${m.name} · ${m.route}`, 15, PAL.muted);
 

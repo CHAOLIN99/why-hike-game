@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// A bot plays each built mountain end to end through the real scenes, so a balance change
+// A bot plays each built mountain up and back down through the real scenes, so a balance change
 // that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
 // when tired, and at the planned huts or camps clicks the real buttons: fill bottles, sleep.
 // Like the smoke test, it steps the loop by hand (headless WebGL is slow).
@@ -42,7 +42,7 @@ async function openGame(page: Page, save: object): Promise<string[]> {
 const savedGame = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!));
 
 for (const plan of PLANS) {
-  test(`a careful hiker summits ${plan.name}`, async ({ page }) => {
+  test(`a careful hiker summits ${plan.name} and gets back down`, async ({ page }) => {
     test.setTimeout(240_000);
     const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc', 'Matterhorn', 'Aconcagua', 'Denali', 'K2'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
     await page.evaluate(() => (window as any).__game.loop.sleep());
@@ -81,18 +81,24 @@ for (const plan of PLANS) {
           if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
             s.toggleHut();
             if (door.kind === 'camp' && (s.pack.water ?? 0) < s.bottles) click('Fill your bottles');
+            // At a hut, buy back up to the water carried from base camp: the descent needs it too.
+            // The hut shop's Buy buttons follow CONSUMABLES (rice ball, energy bar, water, ...).
+            while (door.kind === 'hut' && (s.pack.water ?? 0) < s.bottles) s.hutUi.list.filter((o: any) => o.list?.some((t: any) => t.text === 'Buy'))[2].emit('pointerup');
             click(door.kind === 'hut' ? 'Stay the night' : 'Sleep until');
             notes.push(`slept at ${door.name}: day ${Math.floor(s.minutes / 1440) + 1}, altitude sickness ${s.body.ams.toFixed(2)}, water ${Math.round(s.body.thirst)}, health ${Math.round(s.body.health)}`);
             click('Leave');
             w.__slept.push(door.name);
           }
-          s.keys.D.isDown = !s.resting;
+          // Up to the summit, then back down to the highest hut or camp.
+          s.keys.D.isDown = !s.resting && !s.summited;
+          s.keys.A.isDown = !s.resting && s.summited;
           const t0 = performance.now();
           g.scene.update((w.__t += 40), 40);
           w.__logicMs.push(performance.now() - t0);
         }
         s.keys.D.isDown = false;
-        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}, coldest ${Math.round(w.__minWarmth)}${['blisters', 'sprain'].filter((k) => s.body[k]).join(' ')}${s.body.frostbite ? ' frostbite' : ''}` };
+        s.keys.A.isDown = false;
+        return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}, food ${Math.round(s.body.hunger)}, water ${Math.round(s.body.thirst)}, coldest ${Math.round(w.__minWarmth)}${['blisters', 'sprain'].filter((k) => s.body[k]).join(' ')}${s.body.frostbite ? ' frostbite' : ''}` };
       }, plan);
       state = r;
       log.push(...r.notes, r.at);

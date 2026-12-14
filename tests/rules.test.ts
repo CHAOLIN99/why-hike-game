@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, hutPrice, isUnlocked, missingGear, mountain } from '../src/game/mountains';
+import { altAt, descentStop, hutPrice, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
 import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
@@ -36,6 +36,23 @@ describe('payout', () => {
   it('a rescue keeps half of the height pay and skips the safe-return bonuses', () => {
     const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 }, FUJI);
     expect(r.total).toBe(30);
+  });
+
+  it('a collapse on the way down from the summit loses the summit bonus', () => {
+    const r = payout({ ...run, rescued: true, health: 0 }, FUJI);
+    expect(r.lines.map(([l]) => l)).not.toContain('Summit bonus');
+    expect(r.total).toBe(60);
+  });
+});
+
+describe('the descent', () => {
+  it('ends at the highest hut or camp below each summit', () => {
+    const ends = Object.fromEntries(MOUNTAINS.map((m) => [m.id, descentStop(m).name]));
+    expect(ends).toMatchObject({ kilimanjaro: 'Barafu Camp', montBlanc: 'Goûter', matterhorn: 'Hörnli', k2: 'Camp 4, the Shoulder', everest: 'South Col' });
+    for (const m of MOUNTAINS) {
+      expect(descentStop(m).kind, m.id).not.toBe('landmark');
+      expect(descentStop(m).x, m.id).toBeLessThan(m.summitX);
+    }
   });
 });
 
