@@ -6,7 +6,7 @@
 
 import type { ItemId } from './items';
 
-export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn';
+export type MountainId = 'fuji' | 'kilimanjaro' | 'montBlanc' | 'matterhorn' | 'aconcagua';
 
 export interface Stop {
   x: number;
@@ -222,7 +222,54 @@ const MATTERHORN: Mountain = {
   snowM: 4200,
 };
 
-export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN];
+/**
+ * Aconcagua, Normal Route: from the Horcones trailhead (2,950 m) up the Horcones valley
+ * to Confluencia and the Plaza de Mulas base camp, then up the north side through
+ * Plaza Canadá, Nido de Cóndores and Berlín to the summit (6,961 m), the highest point
+ * outside Asia. Not technical, but long and very high: camp by camp is the only way.
+ */
+const ACONCAGUA: Mountain = {
+  id: 'aconcagua',
+  name: 'Aconcagua',
+  route: 'Normal Route',
+  startName: 'Horcones trailhead',
+  startM: 2950,
+  summitName: 'Aconcagua summit',
+  summitM: 6961,
+  worldW: 31300,
+  summitX: 31000,
+  pxPerM: 0.9,
+  baseCoins: 400,
+  summitBonus: 300,
+  // A dry Andean valley: no trees at all, and low steppe shrubs only near the trailhead.
+  treelineM: 2500,
+  shrublineM: 3500,
+  greetings: { up: ['¡Hola!', '¡Buen día!', '¡Hola!'], down: ['¡Vamos!', '¡Hola!', '¡Suerte!'] },
+  profile: [
+    [0, 2950],
+    [4000, 3368],
+    [13000, 4370],
+    [18000, 4900],
+    [22000, 5570],
+    [25000, 5940],
+    [31000, 6961],
+    [31300, 6961],
+  ],
+  stops: [
+    { x: 4000, name: 'Confluencia', kind: 'camp', m: 3368 },
+    { x: 13000, name: 'Plaza de Mulas', kind: 'camp', m: 4370 },
+    { x: 18000, name: 'Plaza Canadá', kind: 'camp', m: 4900 },
+    { x: 22000, name: 'Nido de Cóndores', kind: 'camp', m: 5570 },
+    { x: 25000, name: 'Berlín', kind: 'camp', m: 5940 },
+  ],
+  peak: 4,
+  unlockAfter: 'matterhorn',
+  needs: ['crampons'],
+  // Roughly where the dry north side keeps snow through the season.
+  snowM: 5800,
+};
+
+export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA];
 
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;

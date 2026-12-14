@@ -18,6 +18,8 @@ const PLANS: Plan[] = [
   // The standard Machame itinerary: a night at every camp. The pack is as full as it gets.
   { id: 'kilimanjaro', name: 'Kilimanjaro', sleepAt: ['Machame Camp', 'Shira Camp', 'Barranco Camp', 'Karanga Camp', 'Barafu Camp'], pack: { water: 5, sportsDrink: 3, riceBall: 6, firstAid: 1 }, gear: ['boots', 'headlamp', 'rainJacket'] },
   { id: 'montBlanc', name: 'Mont Blanc', sleepAt: ['Tête Rousse', 'Goûter'], pack: { water: 4, riceBall: 6, sportsDrink: 2, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
+  // A night at every camp; the crew refills the bottles at each one.
+  { id: 'aconcagua', name: 'Aconcagua', sleepAt: ['Confluencia', 'Plaza de Mulas', 'Plaza Canadá', 'Nido de Cóndores', 'Berlín'], pack: { water: 4, sportsDrink: 3, riceBall: 6, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
   { id: 'matterhorn', name: 'Matterhorn', sleepAt: ['Hörnli'], pack: { water: 4, riceBall: 5, sportsDrink: 2, firstAid: 2 }, gear: ['boots', 'headlamp', 'rainJacket', 'crampons'] },
 ];
 
@@ -39,7 +41,7 @@ const savedGame = (page: Page) => page.evaluate(() => JSON.parse(localStorage.ge
 for (const plan of PLANS) {
   test(`a careful hiker summits ${plan.name}`, async ({ page }) => {
     test.setTimeout(240_000);
-    const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
+    const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc', 'Matterhorn'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
     await page.evaluate(() => (window as any).__game.loop.sleep());
 
     const log: string[] = [];

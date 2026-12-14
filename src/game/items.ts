@@ -62,7 +62,7 @@ export function pickItem(pack: Pack, use: Use, missing: number): ItemId | undefi
   return owned.find((id) => gain(id) <= missing) ?? owned[owned.length - 1];
 }
 
-/** On Kilimanjaro the crew fetches and treats water at every camp: your bottles go back to full. */
+/** At a crew camp the crew fetches, treats or melts water: your bottles go back to full. */
 export function refillBottles(pack: Pack, bottles: number): Pack {
   return { ...pack, water: Math.max(pack.water ?? 0, bottles) };
 }
