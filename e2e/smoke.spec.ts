@@ -10,7 +10,7 @@ const active = (page: Page) =>
     return g.scene.getScenes(true).map((s) => s.scene.key);
   });
 
-test('base camp → climb → turn back → result pays coins', async ({ page }) => {
+test('title → base camp → climb → turn back → result pays coins', async ({ page }) => {
   test.setTimeout(120_000); // headless Chromium renders WebGL in software
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -19,6 +19,9 @@ test('base camp → climb → turn back → result pays coins', async ({ page })
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await expect.poll(() => active(page)).toEqual(['Title']);
+  await page.screenshot({ path: 'test-results/0-title.png' });
+  await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['BaseCamp']);
   await page.screenshot({ path: 'test-results/1-base-camp.png' });
 

@@ -227,4 +227,4 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
   - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
 - **Phase 2, systems ✅:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, the descent, saving
 - **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
-- **Phase 4, polish:** animation, sound, title screen, touch controls ✅ and a mobile wrapper
+- **Phase 4, polish:** animation, sound, title screen ✅, touch controls ✅ and a mobile wrapper

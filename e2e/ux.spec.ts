@@ -68,6 +68,9 @@ for (const id of MOUNTAINS) {
     const gear = ['rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen', 'expeditionPack'];
     await page.evaluate(([id, summits, gear]) => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 5000, hiker: 0, summits, mountain: id, gear, pack: { riceBall: 4, energyBar: 2, water: 3, sportsDrink: 2, firstAid: 2, meds: 1 } })), [id, ALL_SUMMITS, gear] as const);
     await page.reload();
+    await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+    expect(await textProblems(page, 'Title'), 'title').toEqual([]);
+    await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
     expect(await textProblems(page, 'BaseCamp'), 'base camp').toEqual([]);
     await shot('1-base-camp');
