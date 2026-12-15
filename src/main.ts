@@ -5,6 +5,7 @@ import { save } from './game/save';
 import { BaseCampScene } from './scenes/BaseCampScene';
 import { ClimbScene } from './scenes/ClimbScene';
 import { ResultScene } from './scenes/ResultScene';
+import { TitleScene } from './scenes/TitleScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO, // WebGL where there is one, else a plain canvas, so no visitor gets a blank page
@@ -14,7 +15,7 @@ const game = new Phaser.Game({
   backgroundColor: css(PAL.bg),
   antialias: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BaseCampScene, ClimbScene, ResultScene],
+  scene: [TitleScene, BaseCampScene, ClimbScene, ResultScene],
   // A thumb walking while another taps Jump.
   input: { activePointers: 3 },
 });

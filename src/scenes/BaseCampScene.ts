@@ -5,12 +5,13 @@ import { PAL } from '../art/palette';
 import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { PEAKS } from '../art/peaks';
-import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
+import { CONSUMABLES, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
 import { button, card, coins, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
+const SHOP_PAGE = 5;
 
 type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 
@@ -18,6 +19,7 @@ type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 export class BaseCampScene extends Phaser.Scene {
   private ui?: Phaser.GameObjects.Container;
   private weather!: DayWeather;
+  private shopPage = 0;
 
   constructor() {
     super('BaseCamp');
@@ -42,7 +44,7 @@ export class BaseCampScene extends Phaser.Scene {
     const item = ITEMS[id];
     if (save.coins < item.price) return;
     save.coins -= item.price;
-    if (item.kind === 'gear') save.gear.push(id);
+    if (item.kind === 'gear') save.gear = wear(save.gear, id);
     else save.pack[id] = (save.pack[id] ?? 0) + 1;
     persist();
     sound.sfx('coin');
@@ -124,18 +126,28 @@ export class BaseCampScene extends Phaser.Scene {
   private renderShop(add: Add): void {
     const x = 380;
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
-    add(card(this, x, 140, 460, 450));
-    SHOP_ORDER.forEach((id, i) => {
+    add(card(this, x, 140, 460, 455));
+    const all = shopItems(save.gear);
+    const pages = Math.ceil(all.length / SHOP_PAGE);
+    this.shopPage = Math.min(this.shopPage, pages - 1);
+    all.slice(this.shopPage * SHOP_PAGE, (this.shopPage + 1) * SHOP_PAGE).forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 145 + i * 34;
-      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 2);
-      add(text(this, x + 60, y + 1, item.name, 15, PAL.deep, '600'));
-      add(text(this, x + 60, y + 18, item.desc, 12, PAL.muted));
-      add(text(this, x + 330, y + 8, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
+      const y = 166 + i * 74;
+      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 4);
+      add(text(this, x + 60, y, item.name, 16, PAL.deep, '600'));
+      add(text(this, x + 60, y + 24, item.desc, 13, PAL.muted));
+      add(text(this, x + 330, y + 10, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       const owned = item.kind === 'gear' && save.gear.includes(id);
-      if (owned) add(text(this, x + 400, y + 8, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
-      else add(button(this, x + 346, y + 3, 96, 30, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
+      if (owned) add(text(this, x + 400, y + 10, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
+      else add(button(this, x + 346, y + 2, 96, 34, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
     });
+    const turn = (d: number) => () => {
+      this.shopPage += d;
+      this.render();
+    };
+    add(button(this, x + 20, 545, 110, 34, '‹ Previous', turn(-1), { enabled: this.shopPage > 0 }));
+    add(text(this, x + 230, 562, `Page ${this.shopPage + 1} of ${pages}`, 14, PAL.muted).setOrigin(0.5));
+    add(button(this, x + 330, 545, 110, 34, 'Next ›', turn(1), { enabled: this.shopPage < pages - 1 }));
   }
 
   private renderPack(add: Add): void {
@@ -153,7 +165,7 @@ export class BaseCampScene extends Phaser.Scene {
     add(text(this, x + 20, 280, gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', 13, PAL.muted).setWordWrapWidth(340));
 
     const kg = packWeight(save.pack, save.gear);
-    const cap = packCapacity(trait);
+    const cap = packCapacity(trait, save.gear);
     const g = add(this.add.graphics());
     meter(g, x + 20, 328, 340, 10, kg / cap, kg > cap * 0.7 ? PAL.deep : PAL.steel);
     add(text(this, x + 20, 346, `${kg.toFixed(1)} of ${cap.toFixed(1)} kg${kg > cap * 0.7 ? ' · heavy: you will move slower' : ''}`, 13, PAL.muted));

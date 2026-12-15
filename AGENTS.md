@@ -15,7 +15,7 @@
 
 - `src/game/`: game rules and data (body stats, items, save, weather, mountains, payout). No Phaser imports, so it can be unit-tested in `tests/`.
 - `src/art/`: drawing only (palette, hiker, peaks, scenery). No game rules.
-- `src/scenes/`: Phaser scenes, BaseCamp → Climb → Result.
+- `src/scenes/`: Phaser scenes, Title → BaseCamp → Climb → Result.
 - `src/ui/`: shared widgets.
 
 ## Boundaries

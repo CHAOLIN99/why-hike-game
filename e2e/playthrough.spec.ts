@@ -34,6 +34,8 @@ async function openGame(page: Page, save: object): Promise<string[]> {
   await page.goto('/');
   await page.evaluate((s) => localStorage.setItem('why-hike/save/v1', JSON.stringify(s)), save);
   await page.reload();
+  await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);

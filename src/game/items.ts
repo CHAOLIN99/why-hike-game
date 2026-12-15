@@ -1,6 +1,6 @@
 import type { Trait } from './body';
 
-export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'meds' | 'rainJacket' | 'boots' | 'headlamp' | 'filter' | 'downJacket' | 'crampons' | 'oxygen';
+export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'meds' | 'rainJacket' | 'boots' | 'headlamp' | 'filter' | 'downJacket' | 'crampons' | 'oxygen' | 'trekkingPack' | 'expeditionPack';
 
 export type Use = 'eat' | 'drink' | 'heal' | 'meds';
 
@@ -27,6 +27,10 @@ export interface Item {
   effect?: Effect;
   /** Message shown when used. */
   verb?: string;
+  /** A backpack's capacity in kg. */
+  holdsKg?: number;
+  /** An upgrade: buying it hands this one back. */
+  replaces?: ItemId;
 }
 
 export const ITEMS: Record<ItemId, Item> = {
@@ -43,15 +47,35 @@ export const ITEMS: Record<ItemId, Item> = {
   filter: { name: 'Water filter', short: 'Filter', price: 45, weight: 0.3, kind: 'gear', desc: 'Makes stream water safe to drink' },
   downJacket: { name: 'Down jacket', short: 'Down jacket', price: 90, weight: 0.8, kind: 'gear', desc: 'L puts it on: warm on cold heights' },
   oxygen: { name: 'Oxygen system', short: 'Oxygen', price: 400, weight: 3.0, kind: 'gear', desc: 'Breathe easier above 7,000 m' },
+  trekkingPack: { name: 'Trekking pack', short: 'Trekking pack', price: 70, weight: 1.5, kind: 'gear', desc: 'Carries 15 kg instead of 8', holdsKg: 15 },
+  expeditionPack: { name: 'Expedition pack', short: 'Expedition pack', price: 160, weight: 2.5, kind: 'gear', desc: 'Carries 25 kg instead of 15', holdsKg: 25, replaces: 'trekkingPack' },
   crampons: { name: 'Crampons & ice axe', short: 'Crampons', price: 150, weight: 1.4, kind: 'gear', desc: 'For glaciers, from Mont Blanc on' },
 };
 
 /** Hotbar order: food first, then drinks, then first aid and medicine. */
 export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid', 'meds'];
-export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
+const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'trekkingPack', 'expeditionPack', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
 
-/** Day pack capacity in kg; the warm hiker carries 20% more. Above 70% of it the hiker slows down. */
-export const packCapacity = (trait: Trait): number => (trait === 'warm' ? 9.6 : 8);
+/** What the base-camp shop lists: one backpack row, the next upgrade you do not have yet. */
+export const shopItems = (gear: ItemId[]): ItemId[] =>
+  SHOP_ORDER.filter((id) => {
+    const upgrade = SHOP_ORDER.find((u) => ITEMS[u].replaces === id);
+    const base = ITEMS[id].replaces;
+    if (upgrade) return !gear.includes(id) && !gear.includes(upgrade);
+    return !base || gear.includes(base) || gear.includes(id);
+  });
+
+/** Gear after buying `id`: an upgrade replaces what it upgrades. */
+export const wear = (gear: ItemId[], id: ItemId): ItemId[] => [...gear.filter((g) => g !== ITEMS[id].replaces), id];
+
+/**
+ * Backpack capacity in kg: the day pack's 8, or the biggest pack you own; the warm hiker
+ * carries 20% more. Above 70% of it the hiker slows down.
+ */
+export function packCapacity(trait: Trait, gear: ItemId[]): number {
+  const kg = Math.max(8, ...gear.map((id) => ITEMS[id].holdsKg ?? 0));
+  return Math.round(kg * (trait === 'warm' ? 1.2 : 1) * 10) / 10;
+}
 
 export type Pack = Partial<Record<ItemId, number>>;
 

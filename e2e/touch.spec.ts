@@ -28,6 +28,8 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [], muted: false })));
   await page.reload();
+  await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await page.touchscreen.tap(640, 354);
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
 
   await page.touchscreen.tap(1165, 76);
