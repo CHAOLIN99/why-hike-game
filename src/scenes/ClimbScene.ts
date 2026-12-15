@@ -374,6 +374,8 @@ export class ClimbScene extends Phaser.Scene {
     this.altText = fixed(text(this, VIEW_W - 40, 30, '', 20, PAL.deep, '600').setOrigin(1, 0));
     fixed(text(this, VIEW_W - 40, 58, `Summit ${this.m.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
 
+    // The meters and keys sit on a pale strip: over the green ground, small text loses its contrast.
+    fixed(this.add.rectangle(0, 532, VIEW_W, VIEW_H - 532, PAL.card, 0.85).setOrigin(0));
     this.hud = fixed(this.add.graphics());
     ['Health', 'Food', 'Water', 'Stamina', 'Warmth'].forEach((l, i) => fixed(text(this, 40, 568 + i * 26, l, 12, PAL.muted)));
     for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', 12, PAL.deep, '600')));
