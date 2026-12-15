@@ -215,7 +215,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 - K2: Karakoram spires; glacier rubble and ice pinnacles.
 - Everest: long ice walls like Nuptse's; moraine and the Icefall's seracs.
 
-**Choosing a mountain:** base camp shows all eight peaks in climbing order. Built and unlocked peaks can be picked; each later peak unlocks when the one before it is summited; unbuilt peaks show "Later". Each mountain's level data (route profile, huts or camps, treeline, greetings, coins) lives in `src/game/mountains.ts`.
+**Choosing a mountain:** base camp shows one mountain at a time: its silhouette, height, country, route and whether you have summited it. ‹ and › (or the ← and → keys) move through the eight peaks in climbing order, and a row of dots shows where you are and which peaks you have summited. An unlocked mountain you move to becomes your next climb; each later peak unlocks when the one before it is summited, and a locked one says which summit opens it. Each mountain's level data (route profile, huts or camps, treeline, greetings, coins) lives in `src/game/mountains.ts`.
 
 ## 15. Title shortlist
 **Why Hike?** (chosen 2026-12-09; repo `why-hike`)

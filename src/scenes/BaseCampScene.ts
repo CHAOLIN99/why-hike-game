@@ -4,7 +4,7 @@ import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
-import { PEAKS } from '../art/peaks';
+import { drawPeak, PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
@@ -18,6 +18,8 @@ type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 export class BaseCampScene extends Phaser.Scene {
   private ui?: Phaser.GameObjects.Container;
   private weather!: DayWeather;
+  /** The mountain shown in the picker: it may be one still locked. */
+  private viewing = save.mountain;
   private shopTab: 'supplies' | 'gear' = 'supplies';
 
   constructor() {
@@ -30,12 +32,15 @@ export class BaseCampScene extends Phaser.Scene {
     // One forecast per day: it stays the same until a climb uses it.
     this.weather = (this.registry.get('weather') as DayWeather | undefined) ?? rollWeather();
     this.registry.set('weather', this.weather);
+    this.viewing = save.mountain;
     this.input.keyboard!.on('keydown-ENTER', () => this.startClimb());
+    this.input.keyboard!.on('keydown-LEFT', () => this.browse(-1));
+    this.input.keyboard!.on('keydown-RIGHT', () => this.browse(1));
     this.render();
   }
 
   private startClimb(): void {
-    if (missingGear(mountain(save.mountain), save.gear).length) return;
+    if (this.viewing !== save.mountain || missingGear(mountain(save.mountain), save.gear).length) return;
     this.scene.start('Climb', { weather: this.weather, mountainId: save.mountain });
   }
 
@@ -71,31 +76,47 @@ export class BaseCampScene extends Phaser.Scene {
     this.renderPeaks(add);
     add(button(this, VIEW_W - 190, 62, 150, 28, 'Sound on / off (M)', toggleSound));
     const missing = missingGear(m, save.gear).map((id) => ITEMS[id].name.toLowerCase());
-    const label = missing.length ? `You need ${missing.join(', ')}` : 'Start the climb  (Enter)';
-    add(button(this, 860, 628, 380, 48, label, () => this.startClimb(), { primary: true, enabled: !missing.length }));
+    const locked = this.viewing !== save.mountain;
+    const label = locked ? 'Locked' : missing.length ? `You need ${missing.join(', ')}` : 'Start the climb  (Enter)';
+    add(button(this, 860, 628, 380, 48, label, () => this.startClimb(), { primary: true, enabled: !locked && !missing.length }));
   }
 
-  /** The famous peaks in climbing order: pick a built, unlocked one to climb next. */
+  /** One mountain at a time, in climbing order: browse with the arrows; an open one becomes the next climb. */
   private renderPeaks(add: Add): void {
-    PEAKS.forEach((p, i) => {
-      const x = 40 + i * 98;
-      const y = 600;
-      const m = MOUNTAINS.find((mt) => mt.peak === i);
-      const open = !!m && isUnlocked(m, save.summits);
-      const selected = !!m && save.mountain === m.id;
-      const status = !m ? 'Later' : !open ? 'Locked' : save.summits.includes(m.name) ? 'Summited' : selected ? 'Climbing' : 'Open';
-      add(card(this, x, y, 92, 64, selected)).setAlpha(m ? 1 : 0.55);
-      add(text(this, x + 46, y + 12, p.name.replace('Mount ', ''), 13, PAL.deep, '600').setOrigin(0.5, 0).setAlpha(m ? 1 : 0.55));
-      add(text(this, x + 46, y + 30, `${p.summitM.toLocaleString('en-US')} m`, 11, PAL.muted).setOrigin(0.5, 0));
-      add(text(this, x + 46, y + 45, status, 11, selected ? PAL.deep : PAL.muted, selected ? '600' : '400').setOrigin(0.5, 0));
-      if (m && open && !selected) {
-        add(this.add.zone(x, y, 92, 64).setOrigin(0).setInteractive({ cursor: 'pointer' })).on('pointerup', () => {
-          save.mountain = m.id;
-          persist();
-          this.render();
-        });
-      }
+    const order = [...MOUNTAINS].sort((a, b) => a.peak - b.peak);
+    const i = order.findIndex((m) => m.id === this.viewing);
+    const m = order[i];
+    const p = PEAKS[m.peak];
+    const open = isUnlocked(m, save.summits);
+    const x = 40;
+    const y = 604;
+    add(card(this, x, y, 780, 72));
+    add(button(this, x + 12, y + 18, 40, 36, '‹', () => this.browse(-1), { enabled: i > 0 }));
+    add(button(this, x + 728, y + 18, 40, 36, '›', () => this.browse(1), { enabled: i < order.length - 1 }));
+    add(drawPeak(this, p, 36).setPosition(x + 140, y + 60).setAlpha(open ? 1 : 0.5));
+    add(text(this, x + 190, y + 14, m.name, 17, PAL.deep, '600').setAlpha(open ? 1 : 0.55));
+    add(text(this, x + 190, y + 40, `${p.summitM.toLocaleString('en-US')} m · ${p.country} · ${m.route}`, 13, PAL.muted));
+    const status = !open ? `Locked: summit ${mountain(m.unlockAfter!).name} first` : save.summits.includes(m.name) ? 'Summited' : 'Not yet summited';
+    add(text(this, x + 712, y + 14, status, 13, open ? PAL.deep : PAL.muted, '600').setOrigin(1, 0));
+    // Where this mountain sits in the climb order: filled dots are summits, the ringed one is shown.
+    const g = add(this.add.graphics());
+    order.forEach((o, k) => {
+      const dx = x + 712 - (order.length - 1 - k) * 16;
+      g.fillStyle(save.summits.includes(o.name) ? PAL.steel : PAL.card, 1).fillCircle(dx, y + 50, 4);
+      g.lineStyle(k === i ? 2 : 1, k === i ? PAL.deep : PAL.sky, 1).strokeCircle(dx, y + 50, k === i ? 6 : 4);
     });
+  }
+
+  private browse(step: number): void {
+    const order = [...MOUNTAINS].sort((a, b) => a.peak - b.peak);
+    const next = order[order.findIndex((m) => m.id === this.viewing) + step];
+    if (!next) return;
+    this.viewing = next.id;
+    if (isUnlocked(next, save.summits)) {
+      save.mountain = next.id;
+      persist();
+    }
+    this.render();
   }
 
   private renderHikers(add: Add): void {

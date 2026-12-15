@@ -30,6 +30,13 @@ test('title → base camp → climb → turn back → result pays coins', async 
   // Moss walks at normal speed; the default hiker's slower walk leaves the distance check no margin.
   await page.mouse.click(200, 414);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!).hiker)).toBe(2);
+  // The mountain picker shows one peak at a time; the next one is locked until Fuji is summited.
+  const picker = () => page.evaluate(() => [(window as any).__game.scene.getScene('BaseCamp').viewing, JSON.parse(localStorage.getItem('why-hike/save/v1')!).mountain]);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(picker).toEqual(['kilimanjaro', 'fuji']);
+  await page.screenshot({ path: 'test-results/1c-locked-mountain.png' });
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(picker).toEqual(['fuji', 'fuji']);
 
   await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['Climb']);
