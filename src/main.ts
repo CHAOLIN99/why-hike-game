@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { css, PAL } from './art/palette';
+import { css, FONT, PAL } from './art/palette';
 import { sound, toggleSound } from './audio/sound';
 import { save } from './game/save';
 import { BaseCampScene } from './scenes/BaseCampScene';
@@ -19,6 +19,16 @@ const game = new Phaser.Game({
   // A thumb walking while another taps Jump.
   input: { activePointers: 3 },
 });
+
+// Held upright, a phone would show the game as a thin strip: ask for it sideways instead.
+const rotate = document.createElement('div');
+rotate.id = 'rotate';
+rotate.textContent = 'Turn your phone sideways to play';
+const style = document.createElement('style');
+style.textContent = `#rotate{display:none;position:fixed;inset:0;z-index:1;align-items:center;justify-content:center;padding:32px;text-align:center;background:${css(PAL.bg)};color:${css(PAL.deep)};font:600 22px ${FONT}}
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px){#rotate{display:flex}}`;
+document.head.append(style);
+document.body.append(rotate);
 
 // Browsers allow audio only after a user gesture; M toggles all sound and is remembered.
 sound.muted = save.muted;

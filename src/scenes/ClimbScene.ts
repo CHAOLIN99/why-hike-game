@@ -13,7 +13,7 @@ import { placeEvents, trailEvent, type EventId, type Trail } from '../game/event
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
-import { button, card, coins, meter, text } from '../ui/widgets';
+import { button, card, coins, keyHint, meter, text } from '../ui/widgets';
 import { TrailLife } from './TrailLife';
 
 const VIEW_W = 1280;
@@ -393,8 +393,12 @@ export class ClimbScene extends Phaser.Scene {
     // The meters and keys sit on a pale strip: over the green ground, small text loses its contrast.
     fixed(this.add.rectangle(0, STRIP_Y, VIEW_W, VIEW_H - STRIP_Y, PAL.card, 0.85).setOrigin(0));
     this.hud = fixed(this.add.graphics());
-    ['Health', 'Food', 'Water', 'Stamina', 'Warmth'].forEach((l, i) => fixed(text(this, 40, 568 + i * 26, l, 12, PAL.muted)));
-    for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', 12, PAL.deep, '600')));
+    // On a phone the whole game is drawn at about half size: controls grow to a thumb's width.
+    const touch = this.sys.game.device.input.touch;
+    const phone = touch && Math.min(screen.width, screen.height) < 500;
+    const small = phone ? 16 : 12;
+    ['Health', 'Food', 'Water', 'Stamina', 'Warmth'].forEach((l, i) => fixed(text(this, 40, 568 + i * 26, l, small, PAL.muted).setOrigin(0, phone ? 0.15 : 0)));
+    for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', small, PAL.deep, '600')));
     this.statusText = fixed(text(this, 40, 542, '', 13, PAL.deep, '600'));
     // A pressable card: the item slots for everyone, and the action buttons on a touch screen.
     const pad = (x: number, y: number, w: number, h: number, down: () => void, up?: () => void) => {
@@ -403,25 +407,31 @@ export class ClimbScene extends Phaser.Scene {
       zone.on('pointerdown', down);
       if (up) zone.on('pointerup', up).on('pointerout', up);
     };
+    const slot = phone ? { x: 392, y: 606, w: 98, h: 100, gap: 104 } : { x: 388, y: 636, w: 96, h: 52, gap: 104 };
     USE_KEYS.forEach(({ use }, i) => {
-      pad(388 + i * 104, 636, 96, 52, () => this.useItem(use));
-      this.slotTexts.push(fixed(text(this, 436 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
+      pad(slot.x + i * slot.gap, slot.y, slot.w, slot.h, () => this.useItem(use));
+      this.slotTexts.push(fixed(text(this, slot.x + i * slot.gap + slot.w / 2, slot.y + slot.h / 2, '', phone ? 15 : 12, PAL.deep).setOrigin(0.5).setAlign('center')));
     });
-    const touch = this.sys.game.device.input.touch;
     if (touch) {
-      const label = (x: number, y: number, s: string) => fixed(text(this, x, y, s, 14, PAL.deep, '600').setOrigin(0.5));
-      for (const [i, name, act] of [[0, 'Sit', () => this.toggleSit()], [1, 'Jacket', () => this.toggleJacket()], [2, 'Pause', () => this.togglePause()]] as const) {
-        pad(972 + i * 92, 556, 84, 56, act);
-        label(1014 + i * 92, 584, name);
+      const label = (x: number, y: number, s: string) => fixed(text(this, x, y, s, phone ? 18 : 14, PAL.deep, '600').setOrigin(0.5));
+      const act = phone ? { x: 920, y: 88, w: 100, h: 92, gap: 108 } : { x: 972, y: 556, w: 84, h: 56, gap: 92 };
+      for (const [i, name, fn] of [[0, 'Sit', () => this.toggleSit()], [1, 'Jacket', () => this.toggleJacket()], [2, 'Pause', () => this.togglePause()]] as const) {
+        pad(act.x + i * act.gap, act.y, act.w, act.h, fn);
+        label(act.x + i * act.gap + act.w / 2, act.y + act.h / 2, name);
       }
-      pad(970, 628, 130, 70, () => (this.touchSprint = true), () => (this.touchSprint = false));
-      label(1035, 663, 'Sprint (hold)');
-      pad(1110, 628, 130, 70, () => (this.touchJump = true));
-      label(1175, 663, 'Jump');
-      fixed(text(this, 950, 690, 'Hold left or right\nof your hiker to walk', 12, PAL.muted).setOrigin(1, 1).setAlign('right'));
+      const move = phone ? { y: 606, h: 100, sprint: [828, 196], jump: [1040, 200] } : { y: 628, h: 70, sprint: [970, 130], jump: [1110, 130] };
+      const [sx, sw] = move.sprint;
+      const [jx, jw] = move.jump;
+      pad(sx, move.y, sw, move.h, () => (this.touchSprint = true), () => (this.touchSprint = false));
+      label(sx + sw / 2, move.y + move.h / 2, 'Sprint (hold)');
+      pad(jx, move.y, jw, move.h, () => (this.touchJump = true));
+      label(jx + jw / 2, move.y + move.h / 2, 'Jump');
+      const hint = 'Hold left or right\nof your hiker to walk';
+      if (phone) fixed(text(this, 40, 92, hint, 15, PAL.muted).setLineSpacing(2));
+      else fixed(text(this, 950, 690, hint, 12, PAL.muted).setOrigin(1, 1).setAlign('right'));
     } else fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · L jacket · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
-    this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
-    this.doorPrompt = text(this, 0, 0, '', 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false).setPadding(10).setInteractive({ cursor: 'pointer' });
+    this.toastText = fixed(text(this, VIEW_W / 2, phone ? 216 : 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
+    this.doorPrompt = text(this, 0, 0, '', phone ? 20 : 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false).setPadding(phone ? 24 : 10).setInteractive({ cursor: 'pointer' });
     this.doorPrompt.on('pointerup', () => this.toggleHut());
   }
 
@@ -441,7 +451,7 @@ export class ClimbScene extends Phaser.Scene {
     USE_KEYS.forEach(({ key, use, label }, i) => {
       const id = pickItem(this.pack, use, this.missing(use));
       const left = CONSUMABLES.filter((c) => ITEMS[c].use === use).reduce((n, c) => n + (this.pack[c] ?? 0), 0);
-      this.slotTexts[i].setText(id ? `${key} · ${label}\n${ITEMS[id].short}  (${left})` : `${key} · ${label}\nnone left`);
+      this.slotTexts[i].setText(`${keyHint(`${key} · `)}${label}\n${id ? `${ITEMS[id].short}  (${left})` : 'none left'}`);
     });
     const h = Math.floor(this.minutes / 60) % 24;
     const m = Math.floor(this.minutes % 60);
@@ -623,7 +633,7 @@ export class ClimbScene extends Phaser.Scene {
         this.renderHut(st);
       }, { enabled: (this.pack.water ?? 0) < this.bottles }));
     }
-    c.add(button(this, 392, hut ? 568 : 306, 160, 38, 'Leave  (S)', () => this.toggleHut()));
+    c.add(button(this, 392, hut ? 568 : 306, 160, 38, `Leave${keyHint('  (S)')}`, () => this.toggleHut()));
     c.setScrollFactor(0, 0, true);
   }
 
@@ -694,7 +704,8 @@ export class ClimbScene extends Phaser.Scene {
     const dark = isDark(hour);
 
     // A finger or mouse held above the HUD walks towards it.
-    const held = this.input.manager.pointers.find((p) => p.isDown && p.y < STRIP_Y);
+    // A finger on a button or the door sign presses it rather than walking.
+    const held = this.input.manager.pointers.find((p) => p.isDown && p.y < STRIP_Y && !this.input.hitTestPointer(p).length);
     const towards = held ? held.x - (this.x - this.cameras.main.scrollX) : 0;
     const pointerDir = Math.abs(towards) > 20 ? Math.sign(towards) : 0;
     if (pointerDir) this.resting = false;
@@ -765,7 +776,7 @@ export class ClimbScene extends Phaser.Scene {
     const door = this.stationAtDoor();
     this.doorPrompt.setVisible(!!door);
     if (door) this.doorPrompt.setText(`${this.sys.game.device.input.touch ? 'Tap here' : 'S'} · ${door.kind === 'camp' ? 'Go to your tent' : 'Enter the hut'}`);
-    if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 88); // the tap padding adds 10 below the text
+    if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 88); // the tap padding adds room below the text
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
     this.once('snow', snow, gear('rainJacket') ? 'Snow. Fresh snow slows you; your jacket keeps it off.' : 'Snow. It melts into your clothes.');
     this.once('wind', sky.wind, 'Wind. Leaning into it is slow, hard and cold work.');
@@ -789,7 +800,7 @@ export class ClimbScene extends Phaser.Scene {
     else if (!this.summited && this.x >= this.m.summitX) {
       this.summited = true;
       sound.sfx('summit');
-      this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. Now down to ${descentStop(this.m).name} (A).`);
+      this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. Now down to ${descentStop(this.m).name}${keyHint(' (A)')}.`);
     } else if (this.summited && this.x <= descentStop(this.m).x + DOOR_DX) this.end('summit');
 
     const targetMove = dir !== 0 && dx !== 0 ? 1 : 0;
