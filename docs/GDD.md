@@ -12,7 +12,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Platform / tech | Web: **Phaser 3 + TypeScript + Vite** (can be wrapped for mobile later) |
 | View | **2D side-scroller**: the hiker moves left→right up a sloped mountain profile |
 | Run structure | **Multi-day expedition**: camps, day/night cycle, acclimatization |
-| Art | **Flat and minimal** (style of the owner's GitHub tide chart): soft translucent layered shapes, a simple stick figure, small system-font text, slow gentle motion. Palette **Sage forest**: #EBEBD8 · #9BA685 · #637545 · #455230. Style only: no copied shapes, characters or titles from other works |
+| Art | **Flat and minimal** (style of the owner's GitHub tide chart): soft translucent layered shapes, a simple stick figure, small system-font text, slow gentle motion. Palette **Sage forest**: #EBEBD8 · #9BA685 · #637545 · #455230. Small text uses #56663B, a step darker than #637545, so it keeps 4.5:1 contrast; the climb's meters and keys sit on a pale strip for the same reason. Style only: no copied shapes, characters or titles from other works |
 | Controls | **Direct control**: walk, jump, scramble |
 | Fail state | **Rescued, lose some** |
 | Hiker | **One hiker, chosen from 4 characters**, each with a perk |

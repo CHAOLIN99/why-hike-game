@@ -5,7 +5,8 @@
 export const PAL = {
   bg: 0xebebd8,
   deep: 0x455230,
-  muted: 0x637545,
+  /** Between steel and deep: small text in steel falls short of 4.5:1 contrast on bg. */
+  muted: 0x56663b,
   steel: 0x637545,
   sky: 0x9ba685,
   /** A lighter tint of bg, for cards and panels. */
