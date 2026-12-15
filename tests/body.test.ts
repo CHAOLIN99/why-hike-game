@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, SHIVER, sleepAtStop, tickBody, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { ITEMS } from '../src/game/items';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
@@ -81,7 +82,7 @@ describe('weather', () => {
   });
 
   it('cold burns 30% more food, but only 10% more for the warm hiker', () => {
-    expect(100 - hour({ cold: true, trait: 'fast' }).hunger).toBeCloseTo(8 * 1.3);
+    expect(100 - hour({ cold: true, trait: 'medic' }).hunger).toBeCloseTo(8 * 1.3);
     expect(100 - hour({ cold: true, trait: 'warm' }).hunger).toBeCloseTo(8 * 1.1);
   });
 
@@ -104,6 +105,16 @@ describe('applyEffect', () => {
     expect(applyEffect(hurt, { health: 40 }, 'warm').health).toBe(60);
     expect(applyEffect(hurt, { health: 40 }, 'medic').health).toBe(80);
   });
+
+  it('altitude medicine eases the sickness but does not acclimatize', () => {
+    const sick = { ...freshBody(5000), ams: 0.95 };
+    const dosed = applyEffect(sick, ITEMS.meds.effect!, 'fast');
+    expect(dosed.ams).toBeCloseTo(0.55);
+    expect(dosed.ceilingM).toBe(5000);
+    expect(severeAms(dosed.ams, 6000)).toBe(false);
+    // Still 1,000 m above the ceiling: it builds back up within the hour.
+    expect(hour({ altitudeM: 6000 }, dosed).ams).toBeCloseTo(1);
+  });
 });
 
 describe('fallDamage', () => {
@@ -116,7 +127,7 @@ describe('fallDamage', () => {
 
 describe('restInHut', () => {
   it('dries you, refills stamina and costs half an hour of resting food and water', () => {
-    const b = restInHut({ ...freshBody(), wet: 1, stamina: 10 }, 'fast', 2700);
+    const b = restInHut({ ...freshBody(), wet: 1, stamina: 10 }, 'warm', 2700);
     expect(b.wet).toBe(0);
     expect(b.stamina).toBe(100);
     expect(b.hunger).toBeCloseTo(100 - 8 * 0.7 * 0.5);
@@ -339,3 +350,28 @@ describe('wind and snow', () => {
   });
 });
 
+
+describe('hiker drawbacks', () => {
+  it('the warm hiker walks 93% and jumps 90% as strong; the fast one walks 115%', () => {
+    expect(traitSpeed('warm')).toBe(0.93);
+    expect(traitJump('warm')).toBe(0.9);
+    expect(traitSpeed('fast')).toBe(1.15);
+    expect(traitSpeed('medic') * traitJump('medic')).toBe(1);
+  });
+
+  it('the fast hiker gets hungry 20% faster', () => {
+    expect(100 - hour({ trait: 'fast' }).hunger).toBeCloseTo((100 - hour({ trait: 'medic' }).hunger) * 1.2);
+  });
+
+  it('the efficient hiker heats up 10 more in strong sun', () => {
+    const sun = { ...base, hot: true };
+    expect(warmthTarget({ ...sun, trait: 'efficient' }, 0) - warmthTarget({ ...sun, trait: 'medic' }, 0)).toBe(10);
+    expect(warmthTarget({ ...base, trait: 'efficient' }, 0)).toBe(warmthTarget({ ...base, trait: 'medic' }, 0));
+  });
+
+  it('the medic has 10 less stamina at most', () => {
+    expect(hour({ activity: 'rest', trait: 'medic' }).stamina).toBe(90);
+    expect(hour({ activity: 'rest', trait: 'fast' }).stamina).toBe(100);
+    expect(restInHut({ ...freshBody(), stamina: 20 }, 'medic', 2500).stamina).toBe(90);
+  });
+});

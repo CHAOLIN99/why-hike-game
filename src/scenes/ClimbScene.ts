@@ -6,7 +6,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
@@ -19,6 +19,8 @@ import { TrailLife } from './TrailLife';
 const VIEW_W = 1280;
 const VIEW_H = 720;
 const START_Y = 600;
+/** Top of the HUD strip; above it, a held finger or mouse walks the hiker. */
+const STRIP_Y = 532;
 
 // Movement tuning (px, px/s, px/s²).
 // A steady hiking pace: the full Fuji ascent takes about 7 in-game hours.
@@ -41,10 +43,11 @@ const NIGHT_PRICE = 60;
 /** The hut door sits this far right of the station's x. */
 const DOOR_DX = 40;
 
-const USE_KEYS: { key: 'Q' | 'E' | 'F'; use: Use; label: string }[] = [
+const USE_KEYS: { key: 'Q' | 'E' | 'F' | 'G'; use: Use; label: string }[] = [
   { key: 'Q', use: 'eat', label: 'Eat' },
   { key: 'E', use: 'drink', label: 'Drink' },
   { key: 'F', use: 'heal', label: 'First aid' },
+  { key: 'G', use: 'meds', label: 'Medicine' },
 ];
 
 interface Rise {
@@ -114,6 +117,9 @@ export class ClimbScene extends Phaser.Scene {
   private ended = false;
   /** Reached the top: now the way down to the highest hut or camp. */
   private summited = false;
+  /** On-screen buttons on a touch screen: Sprint is held, Jump is one press. */
+  private touchSprint = false;
+  private touchJump = false;
 
   constructor() {
     super('Climb');
@@ -128,7 +134,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0 });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, touchJump: false });
   }
 
   create(): void {
@@ -164,21 +170,10 @@ export class ClimbScene extends Phaser.Scene {
     this.buildHud();
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,L,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,L,Q,E,F,G,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
     this.keys.S.on('down', () => this.toggleHut());
-    this.keys.R.on('down', () => {
-      if (this.paused || this.ended || !this.grounded) return;
-      this.resting = !this.resting;
-      sound.sfx('rustle');
-      this.toast(this.resting ? 'You sit down to rest. Press R to get up.' : 'You get up.');
-    });
-    this.keys.L.on('down', () => {
-      if (this.paused || this.ended) return;
-      if (!save.gear.includes('downJacket')) return this.toast('No down jacket. Buy one at base camp.');
-      this.layers = !this.layers;
-      sound.sfx('rustle');
-      this.toast(this.layers ? 'You put on your down jacket.' : 'You take off your down jacket.');
-    });
+    this.keys.R.on('down', () => this.toggleSit());
+    this.keys.L.on('down', () => this.toggleJacket());
     // Even a quick tap on A or D gets the hiker up (key-down and key-up can fall between frames).
     for (const key of ['A', 'D'] as const) this.keys[key].on('down', () => (this.resting = false));
     for (const u of USE_KEYS) this.keys[u.key].on('down', () => this.useItem(u.use));
@@ -193,6 +188,21 @@ export class ClimbScene extends Phaser.Scene {
     cam.preRender();
     this.camStartY = cam.scrollY;
     this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${{ sun: 'Clear skies.', rain: 'It is raining.', wind: 'It is windy.', fog: 'It is foggy.', storm: 'A storm is blowing.' }[this.days[0].blocks[0]]}`);
+  }
+
+  private toggleSit(): void {
+    if (this.paused || this.ended || !this.grounded) return;
+    this.resting = !this.resting;
+    sound.sfx('rustle');
+    this.toast(this.resting ? 'You sit down to rest. Walk or sit again to get up.' : 'You get up.');
+  }
+
+  private toggleJacket(): void {
+    if (this.paused || this.ended) return;
+    if (!save.gear.includes('downJacket')) return this.toast('No down jacket. Buy one at base camp.');
+    this.layers = !this.layers;
+    sound.sfx('rustle');
+    this.toast(this.layers ? 'You put on your down jacket.' : 'You take off your down jacket.');
   }
 
   private alt(x: number): number {
@@ -375,22 +385,42 @@ export class ClimbScene extends Phaser.Scene {
     fixed(text(this, VIEW_W - 40, 58, `Summit ${this.m.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
 
     // The meters and keys sit on a pale strip: over the green ground, small text loses its contrast.
-    fixed(this.add.rectangle(0, 532, VIEW_W, VIEW_H - 532, PAL.card, 0.85).setOrigin(0));
+    fixed(this.add.rectangle(0, STRIP_Y, VIEW_W, VIEW_H - STRIP_Y, PAL.card, 0.85).setOrigin(0));
     this.hud = fixed(this.add.graphics());
     ['Health', 'Food', 'Water', 'Stamina', 'Warmth'].forEach((l, i) => fixed(text(this, 40, 568 + i * 26, l, 12, PAL.muted)));
     for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', 12, PAL.deep, '600')));
     this.statusText = fixed(text(this, 40, 542, '', 13, PAL.deep, '600'));
-    USE_KEYS.forEach((_, i) => {
-      fixed(card(this, 486 + i * 104, 636, 96, 52));
-      this.slotTexts.push(fixed(text(this, 534 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
+    // A pressable card: the item slots for everyone, and the action buttons on a touch screen.
+    const pad = (x: number, y: number, w: number, h: number, down: () => void, up?: () => void) => {
+      fixed(card(this, x, y, w, h));
+      const zone = fixed(this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ cursor: 'pointer' }));
+      zone.on('pointerdown', down);
+      if (up) zone.on('pointerup', up).on('pointerout', up);
+    };
+    USE_KEYS.forEach(({ use }, i) => {
+      pad(388 + i * 104, 636, 96, 52, () => this.useItem(use));
+      this.slotTexts.push(fixed(text(this, 436 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
     });
-    fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · L jacket · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
+    const touch = this.sys.game.device.input.touch;
+    if (touch) {
+      const label = (x: number, y: number, s: string) => fixed(text(this, x, y, s, 14, PAL.deep, '600').setOrigin(0.5));
+      for (const [i, name, act] of [[0, 'Sit', () => this.toggleSit()], [1, 'Jacket', () => this.toggleJacket()], [2, 'Pause', () => this.togglePause()]] as const) {
+        pad(972 + i * 92, 556, 84, 56, act);
+        label(1014 + i * 92, 584, name);
+      }
+      pad(970, 628, 130, 70, () => (this.touchSprint = true), () => (this.touchSprint = false));
+      label(1035, 663, 'Sprint (hold)');
+      pad(1110, 628, 130, 70, () => (this.touchJump = true));
+      label(1175, 663, 'Jump');
+      fixed(text(this, 950, 690, 'Hold left or right\nof your hiker to walk', 12, PAL.muted).setOrigin(1, 1).setAlign('right'));
+    } else fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · L jacket · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
     this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
-    this.doorPrompt = text(this, 0, 0, 'S · Enter the hut', 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false);
+    this.doorPrompt = text(this, 0, 0, '', 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false).setPadding(10).setInteractive({ cursor: 'pointer' });
+    this.doorPrompt.on('pointerup', () => this.toggleHut());
   }
 
   private missing(use: Use): number {
-    return 100 - { eat: this.body.hunger, drink: this.body.thirst, heal: this.body.health }[use];
+    return use === 'meds' ? this.body.ams : 100 - { eat: this.body.hunger, drink: this.body.thirst, heal: this.body.health }[use];
   }
 
   private drawHud(): void {
@@ -437,12 +467,12 @@ export class ClimbScene extends Phaser.Scene {
     if (this.paused || this.ended) return;
     const id = pickItem(this.pack, use, this.missing(use));
     if (!id) {
-      this.toast({ eat: 'Nothing left to eat.', drink: 'Nothing left to drink.', heal: 'No first-aid kit left.' }[use]);
+      this.toast({ eat: 'Nothing left to eat.', drink: 'Nothing left to drink.', heal: 'No first-aid kit left.', meds: 'No altitude medicine left.' }[use]);
       return;
     }
     const item = ITEMS[id];
     this.body = applyEffect(this.body, item.effect ?? {}, this.def.trait);
-    sound.sfx(use);
+    sound.sfx(use === 'meds' ? 'heal' : use);
     this.pack[id] = (this.pack[id] ?? 1) - 1;
     this.toast(item.verb ?? item.name);
   }
@@ -460,15 +490,15 @@ export class ClimbScene extends Phaser.Scene {
     if (!this.paused) return;
     const c = this.add.container().setScrollFactor(0).setDepth(200);
     c.add(this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep, 0.25).setOrigin(0));
-    c.add(card(this, 440, 180, 400, 340));
-    c.add(text(this, 470, 206, 'Paused', 20, PAL.deep, '600'));
+    c.add(card(this, 440, 170, 400, 380));
+    c.add(text(this, 470, 196, 'Paused', 20, PAL.deep, '600'));
     const items = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${this.pack[id]}`);
     const gear = save.gear.map((id) => ITEMS[id].short);
-    c.add(text(this, 470, 246, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
-    c.add(button(this, 470, 450, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
+    c.add(text(this, 470, 236, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
+    c.add(button(this, 470, 486, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
     // After the summit there is no turning back: the only way is down.
-    if (!this.summited) c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
-    this.pauseUi = c;
+    if (!this.summited) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.end('turnedBack')));
+    this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
   }
 
   private openEvent(id: EventId): void {
@@ -500,6 +530,7 @@ export class ClimbScene extends Phaser.Scene {
         if (msg) this.toast(msg);
       }, { enabled: ch.enabled, primary: i === 0 && ch.enabled }));
     });
+    c.setScrollFactor(0, 0, true);
   }
 
   private stationAtDoor(): Stop | undefined {
@@ -563,7 +594,7 @@ export class ClimbScene extends Phaser.Scene {
     if (hut) CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
       const price = hutPrice(item.price, this.m, st.m);
-      const y = 296 + i * 50;
+      const y = 296 + i * 42;
       const icon = this.add.graphics();
       drawItemIcon(icon, id, 392, y + 2);
       c.add(icon);
@@ -587,6 +618,7 @@ export class ClimbScene extends Phaser.Scene {
       }, { enabled: (this.pack.water ?? 0) < this.bottles }));
     }
     c.add(button(this, 392, hut ? 568 : 306, 160, 38, 'Leave  (S)', () => this.toggleHut()));
+    c.setScrollFactor(0, 0, true);
   }
 
   private end(how: Ending): void {
@@ -655,14 +687,19 @@ export class ClimbScene extends Phaser.Scene {
     const hour = this.hourOfDay();
     const dark = isDark(hour);
 
-    const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0);
+    // A finger or mouse held above the HUD walks towards it.
+    const held = this.input.manager.pointers.find((p) => p.isDown && p.y < STRIP_Y);
+    const towards = held ? held.x - (this.x - this.cameras.main.scrollX) : 0;
+    const pointerDir = Math.abs(towards) > 20 ? Math.sign(towards) : 0;
+    if (pointerDir) this.resting = false;
+    const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) || pointerDir;
     if (dir) this.facing = dir;
-    const sprinting = dir !== 0 && k.SHIFT.isDown && b.stamina > 5 && !b.sprain;
+    const sprinting = dir !== 0 && (k.SHIFT.isDown || this.touchSprint) && b.stamina > 5 && !b.sprain;
     const heavy = packWeight(this.pack, save.gear) > packCapacity(this.def.trait) * 0.7;
 
     // Horizontal: every condition that slows a real hiker slows this one.
     let speed = sprinting ? SPRINT : WALK;
-    if (this.def.trait === 'fast') speed *= 1.15;
+    speed *= traitSpeed(this.def.trait);
     if (gear('boots')) speed *= 1.08;
     if (heavy) speed *= 0.85;
     if (b.stamina < 15) speed *= 0.8;
@@ -677,11 +714,12 @@ export class ClimbScene extends Phaser.Scene {
     const dx = dir * speed * dt;
     this.x = Phaser.Math.Clamp(this.x + dx, 20, this.m.worldW - 20);
 
-    const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE);
+    const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE) || this.touchJump;
+    this.touchJump = false;
     if (this.resting && jump) this.resting = false; // W while sitting gets up rather than jumping
     else if (this.grounded && jump) {
       if (b.stamina >= JUMP_COST) {
-        this.vy = -JUMP_V * (heavy ? 0.9 : 1) * (b.stamina < 20 ? 0.85 : 1);
+        this.vy = -JUMP_V * traitJump(this.def.trait) * (heavy ? 0.9 : 1) * (b.stamina < 20 ? 0.85 : 1);
         this.grounded = false;
         this.airTop = this.y;
         b.stamina -= JUMP_COST;
@@ -720,8 +758,8 @@ export class ClimbScene extends Phaser.Scene {
     for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`);
     const door = this.stationAtDoor();
     this.doorPrompt.setVisible(!!door);
-    if (door) this.doorPrompt.setText(door.kind === 'camp' ? 'S · Go to your tent' : 'S · Enter the hut');
-    if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 98);
+    if (door) this.doorPrompt.setText(`${this.sys.game.device.input.touch ? 'Tap here' : 'S'} · ${door.kind === 'camp' ? 'Go to your tent' : 'Enter the hut'}`);
+    if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 88); // the tap padding adds 10 below the text
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
     this.once('snow', snow, gear('rainJacket') ? 'Snow. Fresh snow slows you; your jacket keeps it off.' : 'Snow. It melts into your clothes.');
     this.once('wind', sky.wind, 'Wind. Leaning into it is slow, hard and cold work.');
@@ -737,7 +775,7 @@ export class ClimbScene extends Phaser.Scene {
     this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'You are overheating. Press L to take off your jacket.' : 'You are overheating. Slow down and drink.');
     this.once('blisters', this.body.blisters, 'Blisters. A first-aid kit (F) or a night\'s sleep fixes them; better boots prevent them.');
     this.once('frostbite', this.body.frostbite > 0, 'Frostbite: you will not get that health back on this climb. Warm up now.');
-    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now.');
+    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now; medicine (G) buys time.');
     this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
 
     if (this.encounters.length && this.x >= this.encounters[0].x && this.grounded) this.openEvent(this.encounters.shift()!.id);

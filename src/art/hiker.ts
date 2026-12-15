@@ -9,6 +9,7 @@ export interface HikerDef {
   name: string;
   trait: Trait;
   perk: string;
+  drawback: string;
   /** Which of the palette's four pack colours this hiker uses (also tints the hat). */
   pack: 0 | 1 | 2 | 3;
   hat: Hat;
@@ -17,10 +18,10 @@ export interface HikerDef {
 }
 
 export const HIKERS: HikerDef[] = [
-  { name: 'Boulder', trait: 'warm', perk: 'Warm when wet · carries +20%', pack: 0, hat: 'beanie', scale: 1.08 },
-  { name: 'Zippy', trait: 'fast', perk: 'Faster · cheaper sprinting', pack: 1, hat: 'cap', scale: 1.0 },
-  { name: 'Moss', trait: 'efficient', perk: 'Food & water last 20% longer', pack: 2, hat: 'none', scale: 0.92 },
-  { name: 'Patch', trait: 'medic', perk: 'First aid heals 50% more', pack: 3, hat: 'band', scale: 1.0 },
+  { name: 'Boulder', trait: 'warm', perk: 'Warm when wet · carries +20%', drawback: 'Slower · weaker jumps', pack: 0, hat: 'beanie', scale: 1.08 },
+  { name: 'Zippy', trait: 'fast', perk: 'Faster · cheaper sprinting', drawback: 'Gets hungry 20% faster', pack: 1, hat: 'cap', scale: 1.0 },
+  { name: 'Moss', trait: 'efficient', perk: 'Food & water last 20% longer', drawback: 'Overheats in the sun', pack: 2, hat: 'none', scale: 0.92 },
+  { name: 'Patch', trait: 'medic', perk: 'First aid heals 50% more', drawback: '10 less stamina', pack: 3, hat: 'band', scale: 1.0 },
 ];
 
 export interface Pose {

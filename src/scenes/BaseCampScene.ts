@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { drawHiker, HIKERS } from '../art/hiker';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
-import { sound } from '../audio/sound';
+import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
@@ -68,7 +68,7 @@ export class BaseCampScene extends Phaser.Scene {
     this.renderPack(add);
 
     this.renderPeaks(add);
-    add(text(this, VIEW_W - 40, 60, 'M turns sound on or off', 12, PAL.muted).setOrigin(1, 0));
+    add(button(this, VIEW_W - 190, 62, 150, 28, 'Sound on / off (M)', toggleSound));
     const missing = missingGear(m, save.gear).map((id) => ITEMS[id].name.toLowerCase());
     const label = missing.length ? `You need ${missing.join(', ')}` : 'Start the climb  (Enter)';
     add(button(this, 860, 628, 380, 48, label, () => this.startClimb(), { primary: true, enabled: !missing.length }));
@@ -107,8 +107,9 @@ export class BaseCampScene extends Phaser.Scene {
       const g = add(this.add.graphics());
       drawHiker(g, h, { phase: 0, move: 0, airborne: false, vy: 0 });
       g.setPosition(x + 44, y + 86).setScale(h.scale);
-      add(text(this, x + 90, y + 26, h.name, 16, PAL.deep, '600'));
-      add(text(this, x + 90, y + 52, h.perk, 13, PAL.muted));
+      add(text(this, x + 90, y + 20, h.name, 16, PAL.deep, '600'));
+      add(text(this, x + 90, y + 46, `+ ${h.perk}`, 13, PAL.muted));
+      add(text(this, x + 90, y + 66, `− ${h.drawback}`, 13, PAL.muted));
       if (!selected) {
         const zone = add(this.add.zone(x, y, 320, 100).setOrigin(0).setInteractive({ cursor: 'pointer' }));
         zone.on('pointerup', () => {
@@ -123,10 +124,10 @@ export class BaseCampScene extends Phaser.Scene {
   private renderShop(add: Add): void {
     const x = 380;
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
-    add(card(this, x, 140, 460, 436));
+    add(card(this, x, 140, 460, 450));
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 145 + i * 36;
+      const y = 145 + i * 34;
       drawItemIcon(add(this.add.graphics()), id, x + 16, y + 2);
       add(text(this, x + 60, y + 1, item.name, 15, PAL.deep, '600'));
       add(text(this, x + 60, y + 18, item.desc, 12, PAL.muted));
@@ -146,7 +147,9 @@ export class BaseCampScene extends Phaser.Scene {
     const lines = CONSUMABLES.filter((id) => (save.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${save.pack[id]}`);
     // Short names, wrapped: with every piece of gear the full names run off the screen.
     const gear = save.gear.map((id) => ITEMS[id].short);
-    add(text(this, x + 20, 156, lines.length ? lines.join('\n') : 'Nothing to eat or drink yet.', 14, PAL.deep).setLineSpacing(6));
+    // Two columns, so every kind of food, drink and medicine fits above the gear line.
+    add(text(this, x + 20, 156, lines.length ? lines.slice(0, 3).join('\n') : 'Nothing to eat or drink yet.', 14, PAL.deep).setLineSpacing(6));
+    add(text(this, x + 190, 156, lines.slice(3).join('\n'), 14, PAL.deep).setLineSpacing(6));
     add(text(this, x + 20, 280, gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', 13, PAL.muted).setWordWrapWidth(340));
 
     const kg = packWeight(save.pack, save.gear);

@@ -33,9 +33,12 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |
+| Altitude medicine | G | Eases altitude sickness by 0.4 for a while (§6) |
 | Down jacket | L | Puts the down jacket on or takes it off (if you own one) |
 | Enter hut | S at a station hut door | Inside: rest 30 min (dries you, refills stamina) and a hut shop |
 | Pause / pack / turn back | Esc or Tab | Pauses the game |
+
+**Touch screens ✅:** hold a finger left or right of the hiker to walk that way (a held mouse button does the same). Buttons at the bottom right: Sit, Jacket, Pause, Sprint (hold) and Jump. Tap an item card to use it, and the "Tap here · Enter the hut" prompt to go in. Base camp has a sound button. Every other screen is already buttons.
 
 **Movement feel:** grounded and weighty, not floaty. The trail never needs a jump: rises are smooth hills, 3–4× wider than tall, that you walk up. Steep ground slows you (65% speed at a 0.5 slope) and costs stamina. Falls over 150 px hurt; boots halve it.
 
@@ -57,7 +60,7 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
 **Body temperature** (warmth, 0–100) is a fifth HUD gauge, comfortable from 35 to 65 (two ticks mark the band). It drifts toward a target set by the conditions, most of the way in half a game hour:
-- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, −15 in wind, −10 in falling snow, +15 in hot sun. Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
+- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, −15 in wind, −10 in falling snow, +15 in hot sun (+25 for Moss, §13). Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
 - **Cold side:** below 25 the hiker **shivers** (−10% speed, stamina recovery ×0.7); below 10 **hypothermia** costs 10 health per hour. Climbing on the summit ridge of an 8,000 m peak at night needs the jacket: without it the target is about 15, standing still about 0.
 - **Hot side:** above 85 the hiker **overheats** and water drains ×2: the down jacket on a sunny trail does it within the hour.
 - Being **wet** still also chills a non-warm hiker (−4 health/h, §8).
@@ -72,8 +75,8 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 | Stomach bug ✅ | Filling bottles at a stream (§10) without a water filter: a 1-in-2 chance | Food and water drain ×2 | A first-aid kit (it has medicine); the water filter prevents it |
 | Hypothermia ✅ | Warmth below 10 (§5) | −10 health/h; shivering below 25 slows you 10% | Warm up: hut, tent, the down jacket, keep moving |
 | Frostbite ✅ | Hypothermia (warmth below 10) | Maximum health −10 per game hour of it (−5 in the better boots), down to 40, for the rest of the climb | Prevention only: the down jacket, shelter, keep moving |
-| Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down, medicine |
-| HAPE / HACE (severe) ✅ | Altitude sickness 0.9 or more at 5,000 m or higher | A further −15 health per game hour on top of the sickness drain | Go down at once (below 5,000 m, or below your ceiling so it fades); bottled oxygen above 7,000 m. Medicine is planned |
+| Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down; altitude medicine (G) eases it |
+| HAPE / HACE (severe) ✅ | Altitude sickness 0.9 or more at 5,000 m or higher | A further −15 health per game hour on top of the sickness drain | Go down at once (below 5,000 m, or below your ceiling so it fades); bottled oxygen above 7,000 m. **Altitude medicine** (G, 50 coins, 0.05 kg; dexamethasone) eases the sickness by 0.4 at once but does not raise the ceiling, so high up it builds back within the hour: it buys time to get down, as it does on real mountains |
 
 ## 7. Altitude & acclimatization ✅ (as built)
 - **Ceiling:** the altitude the body is used to. It starts at 3,000 m, except on Himalayan peaks reached by a long trek: K2 starts used to 5,600 m (a week up the Baltoro Glacier and a night at base camp), Everest to 5,964 m (ten days up the Khumbu valley and a night at base camp).
@@ -137,7 +140,7 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 - Backpacks have a **weight capacity**: day pack 8 kg · trekking pack 15 kg · expedition pack 25 kg.
 - **Load above 70%:** jumps are shorter, stamina drains faster, and falls do more damage.
 - **Worn gear** (boots, layers, gloves, crampons) goes in equipment slots and counts toward weight.
-- **Hotbar:** 4 quick-use slots.
+- **Hotbar ✅:** 4 quick-use slots: Q food, E drink, F first aid, G altitude medicine.
 - Food is light vs heavy (energy bar 0.1 kg/+10 hunger vs canned stew 0.5 kg/+35 hunger and warmth). Water is heavy (1 L = 1 kg), so filters and stoves pay off.
 
 ## 12. Economy 🟡
@@ -152,15 +155,17 @@ coins = base × share_climbed                  (Fuji base 120; share = metres cl
 - **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear: crampons & ice axe from Mont Blanc on, and an oxygen system for Everest. Base camp will not start a climb without it.
 - **Gear tiers:** basic → good → pro (lighter and stronger). Upgrades are permanent.
 
-## 13. Hikers (original characters) 🟡
+## 13. Hikers (original characters) ✅ (as built)
+Every hiker has a perk and a drawback, shown on their base-camp card.
+
 | Hiker | Archetype | Perk | Drawback |
 |---|---|---|---|
-| Boulder (light pack, beanie, tallest) | Big, sturdy one | Cold resistant, +20% carry | Slower, shorter jump |
-| Zippy (sage pack, cap) | Hyper sprinter | +15% speed, cheap sprinting | Hunger drains faster |
-| Moss (olive pack, smallest) | Calm, efficient | Hunger/thirst drain −20% | Weaker in the heat |
-| Patch (light pack, headband) | The "medic" | Medical items +50% effective, recovers from illness faster | Lower base stamina |
+| Boulder (light pack, beanie, tallest) | Big, sturdy one | Wet clothes do not chill them; out of the sun they run 10 warmer; cold burns less food; carries 9.6 kg instead of 8 | Walks at 93%, jumps 10% weaker |
+| Zippy (sage pack, cap) | Hyper sprinter | Walks at 115%; sprinting costs 40% less stamina | Gets hungry 20% faster |
+| Moss (olive pack, smallest) | Calm, efficient | Food and water last 20% longer | Weaker in the heat: strong sun warms them by 25 instead of 15, so they overheat sooner |
+| Patch (light pack, headband) | The "medic" | First aid heals 50% more | 10 less stamina at most (90, or 75 when hungry) |
 
-Names are TBD. Every hiker can climb every mountain; the perks only change your strategy.
+Every hiker can climb every mountain; the perks and drawbacks only change your strategy.
 
 ## 14. Mountain ladder & MVP shop
 **Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.
@@ -190,9 +195,9 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
 - Heights: base camp, Camp 3 and the South Col agree across sources. Camps 1 and 2 follow Alan Arnette's Southeast Ridge list (19,500 ft / 5,943 m and 21,000 ft / 6,400 m); other sources give up to 6,065 m and 6,550 m, as camps move with the season.
 - Checked by simulation and `e2e/playthrough.spec.ts`: with oxygen and a night at each camp, the summit comes on day 5 with no altitude sickness. Without oxygen (not allowed in the game), the same plan would turn sick at 8,820 m. Rushing up from base camp with oxygen reaches the top at about 79 health.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · altitude medicine (50 coins, 0.05 kg) · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
 
-**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, jacket, boot, headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
+**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, a blister pack of pills, jacket, boot, headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.
@@ -222,4 +227,4 @@ Names are TBD. Every hiker can climb every mountain; the perks only change your 
   - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
 - **Phase 2, systems ✅:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, the descent, saving
 - **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
-- **Phase 4, polish:** animation, sound, title screen, touch controls and a mobile wrapper
+- **Phase 4, polish:** animation, sound, title screen, touch controls ✅ and a mobile wrapper
