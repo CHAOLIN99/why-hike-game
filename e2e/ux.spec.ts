@@ -74,6 +74,16 @@ for (const id of MOUNTAINS) {
     await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
     expect(await textProblems(page, 'BaseCamp'), 'base camp').toEqual([]);
     await shot('1-base-camp');
+    // The shop shows five items a page; turn to the last page and check it reads too.
+    const shopPage = () => page.evaluate(() => (window as any).__game.scene.getScene('BaseCamp').shopPage);
+    while (true) {
+      const before = await shopPage();
+      await page.mouse.click(765, 562);
+      if ((await shopPage()) === before) break;
+      expect(await textProblems(page, 'BaseCamp'), `shop page ${before + 2}`).toEqual([]);
+    }
+    expect(await shopPage()).toBe(2);
+    await shot('1b-shop-last-page');
 
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);

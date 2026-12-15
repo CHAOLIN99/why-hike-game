@@ -11,6 +11,7 @@ import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
 import { button, card, coins, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
+const SHOP_PAGE = 5;
 
 type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 
@@ -18,6 +19,7 @@ type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 export class BaseCampScene extends Phaser.Scene {
   private ui?: Phaser.GameObjects.Container;
   private weather!: DayWeather;
+  private shopPage = 0;
 
   constructor() {
     super('BaseCamp');
@@ -125,17 +127,27 @@ export class BaseCampScene extends Phaser.Scene {
     const x = 380;
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
     add(card(this, x, 140, 460, 455));
-    shopItems(save.gear).forEach((id, i) => {
+    const all = shopItems(save.gear);
+    const pages = Math.ceil(all.length / SHOP_PAGE);
+    this.shopPage = Math.min(this.shopPage, pages - 1);
+    all.slice(this.shopPage * SHOP_PAGE, (this.shopPage + 1) * SHOP_PAGE).forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 145 + i * 32;
-      drawItemIcon(add(this.add.graphics()), id, x + 16, y);
-      add(text(this, x + 60, y, item.name, 15, PAL.deep, '600'));
-      add(text(this, x + 60, y + 17, item.desc, 12, PAL.muted));
-      add(text(this, x + 330, y + 8, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
+      const y = 166 + i * 74;
+      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 4);
+      add(text(this, x + 60, y, item.name, 16, PAL.deep, '600'));
+      add(text(this, x + 60, y + 24, item.desc, 13, PAL.muted));
+      add(text(this, x + 330, y + 10, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       const owned = item.kind === 'gear' && save.gear.includes(id);
-      if (owned) add(text(this, x + 400, y + 8, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
-      else add(button(this, x + 346, y + 1, 96, 30, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
+      if (owned) add(text(this, x + 400, y + 10, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
+      else add(button(this, x + 346, y + 2, 96, 34, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
     });
+    const turn = (d: number) => () => {
+      this.shopPage += d;
+      this.render();
+    };
+    add(button(this, x + 20, 545, 110, 34, '‹ Previous', turn(-1), { enabled: this.shopPage > 0 }));
+    add(text(this, x + 230, 562, `Page ${this.shopPage + 1} of ${pages}`, 14, PAL.muted).setOrigin(0.5));
+    add(button(this, x + 330, 545, 110, 34, 'Next ›', turn(1), { enabled: this.shopPage < pages - 1 }));
   }
 
   private renderPack(add: Add): void {
