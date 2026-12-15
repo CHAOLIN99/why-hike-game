@@ -1,6 +1,6 @@
 import { mulberry32 } from '../art/noise';
 import { land, type Body } from './body';
-import { refillBottles, type ItemId, type Pack } from './items';
+import { ITEMS, refillBottles, type ItemId, type Pack } from './items';
 import { altAt, type Mountain } from './mountains';
 
 export type EventId = 'trade' | 'injured' | 'rockfall' | 'shortcut' | 'lostItem' | 'thief' | 'stream';
@@ -37,6 +37,7 @@ const CLEAR_PX = 500;
 
 const food = (p: Pack): ItemId | undefined => (['energyBar', 'riceBall'] as const).find((id) => (p[id] ?? 0) > 0);
 const take = (p: Pack, id: ItemId, n = -1): Pack => ({ ...p, [id]: (p[id] ?? 0) + n });
+const tire = (b: Body, n: number): Body => ({ ...b, stamina: Math.max(0, b.stamina - n) });
 
 /**
  * Where events happen on this climb: about one every 3,000 px of trail, never near a stop
@@ -68,7 +69,7 @@ export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: n
       return {
         text: 'A hiker coming down has spare water but has run out of food. Trade a snack for a litre?',
         choices: [
-          { label: snack ? `Trade: ${snack === 'riceBall' ? 'rice ball' : 'energy bar'} for 1 L water` : 'You have no snack to trade', enabled: !!snack, pick: (tr) => ({ trail: { ...tr, pack: take(take(tr.pack, snack!), 'water', 1) }, msg: 'A fair trade. You both walk on happier.' }) },
+          { label: snack ? `Trade: ${ITEMS[snack].name.toLowerCase()} for 1 L water` : 'You have no snack to trade', enabled: !!snack, pick: (tr) => ({ trail: { ...tr, pack: take(take(tr.pack, snack!), 'water', 1) }, msg: 'A fair trade. You both walk on happier.' }) },
           on('No thanks'),
         ],
       };
@@ -84,7 +85,7 @@ export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: n
       return {
         text: 'Stones are clattering down the gully the trail crosses.',
         choices: [
-          { label: 'Run across · stamina −25', enabled: true, pick: (tr, roll) => (roll < 1 / 3 ? { trail: { ...tr, body: { ...tr.body, stamina: Math.max(0, tr.body.stamina - 25), health: Math.max(0, tr.body.health - 25) } }, msg: 'A stone hits you as you run. Health −25.' } : { trail: { ...tr, body: { ...tr.body, stamina: Math.max(0, tr.body.stamina - 25) } }, msg: 'You make it across, heart pounding.' }) },
+          { label: 'Run across · stamina −25', enabled: true, pick: (tr, roll) => (roll < 1 / 3 ? { trail: { ...tr, body: { ...tire(tr.body, 25), health: Math.max(0, tr.body.health - 25) } }, msg: 'A stone hits you as you run. Health −25.' } : { trail: { ...tr, body: tire(tr.body, 25) }, msg: 'You make it across, heart pounding.' }) },
           { label: 'Wait for it to stop · 30 min', enabled: true, pick: (tr) => ({ trail: { ...tr, minutes: tr.minutes + 30 }, msg: 'The gully goes quiet. You cross safely.' }) },
         ],
       };
@@ -92,7 +93,7 @@ export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: n
       return {
         text: 'A steep scramble cuts off a long bend of the trail.',
         choices: [
-          { label: 'Take the scramble · stamina −30', enabled: true, pick: (tr, roll) => ({ trail: { ...tr, aheadPx: SHORTCUT_PX, body: roll < 0.25 ? land({ ...tr.body, stamina: Math.max(0, tr.body.stamina - 30) }, 230, false) : { ...tr.body, stamina: Math.max(0, tr.body.stamina - 30) } }, msg: roll < 0.25 ? 'You slip on the loose rock and land hard.' : 'Hands and feet, and you are past the bend.' }) },
+          { label: 'Take the scramble · stamina −30', enabled: true, pick: (tr, roll) => ({ trail: { ...tr, aheadPx: SHORTCUT_PX, body: roll < 0.25 ? land(tire(tr.body, 30), 230, false) : tire(tr.body, 30) }, msg: roll < 0.25 ? 'You slip on the loose rock and land hard.' : 'Hands and feet, and you are past the bend.' }) },
           on('Stay on the trail'),
         ],
       };
@@ -105,8 +106,8 @@ export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: n
       return {
         text: `${/^[aeiou]/i.test(c.thief) ? 'An' : 'A'} ${c.thief} is eyeing your pack.`,
         choices: [
-          { label: 'Ignore it', enabled: true, pick: (tr, roll) => (snack && roll < 0.5 ? { trail: { ...tr, pack: take(tr.pack, snack) }, msg: `The ${c.thief} makes off with your ${snack === 'riceBall' ? 'rice ball' : 'energy bar'}!` } : { trail: tr, msg: `The ${c.thief} loses interest.` }) },
-          { label: 'Shoo it away · stamina −10', enabled: true, pick: (tr) => ({ trail: { ...tr, body: { ...tr.body, stamina: Math.max(0, tr.body.stamina - 10) } }, msg: `You flap your arms. The ${c.thief} hops off, offended.` }) },
+          { label: 'Ignore it', enabled: true, pick: (tr, roll) => (snack && roll < 0.5 ? { trail: { ...tr, pack: take(tr.pack, snack) }, msg: `The ${c.thief} makes off with your ${ITEMS[snack].name.toLowerCase()}!` } : { trail: tr, msg: `The ${c.thief} loses interest.` }) },
+          { label: 'Shoo it away · stamina −10', enabled: true, pick: (tr) => ({ trail: { ...tr, body: tire(tr.body, 10) }, msg: `You flap your arms. The ${c.thief} hops off, offended.` }) },
         ],
       };
     case 'stream':

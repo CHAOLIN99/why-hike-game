@@ -6,6 +6,12 @@ import { PAL } from './palette';
  * Small flat item icons, drawn in a 32×32 box with (x, y) at its top-left. Drawn in code
  * rather than emoji so they match the palette and look the same on every device.
  */
+/** A filled, outlined polygon. */
+function shape(g: Phaser.GameObjects.Graphics, pts: Phaser.Types.Math.Vector2Like[]): void {
+  g.fillPoints(pts, true);
+  g.strokePoints(pts, true);
+}
+
 export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: number, y: number): void {
   const ink = PAL.deep;
   g.lineStyle(1.6, ink, 1);
@@ -55,14 +61,12 @@ export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: numb
       break;
     case 'rainJacket': // jacket with hood and zip
       g.fillStyle(PAL.sky, 1);
-      g.fillPoints([{ x: x + 10, y: y + 6 }, { x: x + 22, y: y + 6 }, { x: x + 30, y: y + 14 }, { x: x + 26, y: y + 18 }, { x: x + 24, y: y + 15 }, { x: x + 24, y: y + 29 }, { x: x + 8, y: y + 29 }, { x: x + 8, y: y + 15 }, { x: x + 6, y: y + 18 }, { x: x + 2, y: y + 14 }], true);
-      g.strokePoints([{ x: x + 10, y: y + 6 }, { x: x + 22, y: y + 6 }, { x: x + 30, y: y + 14 }, { x: x + 26, y: y + 18 }, { x: x + 24, y: y + 15 }, { x: x + 24, y: y + 29 }, { x: x + 8, y: y + 29 }, { x: x + 8, y: y + 15 }, { x: x + 6, y: y + 18 }, { x: x + 2, y: y + 14 }], true);
+      shape(g, [{ x: x + 10, y: y + 6 }, { x: x + 22, y: y + 6 }, { x: x + 30, y: y + 14 }, { x: x + 26, y: y + 18 }, { x: x + 24, y: y + 15 }, { x: x + 24, y: y + 29 }, { x: x + 8, y: y + 29 }, { x: x + 8, y: y + 15 }, { x: x + 6, y: y + 18 }, { x: x + 2, y: y + 14 }]);
       g.lineBetween(x + 16, y + 8, x + 16, y + 29);
       break;
     case 'boots': // hiking boot
       g.fillStyle(PAL.steel, 1);
-      g.fillPoints([{ x: x + 8, y: y + 4 }, { x: x + 18, y: y + 4 }, { x: x + 19, y: y + 17 }, { x: x + 29, y: y + 21 }, { x: x + 29, y: y + 26 }, { x: x + 6, y: y + 26 }], true);
-      g.strokePoints([{ x: x + 8, y: y + 4 }, { x: x + 18, y: y + 4 }, { x: x + 19, y: y + 17 }, { x: x + 29, y: y + 21 }, { x: x + 29, y: y + 26 }, { x: x + 6, y: y + 26 }], true);
+      shape(g, [{ x: x + 8, y: y + 4 }, { x: x + 18, y: y + 4 }, { x: x + 19, y: y + 17 }, { x: x + 29, y: y + 21 }, { x: x + 29, y: y + 26 }, { x: x + 6, y: y + 26 }]);
       g.fillStyle(ink, 1);
       g.fillRect(x + 6, y + 25, 23, 4);
       break;

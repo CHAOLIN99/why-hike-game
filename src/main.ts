@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { css, PAL } from './art/palette';
 import { sound } from './audio/sound';
 import { persist, save } from './game/save';
 import { BaseCampScene } from './scenes/BaseCampScene';
@@ -10,7 +11,7 @@ const game = new Phaser.Game({
   parent: 'game',
   width: 1280,
   height: 720,
-  backgroundColor: '#ebebd8',
+  backgroundColor: css(PAL.bg),
   antialias: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [BaseCampScene, ClimbScene, ResultScene],

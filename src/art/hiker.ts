@@ -94,13 +94,11 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   g.lineStyle(1.6, ink, 1);
   g.strokeRoundedRect(pack.x, pack.y, 12, 20, 4);
 
-  // Body + head.
   stroke(g, [hip, neck], LINE + 0.6, ink);
   stroke(g, leg(0), LINE, ink);
   g.fillStyle(ink, 1);
   g.fillCircle(head.x, head.y, 7.2);
 
-  // Hat.
   g.fillStyle(PAL.packs[def.pack], 1);
   g.lineStyle(1.6, ink, 1);
   switch (def.hat) {

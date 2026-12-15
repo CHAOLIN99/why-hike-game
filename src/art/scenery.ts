@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 /**
- * A soft, translucent ridge band (like the drifting sea bands in the tide chart).
+ * A soft, translucent ridge band in the backdrop.
  * It is drawn twice side by side, so shifting it by one period loops seamlessly.
  */
 export interface Ridge {

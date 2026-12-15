@@ -12,6 +12,8 @@ import { button, card, coins, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
 
+type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
+
 /** Pick a hiker, shop, check the pack and the forecast, then start the climb. */
 export class BaseCampScene extends Phaser.Scene {
   private ui?: Phaser.GameObjects.Container;
@@ -51,7 +53,7 @@ export class BaseCampScene extends Phaser.Scene {
     this.ui?.destroy();
     const ui = this.add.container();
     this.ui = ui;
-    const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => {
+    const add: Add = (o) => {
       ui.add(o);
       return o;
     };
@@ -73,7 +75,7 @@ export class BaseCampScene extends Phaser.Scene {
   }
 
   /** The famous peaks in climbing order: pick a built, unlocked one to climb next. */
-  private renderPeaks(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
+  private renderPeaks(add: Add): void {
     PEAKS.forEach((p, i) => {
       const x = 40 + i * 98;
       const y = 600;
@@ -95,7 +97,7 @@ export class BaseCampScene extends Phaser.Scene {
     });
   }
 
-  private renderHikers(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
+  private renderHikers(add: Add): void {
     const x = 40;
     add(text(this, x, 110, 'Hiker', 17, PAL.deep, '600'));
     HIKERS.forEach((h, i) => {
@@ -118,7 +120,7 @@ export class BaseCampScene extends Phaser.Scene {
     });
   }
 
-  private renderShop(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
+  private renderShop(add: Add): void {
     const x = 380;
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
     add(card(this, x, 140, 460, 436));
@@ -135,7 +137,7 @@ export class BaseCampScene extends Phaser.Scene {
     });
   }
 
-  private renderPack(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
+  private renderPack(add: Add): void {
     const x = 860;
     const trait = HIKERS[save.hiker].trait;
     add(text(this, x, 110, 'Your pack', 17, PAL.deep, '600'));
