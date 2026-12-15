@@ -3,6 +3,9 @@ import { css, FONT, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 
 /** "1 coin", "267 coins". */
+// Keyboard letters on labels mean nothing to someone playing with their fingers.
+export const keyHint = (s: string): string => (matchMedia('(pointer: coarse)').matches ? '' : s);
+
 export const coins = (n: number): string => `${n} ${n === 1 ? 'coin' : 'coins'}`;
 
 export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 15, color: number = PAL.deep, weight = '400'): Phaser.GameObjects.Text {

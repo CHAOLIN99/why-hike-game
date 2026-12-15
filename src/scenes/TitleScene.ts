@@ -4,7 +4,7 @@ import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud } from '../art/scenery';
 import { mountain, MOUNTAINS } from '../game/mountains';
 import { save } from '../game/save';
-import { button, coins, text } from '../ui/widgets';
+import { button, coins, keyHint, text } from '../ui/widgets';
 
 /** The first screen a visitor sees: the name, what the game is, and one way in. */
 export class TitleScene extends Phaser.Scene {
@@ -24,8 +24,13 @@ export class TitleScene extends Phaser.Scene {
       const line = `${save.summits.length} of ${MOUNTAINS.length} summits · ${coins(save.coins)}`;
       text(this, 640, 292, line, 15, PAL.muted).setOrigin(0.5);
     }
-    const label = save.runs ? 'Back to base camp  (Enter)' : 'Start  (Enter)';
-    button(this, 490, 330, 300, 48, label, () => this.scene.start('BaseCamp'), { primary: true });
+    const label = `${save.runs ? 'Back to base camp' : 'Start'}${keyHint('  (Enter)')}`;
+    button(this, 490, 330, 300, 48, label, () => {
+      // A phone's browser bars take a third of a sideways screen; full screen needs a tap, so it rides on Start.
+      const { os, input } = this.sys.game.device;
+      if (!os.desktop && input.touch && this.scale.fullscreen.available) this.scale.startFullscreen();
+      this.scene.start('BaseCamp');
+    }, { primary: true });
     this.input.keyboard!.once('keyup-ENTER', () => this.scene.start('BaseCamp'));
   }
 }

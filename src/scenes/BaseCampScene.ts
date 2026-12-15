@@ -8,7 +8,7 @@ import { drawPeak, PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
-import { button, card, coins, meter, text } from '../ui/widgets';
+import { button, card, coins, keyHint, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
 
@@ -74,10 +74,10 @@ export class BaseCampScene extends Phaser.Scene {
     this.renderPack(add);
 
     this.renderPeaks(add);
-    add(button(this, VIEW_W - 190, 62, 150, 28, 'Sound on / off (M)', toggleSound));
+    add(button(this, VIEW_W - 190, 62, 150, 28, `Sound on / off${keyHint(' (M)')}`, toggleSound));
     const missing = missingGear(m, save.gear).map((id) => ITEMS[id].name.toLowerCase());
     const locked = this.viewing !== save.mountain;
-    const label = locked ? 'Locked' : missing.length ? `You need ${missing.join(', ')}` : 'Start the climb  (Enter)';
+    const label = locked ? 'Locked' : missing.length ? `You need ${missing.join(', ')}` : `Start the climb${keyHint('  (Enter)')}`;
     add(button(this, 860, 628, 380, 48, label, () => this.startClimb(), { primary: true, enabled: !locked && !missing.length }));
   }
 

@@ -6,7 +6,7 @@
 
 - `npm run dev`: dev server on http://localhost:5173
 - `npm run check`: typecheck, unit tests, dead-code (knip), duplication (jscpd), agent-doc budget. Run before saying anything is done.
-- `npm run test:e2e`: Playwright smoke test, a layout check of every mountain's screens, a touch-screen climb, and a bot that climbs every mountain up and back down, in random weather and in a week of storms (starts its own server)
+- `npm run test:e2e`: Playwright smoke test, a layout check of every mountain's screens, a touch-screen climb, a phone-size check, and a bot that climbs every mountain up and back down, in random weather and in a week of storms (starts its own server)
 - `npm run build`
 - After every merge to main: `npm run build:page`, then republish `dist/page.html` as `index.html` of the game's Claude artifact (slug `3dd33650-b485-45b5-b771-8b310aa75992`), so the shared link is always current.
 - CI (`.github/workflows/ci.yml`) runs `npm run check` and every Playwright test on every PR; screenshots are uploaded as an artifact.
