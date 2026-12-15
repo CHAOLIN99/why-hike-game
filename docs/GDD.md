@@ -195,7 +195,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 - Heights: base camp, Camp 3 and the South Col agree across sources. Camps 1 and 2 follow Alan Arnette's Southeast Ridge list (19,500 ft / 5,943 m and 21,000 ft / 6,400 m); other sources give up to 6,065 m and 6,550 m, as camps move with the season.
 - Checked by simulation and `e2e/playthrough.spec.ts`: with oxygen and a night at each camp, the summit comes on day 5 with no altitude sickness. Without oxygen (not allowed in the game), the same plan would turn sick at 8,820 m. Rushing up from base camp with oxygen reaches the top at about 79 health.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · altitude medicine (50 coins, 0.05 kg) · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · trekking pack and expedition pack (§11) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest). The base-camp shop shows five items a page, with Previous and Next.
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · altitude medicine (50 coins, 0.05 kg) · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · trekking pack and expedition pack (§11) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest). The base-camp shop has two tabs, **Food & aid** and **Gear**: each item is a tile with its icon, name and a Buy button with the price. What an item does shows on one line when you point at or tap it. Gear you own leaves the shop, and gear the chosen mountain needs has a dark border.
 
 **Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, a blister pack of pills, jacket, boot, a backpack (taller for the expedition pack), headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
@@ -204,6 +204,16 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 - Ambience: wind that rises with altitude and gusts; rain while it rains; birdsong in daylight below 3,200 m.
 - Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks, summit and collapse.
 - M toggles all sound and is saved. Audio starts on the first key press or click (a browser rule).
+
+**Landscapes:** each route is drawn with its own nature, in the same flat palette. Backdrop, forest, plants above the treeline, bare ground, and what stands on the snow:
+- Fuji: forested foothills; Japanese larch, then wind-bent dwarf larch; volcanic scoria.
+- Kilimanjaro: savanna plains with acacias far below; rainforest, then giant groundsels and lobelias; alpine-desert scree.
+- Mont Blanc: the granite Aiguilles; spruce, alpine meadow; scree and crevassed glacier.
+- Matterhorn: Valais peaks; Arolla pine, alpine meadow; scree.
+- Aconcagua: striped, flat-topped Andean ridges; tussock grass; scree and penitentes.
+- Denali: the Alaska Range's snow domes; crevasses the whole way.
+- K2: Karakoram spires; glacier rubble and ice pinnacles.
+- Everest: long ice walls like Nuptse's; moraine and the Icefall's seracs.
 
 **Choosing a mountain:** base camp shows all eight peaks in climbing order. Built and unlocked peaks can be picked; each later peak unlocks when the one before it is summited; unbuilt peaks show "Later". Each mountain's level data (route profile, huts or camps, treeline, greetings, coins) lives in `src/game/mountains.ts`.
 

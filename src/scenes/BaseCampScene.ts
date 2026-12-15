@@ -11,7 +11,6 @@ import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
 import { button, card, coins, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
-const SHOP_PAGE = 5;
 
 type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 
@@ -19,7 +18,7 @@ type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 export class BaseCampScene extends Phaser.Scene {
   private ui?: Phaser.GameObjects.Container;
   private weather!: DayWeather;
-  private shopPage = 0;
+  private shopTab: 'supplies' | 'gear' = 'supplies';
 
   constructor() {
     super('BaseCamp');
@@ -127,27 +126,27 @@ export class BaseCampScene extends Phaser.Scene {
     const x = 380;
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
     add(card(this, x, 140, 460, 455));
-    const all = shopItems(save.gear);
-    const pages = Math.ceil(all.length / SHOP_PAGE);
-    this.shopPage = Math.min(this.shopPage, pages - 1);
-    all.slice(this.shopPage * SHOP_PAGE, (this.shopPage + 1) * SHOP_PAGE).forEach((id, i) => {
+    const gearTab = this.shopTab === 'gear';
+    const tab = (i: number, label: string, gear: boolean) =>
+      add(button(this, x + 20 + i * 215, 154, 205, 32, label, () => { this.shopTab = gear ? 'gear' : 'supplies'; this.render(); }, { primary: gear === gearTab }));
+    tab(0, 'Food & aid', false);
+    tab(1, 'Gear', true);
+
+    const needed = missingGear(mountain(save.mountain), save.gear);
+    const items = shopItems(save.gear).filter((id) => (ITEMS[id].kind === 'gear') === gearTab);
+    const hint = 'Point at or tap an item to see what it does.';
+    const detail = add(text(this, x + 230, 580, items.length ? hint : 'You have all the gear.', 13, PAL.muted).setOrigin(0.5));
+    items.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 166 + i * 74;
-      drawItemIcon(add(this.add.graphics()), id, x + 16, y + 4);
-      add(text(this, x + 60, y, item.name, 16, PAL.deep, '600'));
-      add(text(this, x + 60, y + 24, item.desc, 13, PAL.muted));
-      add(text(this, x + 330, y + 10, `${item.price}`, 15, PAL.deep, '600').setOrigin(1, 0));
-      const owned = item.kind === 'gear' && save.gear.includes(id);
-      if (owned) add(text(this, x + 400, y + 10, 'Owned', 13, PAL.muted).setOrigin(0.5, 0));
-      else add(button(this, x + 346, y + 2, 96, 34, 'Buy', () => this.buy(id), { enabled: save.coins >= item.price }));
+      const tx = x + 20 + (i % 3) * 145;
+      const ty = 196 + Math.floor(i / 3) * 124;
+      add(card(this, tx, ty, 130, 116, needed.includes(id)));
+      const show = () => detail.setText(`${item.name}: ${item.desc}${needed.includes(id) ? ` · needed for ${mountain(save.mountain).name}` : ''}`);
+      add(this.add.zone(tx, ty, 130, 116).setOrigin(0).setInteractive()).on('pointerover', show).on('pointerup', show);
+      drawItemIcon(add(this.add.graphics()).setPosition(tx + 49, ty + 6), id, 0, 0);
+      add(text(this, tx + 65, ty + 46, item.name, 13, PAL.deep, '600').setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(118));
+      add(button(this, tx + 15, ty + 84, 100, 28, `Buy · ${item.price}`, () => this.buy(id), { enabled: save.coins >= item.price }));
     });
-    const turn = (d: number) => () => {
-      this.shopPage += d;
-      this.render();
-    };
-    add(button(this, x + 20, 545, 110, 34, '‹ Previous', turn(-1), { enabled: this.shopPage > 0 }));
-    add(text(this, x + 230, 562, `Page ${this.shopPage + 1} of ${pages}`, 14, PAL.muted).setOrigin(0.5));
-    add(button(this, x + 330, 545, 110, 34, 'Next ›', turn(1), { enabled: this.shopPage < pages - 1 }));
   }
 
   private renderPack(add: Add): void {

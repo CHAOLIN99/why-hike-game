@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { drawHiker, type Hat, type HikerDef } from '../art/hiker';
-import { drawBird, drawShrub, drawTree } from '../art/nature';
+import { drawBird, drawIce, drawPlant, drawRock, drawTree } from '../art/nature';
 import { mulberry32 } from '../art/noise';
 import { PAL } from '../art/palette';
+import type { Land } from '../game/mountains';
 import { text } from '../ui/widgets';
 
 const VIEW_W = 1280;
@@ -19,6 +20,9 @@ export interface TrailWorld {
   /** Trees stop at the treeline; low shrubs go a little higher. */
   treelineM: number;
   shrublineM: number;
+  /** Snow and glacier lie above this height. */
+  snowM: number;
+  land: Land;
   /** What passing hikers say, to someone climbing and to someone descending. */
   greetings: { up: string[]; down: string[] };
 }
@@ -73,12 +77,20 @@ export class TrailLife {
         if (this.nearHut(x, 130)) continue;
         // Trees thin out and shrink towards the treeline, like the larches above Fuji's 5th Station.
         const below = Phaser.Math.Clamp((world.treelineM - alt) / 200, 0, 1);
-        const y = world.groundY(x) + 6 + rnd() * 6;
+        const ground = world.groundY(x);
+        const y = ground + 6 + rnd() * 6;
+        const { land } = world;
         if (rnd() < below * 0.55) {
           const h = (40 + rnd() * 50) * (0.45 + 0.55 * below);
-          drawTree(g, x, y, h, (rnd() - 0.5) * 6 + (below < 0.5 ? 3 : 0), rnd() < 0.5 ? 2 : 3);
-        } else if (alt < world.shrublineM && rnd() < 0.18) {
-          drawShrub(g, x, y - 4, 14 + rnd() * 12);
+          drawTree(g, land.tree, x, y, h, (rnd() - 0.5) * 6 + (below < 0.5 ? 3 : 0));
+        } else if (alt >= world.snowM) {
+          // Rock still breaks through the snow here and there.
+          if (land.ice && rnd() < 0.1) drawIce(g, land.ice, x, ground + 2, 14 + rnd() * 26);
+          else if (rnd() < 0.05) drawRock(g, land.rock, x, ground + 4, 8 + rnd() * 10);
+        } else if (alt < world.shrublineM) {
+          if (rnd() < 0.18) drawPlant(g, land.plant, x, y - 4, 14 + rnd() * 12);
+        } else if (rnd() < 0.2) {
+          drawRock(g, land.rock, x, ground + 4, 6 + rnd() * 10);
         }
       }
       this.chunks.push({ g, x0, x1: x0 + CHUNK });

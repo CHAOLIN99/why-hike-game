@@ -16,6 +16,20 @@ export interface Stop {
   kind: 'hut' | 'camp' | 'landmark';
 }
 
+/** The route's own landscape, so each country looks like itself. */
+export interface Land {
+  /** The skyline behind the route. */
+  backdrop: 'foothills' | 'savanna' | 'needles' | 'strata' | 'domes' | 'walls';
+  /** Trees below the treeline. */
+  tree: 'larch' | 'rainforest' | 'spruce' | 'pine' | 'none';
+  /** Plants between the treeline and the shrubline. */
+  plant: 'dwarfLarch' | 'groundsel' | 'meadow' | 'tussock' | 'none';
+  /** What lies on bare ground above the plants. */
+  rock: 'scoria' | 'scree' | 'moraine';
+  /** What stands on the snow. */
+  ice?: 'crevasses' | 'seracs' | 'penitentes';
+}
+
 export interface Mountain {
   id: MountainId;
   name: string;
@@ -34,6 +48,7 @@ export interface Mountain {
   summitBonus: number;
   treelineM: number;
   shrublineM: number;
+  land: Land;
   /** What passing hikers say, to someone climbing and to someone descending. */
   greetings: { up: string[]; down: string[] };
   /** Streams cross the trail below this height (none on dry or glaciated routes). */
@@ -72,6 +87,8 @@ const FUJI: Mountain = {
   // Larch and pine thin out just above the 5th Station; low shrubs reach a little higher.
   treelineM: 2500,
   shrublineM: 2750,
+  // Japanese larch forest gives way to wind-bent dwarf larch, then bare volcanic scoria.
+  land: { backdrop: 'foothills', tree: 'larch', plant: 'dwarfLarch', rock: 'scoria' },
   // Climbers on Fuji greet each other; those coming down cheer on those going up.
   greetings: { up: ['Konnichiwa!', 'Good morning!', 'Nice pace!'], down: ['Ganbatte!', 'Konnichiwa!', 'Enjoy the climb!'] },
   thief: 'large-billed crow',
@@ -114,6 +131,8 @@ const KILIMANJARO: Mountain = {
   // Rainforest gives way to heath and moorland around 2,800 m; little grows above 4,000 m.
   treelineM: 2800,
   shrublineM: 4000,
+  // Montane rainforest, then the heath and moorland of giant groundsels and lobelias, above the savanna plains.
+  land: { backdrop: 'savanna', tree: 'rainforest', plant: 'groundsel', rock: 'scree' },
   // "Jambo!" (hello); "Pole pole!" (slowly, slowly) is what everyone says to climbers on Kilimanjaro.
   greetings: { up: ['Jambo!', 'Habari?', 'Jambo!'], down: ['Pole pole!', 'Jambo!', 'Pole pole!'] },
   // Karanga Camp (3,995 m) is the last water point on the Machame Route.
@@ -165,6 +184,8 @@ const MONT_BLANC: Mountain = {
   // The tram stops above the Chamonix treeline; only low alpine shrubs grow around it.
   treelineM: 2200,
   shrublineM: 2600,
+  // Spruce in the Chamonix valley, alpine meadow, the granite Aiguilles, and crevassed glacier on the Dôme.
+  land: { backdrop: 'needles', tree: 'spruce', plant: 'meadow', rock: 'scree', ice: 'crevasses' },
   greetings: { up: ['Bonjour !', 'Salut !', 'Bonjour !'], down: ['Bon courage !', 'Bonjour !', 'Courage !'] },
   streamBelowM: 3200,
   thief: 'alpine chough',
@@ -213,6 +234,8 @@ const MATTERHORN: Mountain = {
   // Above Zermatt the larches end around 2,300 m; only low shrubs and grass around Schwarzsee.
   treelineM: 2300,
   shrublineM: 2700,
+  // Arolla pine and larch below Zermatt's meadows, under a skyline of Valais four-thousanders.
+  land: { backdrop: 'needles', tree: 'pine', plant: 'meadow', rock: 'scree' },
   // Swiss German hellos; climbers coming down wish you "Bergheil!", the old summit greeting.
   greetings: { up: ['Grüezi!', 'Hoi!', 'Grüezi!'], down: ['Bergheil!', 'Grüezi!', 'Hopp!'] },
   thief: 'alpine chough',
@@ -257,6 +280,8 @@ const ACONCAGUA: Mountain = {
   // A dry Andean valley: no trees at all, and low steppe shrubs only near the trailhead.
   treelineM: 2500,
   shrublineM: 3500,
+  // The dry Horcones valley: striped rock, tussock grass, and penitentes, the Andes' blades of snow.
+  land: { backdrop: 'strata', tree: 'none', plant: 'tussock', rock: 'scree', ice: 'penitentes' },
   greetings: { up: ['¡Hola!', '¡Buen día!', '¡Hola!'], down: ['¡Vamos!', '¡Hola!', '¡Suerte!'] },
   // Glacier streams run past Confluencia and Plaza de Mulas.
   streamBelowM: 4400,
@@ -307,6 +332,8 @@ const DENALI: Mountain = {
   // Nothing grows on the glacier.
   treelineM: 0,
   shrublineM: 0,
+  // The Kahiltna Glacier: crevasses all the way, under the Alaska Range's great snow domes.
+  land: { backdrop: 'domes', tree: 'none', plant: 'none', rock: 'scree', ice: 'crevasses' },
   greetings: { up: ['Hey!', 'Morning!', 'Climb on!'], down: ['Climb safe!', 'Good luck up there!', 'Hey!'] },
   thief: 'raven',
   profile: [
@@ -354,6 +381,8 @@ const K2: Mountain = {
   summitBonus: 500,
   treelineM: 0,
   shrublineM: 0,
+  // The rubble-covered Godwin-Austen Glacier, its ice pinnacles, and Karakoram granite spires.
+  land: { backdrop: 'needles', tree: 'none', plant: 'none', rock: 'moraine', ice: 'seracs' },
   // High-altitude porters from Baltistan; "Shabash!" is Urdu for "well done!".
   greetings: { up: ['Salaam!', 'Hello!', 'Salaam!'], down: ['Shabash!', 'Salaam!', 'Good luck!'] },
   thief: 'yellow-billed chough',
@@ -407,6 +436,8 @@ const EVEREST: Mountain = {
   summitBonus: 800,
   treelineM: 0,
   shrublineM: 0,
+  // Khumbu moraine, the seracs of the Icefall, and long ice walls like Nuptse's.
+  land: { backdrop: 'walls', tree: 'none', plant: 'none', rock: 'moraine', ice: 'seracs' },
   // Sherpa greetings; "Bistarai!" is Nepali for "slowly!".
   greetings: { up: ['Namaste!', 'Tashi delek!', 'Namaste!'], down: ['Bistarai!', 'Namaste!', 'Tashi delek!'] },
   thief: 'yellow-billed chough',
