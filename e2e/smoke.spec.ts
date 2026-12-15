@@ -24,6 +24,9 @@ test('title → base camp → climb → turn back → result pays coins', async 
   await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['BaseCamp']);
   await page.screenshot({ path: 'test-results/1-base-camp.png' });
+  // Moss walks at normal speed; the default hiker's slower walk leaves the distance check no margin.
+  await page.mouse.click(200, 414);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!).hiker)).toBe(2);
 
   await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['Climb']);
