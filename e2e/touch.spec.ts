@@ -93,3 +93,199 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   expect((await climb(page)).inHut).toBe(false);
   expect(errors).toEqual([]);
 });
+
+/** Tap the on-screen control labelled `label` (its text starts so) through the touch screen, where a player would. */
+const tap = async (page: Page, sceneKey: string, label: string) => {
+  const at = await page.evaluate(
+    ([sceneKey, label]) => {
+      const s = (window as any).__game.scene.getScene(sceneKey);
+      const all: any[] = [];
+      const walk = (list: any[]) => list.forEach((o) => (all.push(o), o.list && o.visible !== false && walk(o.list)));
+      walk(s.children.list);
+      const t = all.find((o) => o.type === 'Text' && o.visible && o.text.startsWith(label));
+      if (!t) return null;
+      const b = t.getBounds();
+      return { x: b.centerX, y: b.centerY };
+    },
+    [sceneKey, label],
+  );
+  expect(at, `"${label}" on ${sceneKey}`).not.toBeNull();
+  await page.touchscreen.tap(at!.x, at!.y);
+};
+
+/** The loop is asleep, and Phaser takes in newly drawn buttons on the next frame: step one first. */
+const tapClimb = async (page: Page, label: string) => {
+  await step(page, 0);
+  await tap(page, 'Climb', label);
+};
+
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!));
+const active = (page: Page, key: string) => page.evaluate((key) => (window as any).__game.scene.isActive(key), key);
+const climbState = (page: Page) =>
+  page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    const b = s.body;
+    return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
+  });
+/** Hold fingers at the given points for `frames` frames, then lift them all. */
+const hold = async (page: Page, cdp: any, points: { x: number; y: number }[], frames: number) => {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points.map((p, id) => ({ ...p, id })) });
+  await step(page, frames);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await step(page, 1);
+};
+/** Stand at a hut or camp door and tap the prompt above it. */
+const enterStop = async (page: Page, i: number) => {
+  await page.evaluate((i) => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.encounters = []; // jumping ahead would otherwise trip the trail events in between
+    s.x = s.m.stops.filter((st: any) => st.kind !== 'landmark')[i].x + 40;
+    s.y = s.groundY(s.x);
+    s.cameras.main.setLerp(1, 1);
+  }, i);
+  await step(page, 2);
+  const p = await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    const b = s.doorPrompt.getBounds();
+    return { x: b.centerX - s.cameras.main.worldView.x, y: b.centerY - s.cameras.main.worldView.y };
+  });
+  await page.touchscreen.tap(p.x, p.y);
+  await step(page, 0);
+};
+
+test('touch only: every control from the title to a hut, a camp, an event and the result', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/');
+  // Fuji already summited, so Kilimanjaro is open and Mont Blanc is the first locked peak.
+  await page.evaluate(() => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 1000, hiker: 0, summits: ['Mount Fuji'], runs: 1, mountain: 'fuji', pack: {}, gear: [], muted: true })));
+  await page.reload();
+  await expect.poll(() => active(page, 'Title')).toBe(true);
+  await tap(page, 'Title', 'Back to base camp');
+  await expect.poll(() => active(page, 'BaseCamp')).toBe(true);
+
+  // Base camp: hiker, sound, both shop tabs, item details, buying, and the mountain picker.
+  await tap(page, 'BaseCamp', 'Moss');
+  expect((await saved(page)).hiker).toBe(2);
+  await tap(page, 'BaseCamp', 'Sound on / off');
+  expect((await saved(page)).muted).toBe(false);
+  await tap(page, 'BaseCamp', 'Gear');
+  await tap(page, 'BaseCamp', 'Down jacket');
+  await tap(page, 'BaseCamp', 'Down jacket'); // a second tap on the tile must not buy it
+  await tap(page, 'BaseCamp', 'Down jacket:'); // the detail line is text only
+  expect((await saved(page)).coins).toBe(1000);
+  await tap(page, 'BaseCamp', 'Buy · 90');
+  expect((await saved(page)).gear).toEqual(['downJacket']);
+  await tap(page, 'BaseCamp', 'Food & aid');
+  for (const price of [15, 12, 30, 50]) await tap(page, 'BaseCamp', `Buy · ${price}`);
+  const bought = await saved(page);
+  expect(bought.pack).toEqual({ riceBall: 1, water: 1, firstAid: 1, meds: 1 });
+  expect(bought.coins).toBe(1000 - 90 - 15 - 12 - 30 - 50);
+  await tap(page, 'BaseCamp', '›');
+  expect((await saved(page)).mountain).toBe('kilimanjaro');
+  await tap(page, 'BaseCamp', '›');
+  expect((await saved(page)).mountain, 'a locked peak is shown, not chosen').toBe('kilimanjaro');
+  await tap(page, 'BaseCamp', 'Locked');
+  expect(await active(page, 'BaseCamp'), 'a locked peak cannot be started').toBe(true);
+  await tap(page, 'BaseCamp', '‹');
+  await tap(page, 'BaseCamp', '‹');
+  expect((await saved(page)).mountain).toBe('fuji');
+  await page.screenshot({ path: 'test-results/touch-5-base-camp.png' });
+  await tap(page, 'BaseCamp', 'Start the climb');
+  await expect.poll(() => active(page, 'Climb')).toBe(true);
+  await page.evaluate(() => (window as any).__game.loop.sleep());
+  await step(page);
+  const cdp = await page.context().newCDPSession(page);
+
+  // Walk right, walk left, then sprint: a second finger on Sprint while the first walks.
+  let s = await climbState(page);
+  await hold(page, cdp, [{ x: 1000, y: 300 }], 25);
+  const walked = (await climbState(page)).x - s.x;
+  expect(walked, 'walk right').toBeGreaterThan(40);
+  s = await climbState(page);
+  await hold(page, cdp, [{ x: 40, y: 300 }], 10);
+  expect((await climbState(page)).x, 'walk left').toBeLessThan(s.x);
+  s = await climbState(page);
+  await hold(page, cdp, [{ x: 1000, y: 300 }, { x: 1035, y: 663 }], 25);
+  const sprint = await climbState(page);
+  expect(sprint.x - s.x, 'sprint is faster than walking').toBeGreaterThan(walked * 1.15);
+  expect(sprint.stamina, 'sprinting tires').toBeLessThan(s.stamina);
+
+  // Each item card uses its item.
+  await page.evaluate(() => Object.assign((window as any).__game.scene.getScene('Climb').body, { hunger: 40, thirst: 40, health: 50, ams: 0.6 }));
+  for (const [i, stat] of [[0, 'hunger'], [1, 'thirst'], [2, 'health']] as const) {
+    await page.touchscreen.tap(436 + i * 104, 662);
+    expect((await climbState(page))[stat], stat).toBeGreaterThan(stat === 'health' ? 50 : 40);
+  }
+  await page.touchscreen.tap(436 + 3 * 104, 662);
+  expect((await climbState(page)).ams, 'medicine').toBeLessThan(0.6);
+  expect((await climbState(page)).pack).toEqual({ riceBall: 0, water: 0, firstAid: 0, meds: 0 });
+
+  // Sit, then walking gets you up; the jacket goes on and off.
+  await tapClimb(page, 'Sit');
+  expect((await climbState(page)).resting).toBe(true);
+  await hold(page, cdp, [{ x: 1000, y: 300 }], 2);
+  expect((await climbState(page)).resting, 'walking gets you up').toBe(false);
+  await tapClimb(page, 'Jacket');
+  expect((await climbState(page)).layers).toBe(true);
+  await tapClimb(page, 'Jacket');
+  expect((await climbState(page)).layers).toBe(false);
+
+  // A trail event: its choices are buttons.
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('rockfall'));
+  s = await climbState(page);
+  await tapClimb(page, 'Wait for it to stop');
+  const after = await climbState(page);
+  expect(after.inEvent, 'the event closes').toBe(false);
+  expect(after.paused).toBe(false);
+  expect(after.minutes).toBe(s.minutes + 30);
+
+  // The 6th Station hut: rest, buy, stay the night, leave.
+  await enterStop(page, 0);
+  expect((await climbState(page)).inHut).toBe(true);
+  s = await climbState(page);
+  await tapClimb(page, 'Rest inside');
+  expect((await climbState(page)).minutes).toBe(s.minutes + 30);
+  await tapClimb(page, 'Buy');
+  expect((await climbState(page)).pack.riceBall).toBe(1);
+  await tapClimb(page, 'Stay the night');
+  expect((await climbState(page)).minutes % 1440, 'woken at 06:00').toBe(6 * 60);
+  await page.screenshot({ path: 'test-results/touch-6-hut.png' });
+  await tapClimb(page, 'Leave');
+  expect((await climbState(page)).inHut).toBe(false);
+
+  // Pause, then turn back: the result screen, and back to base camp.
+  await tapClimb(page, 'Pause');
+  expect((await climbState(page)).paused).toBe(true);
+  await tapClimb(page, 'Turn back');
+  await page.evaluate(() => (window as any).__game.loop.wake());
+  await expect.poll(() => active(page, 'Result')).toBe(true);
+  await page.screenshot({ path: 'test-results/touch-7-result.png' });
+  await tap(page, 'Result', 'Back to base camp');
+  await expect.poll(() => active(page, 'BaseCamp')).toBe(true);
+
+  // Kilimanjaro's first crew camp: fill bottles, rest, sleep, leave.
+  await tap(page, 'BaseCamp', '›');
+  await tap(page, 'BaseCamp', 'Food & aid');
+  await tap(page, 'BaseCamp', 'Buy · 12');
+  await tap(page, 'BaseCamp', 'Start the climb');
+  await expect.poll(() => active(page, 'Climb')).toBe(true);
+  await page.evaluate(() => (window as any).__game.loop.sleep());
+  await step(page);
+  await page.evaluate(() => ((window as any).__game.scene.getScene('Climb').pack.water = 0));
+  await enterStop(page, 0);
+  expect((await climbState(page)).inHut).toBe(true);
+  await tapClimb(page, 'Fill your bottles');
+  expect((await climbState(page)).pack.water).toBeGreaterThan(0);
+  s = await climbState(page);
+  await tapClimb(page, 'Rest in the tent');
+  expect((await climbState(page)).minutes).toBe(s.minutes + 30);
+  await tapClimb(page, 'Sleep until 06:00');
+  expect((await climbState(page)).minutes % 1440).toBe(6 * 60);
+  await page.screenshot({ path: 'test-results/touch-8-camp.png' });
+  await tapClimb(page, 'Leave');
+  expect((await climbState(page)).inHut).toBe(false);
+  expect(errors).toEqual([]);
+});
