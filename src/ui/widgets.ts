@@ -42,7 +42,8 @@ export function button(
   const t = text(scene, w / 2, h / 2, label, 14, primary ? PAL.card : PAL.deep, '600').setOrigin(0.5);
   const c = scene.add.container(x, y, [g, t]).setSize(w, h).setAlpha(enabled ? 1 : 0.4);
   if (enabled) {
-    c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
+    // A container's tap area is measured from its centre, so shift it by half to cover what is drawn.
+    c.setInteractive(new Phaser.Geom.Rectangle(w / 2, h / 2, w, h), Phaser.Geom.Rectangle.Contains);
     c.input!.cursor = 'pointer';
     c.on('pointerover', () => draw(true));
     c.on('pointerout', () => draw(false));
