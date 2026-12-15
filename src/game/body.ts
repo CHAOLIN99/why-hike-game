@@ -217,6 +217,7 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
     hunger: clamp(b.hunger + (e.hunger ?? 0)),
     thirst: clamp(b.thirst + (e.thirst ?? 0)),
     stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b)),
+    ams: clamp(b.ams - (e.ams ?? 0), 1),
   };
 }
 

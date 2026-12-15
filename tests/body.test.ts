@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, SHIVER, sleepAtStop, tickBody, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { ITEMS } from '../src/game/items';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
@@ -103,6 +104,16 @@ describe('applyEffect', () => {
     const hurt = { ...freshBody(), health: 20 };
     expect(applyEffect(hurt, { health: 40 }, 'warm').health).toBe(60);
     expect(applyEffect(hurt, { health: 40 }, 'medic').health).toBe(80);
+  });
+
+  it('altitude medicine eases the sickness but does not acclimatize', () => {
+    const sick = { ...freshBody(5000), ams: 0.95 };
+    const dosed = applyEffect(sick, ITEMS.meds.effect!, 'fast');
+    expect(dosed.ams).toBeCloseTo(0.55);
+    expect(dosed.ceilingM).toBe(5000);
+    expect(severeAms(dosed.ams, 6000)).toBe(false);
+    // Still 1,000 m above the ceiling: it builds back up within the hour.
+    expect(hour({ altitudeM: 6000 }, dosed).ams).toBeCloseTo(1);
   });
 });
 

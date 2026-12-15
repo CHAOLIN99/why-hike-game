@@ -1,14 +1,16 @@
 import type { Trait } from './body';
 
-export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'rainJacket' | 'boots' | 'headlamp' | 'filter' | 'downJacket' | 'crampons' | 'oxygen';
+export type ItemId = 'riceBall' | 'energyBar' | 'water' | 'sportsDrink' | 'firstAid' | 'meds' | 'rainJacket' | 'boots' | 'headlamp' | 'filter' | 'downJacket' | 'crampons' | 'oxygen';
 
-export type Use = 'eat' | 'drink' | 'heal';
+export type Use = 'eat' | 'drink' | 'heal' | 'meds';
 
 export interface Effect {
   hunger?: number;
   thirst?: number;
   stamina?: number;
   health?: number;
+  /** Altitude sickness eased, 0..1. */
+  ams?: number;
 }
 
 export interface Item {
@@ -19,7 +21,7 @@ export interface Item {
   /** kg */
   weight: number;
   kind: 'consumable' | 'gear';
-  /** Which key uses it during a climb: Q eats, E drinks, F heals. */
+  /** Which key uses it during a climb: Q eats, E drinks, F heals, G takes altitude medicine. */
   use?: Use;
   desc: string;
   effect?: Effect;
@@ -33,6 +35,8 @@ export const ITEMS: Record<ItemId, Item> = {
   water: { name: 'Water, 1 L', short: 'Water', price: 12, weight: 1.0, kind: 'consumable', use: 'drink', desc: 'Water +45', effect: { thirst: 45 }, verb: 'Drank some water' },
   sportsDrink: { name: 'Sports drink', short: 'Sports drink', price: 18, weight: 0.6, kind: 'consumable', use: 'drink', desc: 'Water +30 · Stamina +20', effect: { thirst: 30, stamina: 20 }, verb: 'Drank a sports drink' },
   firstAid: { name: 'First-aid kit', short: 'First aid', price: 30, weight: 0.3, kind: 'consumable', use: 'heal', desc: 'Health +40', effect: { health: 40 }, verb: 'Used a first-aid kit' },
+  // Dexamethasone eases the symptoms for a while but does not acclimatize you: only going down cures.
+  meds: { name: 'Altitude medicine', short: 'Medicine', price: 50, weight: 0.05, kind: 'consumable', use: 'meds', desc: 'Altitude sickness eased, not cured', effect: { ams: 0.4 }, verb: 'Took altitude medicine' },
   rainJacket: { name: 'Rain jacket', short: 'Rain jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
   boots: { name: 'Better boots', short: 'Boots', price: 80, weight: 0, kind: 'gear', desc: 'Faster, sure-footed, half fall damage' },
   headlamp: { name: 'Headlamp', short: 'Headlamp', price: 40, weight: 0.1, kind: 'gear', desc: 'See the trail after dark' },
@@ -42,8 +46,8 @@ export const ITEMS: Record<ItemId, Item> = {
   crampons: { name: 'Crampons & ice axe', short: 'Crampons', price: 150, weight: 1.4, kind: 'gear', desc: 'For glaciers, from Mont Blanc on' },
 };
 
-/** Hotbar order: food first, then drinks, then medical. */
-export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid'];
+/** Hotbar order: food first, then drinks, then first aid and medicine. */
+export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid', 'meds'];
 export const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
 
 /** Day pack capacity in kg; the warm hiker carries 20% more. Above 70% of it the hiker slows down. */
@@ -51,7 +55,7 @@ export const packCapacity = (trait: Trait): number => (trait === 'warm' ? 9.6 : 
 
 export type Pack = Partial<Record<ItemId, number>>;
 
-const STAT: Record<Use, 'hunger' | 'thirst' | 'health'> = { eat: 'hunger', drink: 'thirst', heal: 'health' };
+const STAT: Record<Use, keyof Effect> = { eat: 'hunger', drink: 'thirst', heal: 'health', meds: 'ams' };
 
 /**
  * The item a key press uses: the biggest one that fits in what is missing, so little

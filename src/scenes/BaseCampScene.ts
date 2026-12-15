@@ -123,10 +123,10 @@ export class BaseCampScene extends Phaser.Scene {
   private renderShop(add: Add): void {
     const x = 380;
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
-    add(card(this, x, 140, 460, 436));
+    add(card(this, x, 140, 460, 450));
     SHOP_ORDER.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 145 + i * 36;
+      const y = 145 + i * 34;
       drawItemIcon(add(this.add.graphics()), id, x + 16, y + 2);
       add(text(this, x + 60, y + 1, item.name, 15, PAL.deep, '600'));
       add(text(this, x + 60, y + 18, item.desc, 12, PAL.muted));
@@ -146,7 +146,9 @@ export class BaseCampScene extends Phaser.Scene {
     const lines = CONSUMABLES.filter((id) => (save.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${save.pack[id]}`);
     // Short names, wrapped: with every piece of gear the full names run off the screen.
     const gear = save.gear.map((id) => ITEMS[id].short);
-    add(text(this, x + 20, 156, lines.length ? lines.join('\n') : 'Nothing to eat or drink yet.', 14, PAL.deep).setLineSpacing(6));
+    // Two columns, so every kind of food, drink and medicine fits above the gear line.
+    add(text(this, x + 20, 156, lines.length ? lines.slice(0, 3).join('\n') : 'Nothing to eat or drink yet.', 14, PAL.deep).setLineSpacing(6));
+    add(text(this, x + 190, 156, lines.slice(3).join('\n'), 14, PAL.deep).setLineSpacing(6));
     add(text(this, x + 20, 280, gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', 13, PAL.muted).setWordWrapWidth(340));
 
     const kg = packWeight(save.pack, save.gear);

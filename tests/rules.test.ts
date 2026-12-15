@@ -133,6 +133,10 @@ describe('pickItem', () => {
   it('finds nothing when that kind of item has run out', () => {
     expect(pickItem({ water: 0 }, 'drink', 50)).toBeUndefined();
   });
+
+  it('G takes altitude medicine whenever there is some', () => {
+    expect(pickItem({ meds: 1 }, 'meds', 0.2)).toBe('meds');
+  });
 });
 
 describe('hutPrice', () => {

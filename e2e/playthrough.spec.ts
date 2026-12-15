@@ -146,26 +146,29 @@ test('collapsing ends in a rescue that keeps the coins you had', async ({ page }
   expect(errors).toEqual([]);
 });
 
-test('keys: Q eats, E drinks, R sits, D gets up, S enters a hut where buying costs coins', async ({ page }) => {
+test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S enters a hut where buying costs coins', async ({ page }) => {
   test.setTimeout(120_000);
-  const errors = await openGame(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [] });
+  const errors = await openGame(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2, meds: 1 }, gear: [] });
   // Phaser reads key-ups in its own loop, so this test leaves the real loop running.
   const settle = () => page.waitForTimeout(300);
   const climb = () =>
     page.evaluate(() => {
       const s = (window as any).__game.scene.getScene('Climb');
-      return { hunger: s.body.hunger, thirst: s.body.thirst, resting: s.resting, paused: s.paused, pack: { ...s.pack } };
+      return { hunger: s.body.hunger, thirst: s.body.thirst, ams: s.body.ams, resting: s.resting, paused: s.paused, pack: { ...s.pack } };
     });
 
-  await page.evaluate(() => Object.assign((window as any).__game.scene.getScene('Climb').body, { hunger: 40, thirst: 40 }));
+  await page.evaluate(() => Object.assign((window as any).__game.scene.getScene('Climb').body, { hunger: 40, thirst: 40, ams: 0.8 }));
   await page.keyboard.press('q');
   await settle();
   await page.keyboard.press('e');
   await settle();
+  await page.keyboard.press('g');
+  await settle();
   let c = await climb();
   expect(c.hunger).toBeGreaterThan(70);
   expect(c.thirst).toBeGreaterThan(80);
-  expect(c.pack).toMatchObject({ riceBall: 1, water: 1 });
+  expect(c.ams).toBeLessThan(0.5);
+  expect(c.pack).toMatchObject({ riceBall: 1, water: 1, meds: 0 });
 
   await page.keyboard.press('r');
   await settle();

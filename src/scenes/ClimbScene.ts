@@ -41,10 +41,11 @@ const NIGHT_PRICE = 60;
 /** The hut door sits this far right of the station's x. */
 const DOOR_DX = 40;
 
-const USE_KEYS: { key: 'Q' | 'E' | 'F'; use: Use; label: string }[] = [
+const USE_KEYS: { key: 'Q' | 'E' | 'F' | 'G'; use: Use; label: string }[] = [
   { key: 'Q', use: 'eat', label: 'Eat' },
   { key: 'E', use: 'drink', label: 'Drink' },
   { key: 'F', use: 'heal', label: 'First aid' },
+  { key: 'G', use: 'meds', label: 'Medicine' },
 ];
 
 interface Rise {
@@ -164,7 +165,7 @@ export class ClimbScene extends Phaser.Scene {
     this.buildHud();
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,L,Q,E,F,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,SPACE,SHIFT,R,L,Q,E,F,G,ESC,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
     this.keys.S.on('down', () => this.toggleHut());
     this.keys.R.on('down', () => {
       if (this.paused || this.ended || !this.grounded) return;
@@ -381,8 +382,8 @@ export class ClimbScene extends Phaser.Scene {
     for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', 12, PAL.deep, '600')));
     this.statusText = fixed(text(this, 40, 542, '', 13, PAL.deep, '600'));
     USE_KEYS.forEach((_, i) => {
-      fixed(card(this, 486 + i * 104, 636, 96, 52));
-      this.slotTexts.push(fixed(text(this, 534 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
+      fixed(card(this, 388 + i * 104, 636, 96, 52));
+      this.slotTexts.push(fixed(text(this, 436 + i * 104, 662, '', 12, PAL.deep).setOrigin(0.5).setAlign('center')));
     });
     fixed(text(this, VIEW_W - 40, 690, 'A D walk · W jump · Shift sprint · R sit / stand · L jacket · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
     this.toastText = fixed(text(this, VIEW_W / 2, 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
@@ -390,7 +391,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private missing(use: Use): number {
-    return 100 - { eat: this.body.hunger, drink: this.body.thirst, heal: this.body.health }[use];
+    return use === 'meds' ? this.body.ams : 100 - { eat: this.body.hunger, drink: this.body.thirst, heal: this.body.health }[use];
   }
 
   private drawHud(): void {
@@ -437,12 +438,12 @@ export class ClimbScene extends Phaser.Scene {
     if (this.paused || this.ended) return;
     const id = pickItem(this.pack, use, this.missing(use));
     if (!id) {
-      this.toast({ eat: 'Nothing left to eat.', drink: 'Nothing left to drink.', heal: 'No first-aid kit left.' }[use]);
+      this.toast({ eat: 'Nothing left to eat.', drink: 'Nothing left to drink.', heal: 'No first-aid kit left.', meds: 'No altitude medicine left.' }[use]);
       return;
     }
     const item = ITEMS[id];
     this.body = applyEffect(this.body, item.effect ?? {}, this.def.trait);
-    sound.sfx(use);
+    sound.sfx(use === 'meds' ? 'heal' : use);
     this.pack[id] = (this.pack[id] ?? 1) - 1;
     this.toast(item.verb ?? item.name);
   }
@@ -460,14 +461,14 @@ export class ClimbScene extends Phaser.Scene {
     if (!this.paused) return;
     const c = this.add.container().setScrollFactor(0).setDepth(200);
     c.add(this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep, 0.25).setOrigin(0));
-    c.add(card(this, 440, 180, 400, 340));
-    c.add(text(this, 470, 206, 'Paused', 20, PAL.deep, '600'));
+    c.add(card(this, 440, 170, 400, 380));
+    c.add(text(this, 470, 196, 'Paused', 20, PAL.deep, '600'));
     const items = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${this.pack[id]}`);
     const gear = save.gear.map((id) => ITEMS[id].short);
-    c.add(text(this, 470, 246, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
-    c.add(button(this, 470, 450, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
+    c.add(text(this, 470, 236, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
+    c.add(button(this, 470, 486, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
     // After the summit there is no turning back: the only way is down.
-    if (!this.summited) c.add(button(this, 650, 450, 160, 40, 'Turn back', () => this.end('turnedBack')));
+    if (!this.summited) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.end('turnedBack')));
     this.pauseUi = c;
   }
 
@@ -563,7 +564,7 @@ export class ClimbScene extends Phaser.Scene {
     if (hut) CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
       const price = hutPrice(item.price, this.m, st.m);
-      const y = 296 + i * 50;
+      const y = 296 + i * 42;
       const icon = this.add.graphics();
       drawItemIcon(icon, id, 392, y + 2);
       c.add(icon);
@@ -737,7 +738,7 @@ export class ClimbScene extends Phaser.Scene {
     this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'You are overheating. Press L to take off your jacket.' : 'You are overheating. Slow down and drink.');
     this.once('blisters', this.body.blisters, 'Blisters. A first-aid kit (F) or a night\'s sleep fixes them; better boots prevent them.');
     this.once('frostbite', this.body.frostbite > 0, 'Frostbite: you will not get that health back on this climb. Warm up now.');
-    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now.');
+    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now; medicine (G) buys time.');
     this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
 
     if (this.encounters.length && this.x >= this.encounters[0].x && this.grounded) this.openEvent(this.encounters.shift()!.id);

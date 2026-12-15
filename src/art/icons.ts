@@ -59,6 +59,13 @@ export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: numb
       g.fillRect(x + 14, y + 11, 4, 13);
       g.fillRect(x + 9.5, y + 15.5, 13, 4);
       break;
+    case 'meds': // a blister pack of pills
+      g.fillStyle(PAL.card, 1);
+      g.fillRoundedRect(x + 5, y + 6, 22, 22, 3);
+      g.strokeRoundedRect(x + 5, y + 6, 22, 22, 3);
+      g.fillStyle(PAL.steel, 1);
+      for (const [dx, dy] of [[11, 12], [21, 12], [11, 22], [21, 22]]) g.fillCircle(x + dx, y + dy, 3);
+      break;
     case 'rainJacket': // jacket with hood and zip
       g.fillStyle(PAL.sky, 1);
       shape(g, [{ x: x + 10, y: y + 6 }, { x: x + 22, y: y + 6 }, { x: x + 30, y: y + 14 }, { x: x + 26, y: y + 18 }, { x: x + 24, y: y + 15 }, { x: x + 24, y: y + 29 }, { x: x + 8, y: y + 29 }, { x: x + 8, y: y + 15 }, { x: x + 6, y: y + 18 }, { x: x + 2, y: y + 14 }]);
