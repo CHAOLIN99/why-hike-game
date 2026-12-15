@@ -6,7 +6,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
@@ -663,7 +663,7 @@ export class ClimbScene extends Phaser.Scene {
 
     // Horizontal: every condition that slows a real hiker slows this one.
     let speed = sprinting ? SPRINT : WALK;
-    if (this.def.trait === 'fast') speed *= 1.15;
+    speed *= traitSpeed(this.def.trait);
     if (gear('boots')) speed *= 1.08;
     if (heavy) speed *= 0.85;
     if (b.stamina < 15) speed *= 0.8;
@@ -682,7 +682,7 @@ export class ClimbScene extends Phaser.Scene {
     if (this.resting && jump) this.resting = false; // W while sitting gets up rather than jumping
     else if (this.grounded && jump) {
       if (b.stamina >= JUMP_COST) {
-        this.vy = -JUMP_V * (heavy ? 0.9 : 1) * (b.stamina < 20 ? 0.85 : 1);
+        this.vy = -JUMP_V * traitJump(this.def.trait) * (heavy ? 0.9 : 1) * (b.stamina < 20 ? 0.85 : 1);
         this.grounded = false;
         this.airTop = this.y;
         b.stamina -= JUMP_COST;

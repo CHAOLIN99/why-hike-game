@@ -58,7 +58,7 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
 **Body temperature** (warmth, 0–100) is a fifth HUD gauge, comfortable from 35 to 65 (two ticks mark the band). It drifts toward a target set by the conditions, most of the way in half a game hour:
-- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, −15 in wind, −10 in falling snow, +15 in hot sun. Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
+- **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, −15 in wind, −10 in falling snow, +15 in hot sun (+25 for Moss, §13). Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
 - **Cold side:** below 25 the hiker **shivers** (−10% speed, stamina recovery ×0.7); below 10 **hypothermia** costs 10 health per hour. Climbing on the summit ridge of an 8,000 m peak at night needs the jacket: without it the target is about 15, standing still about 0.
 - **Hot side:** above 85 the hiker **overheats** and water drains ×2: the down jacket on a sunny trail does it within the hour.
 - Being **wet** still also chills a non-warm hiker (−4 health/h, §8).
@@ -153,15 +153,17 @@ coins = base × share_climbed                  (Fuji base 120; share = metres cl
 - **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear: crampons & ice axe from Mont Blanc on, and an oxygen system for Everest. Base camp will not start a climb without it.
 - **Gear tiers:** basic → good → pro (lighter and stronger). Upgrades are permanent.
 
-## 13. Hikers (original characters) 🟡
+## 13. Hikers (original characters) ✅ (as built)
+Every hiker has a perk and a drawback, shown on their base-camp card.
+
 | Hiker | Archetype | Perk | Drawback |
 |---|---|---|---|
-| Boulder (light pack, beanie, tallest) | Big, sturdy one | Cold resistant, +20% carry | Slower, shorter jump |
-| Zippy (sage pack, cap) | Hyper sprinter | +15% speed, cheap sprinting | Hunger drains faster |
-| Moss (olive pack, smallest) | Calm, efficient | Hunger/thirst drain −20% | Weaker in the heat |
-| Patch (light pack, headband) | The "medic" | Medical items +50% effective, recovers from illness faster | Lower base stamina |
+| Boulder (light pack, beanie, tallest) | Big, sturdy one | Wet clothes do not chill them; out of the sun they run 10 warmer; cold burns less food; carries 9.6 kg instead of 8 | Walks at 93%, jumps 10% weaker |
+| Zippy (sage pack, cap) | Hyper sprinter | Walks at 115%; sprinting costs 40% less stamina | Gets hungry 20% faster |
+| Moss (olive pack, smallest) | Calm, efficient | Food and water last 20% longer | Weaker in the heat: strong sun warms them by 25 instead of 15, so they overheat sooner |
+| Patch (light pack, headband) | The "medic" | First aid heals 50% more | 10 less stamina at most (90, or 75 when hungry) |
 
-Names are TBD. Every hiker can climb every mountain; the perks only change your strategy.
+Every hiker can climb every mountain; the perks and drawbacks only change your strategy.
 
 ## 14. Mountain ladder & MVP shop
 **Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.

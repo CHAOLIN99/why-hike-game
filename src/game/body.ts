@@ -1,6 +1,6 @@
 import type { Effect } from './items';
 
-/** Hiker perks (see HIKERS in src/art/hiker.ts). */
+/** Hiker perks and drawbacks (see HIKERS in src/art/hiker.ts). */
 export type Trait = 'warm' | 'fast' | 'efficient' | 'medic';
 
 /** Stats run 0..100, except wet, which runs 0..1. Health 0 means collapse. */
@@ -73,7 +73,7 @@ export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
 /**
  * The body temperature the hiker drifts towards: a mild day on the trail is 60. Thin cold
  * air takes 0.6 per 100 m above 2,000 m, night 15, wet clothes 15, wind chill 15, falling
- * snow 10; strong sun adds 15.
+ * snow 10; strong sun adds 15 (25 for the efficient hiker, who is weaker in the heat).
  * Climbing warms you, standing about cools you. The down jacket adds 35, so on a sunny
  * trail in it you overheat; the warm hiker holds 10 more out of the sun. In a hut or tent
  * you are comfortable.
@@ -81,7 +81,7 @@ export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
 export function warmthTarget(c: Pick<Conditions, 'activity' | 'hot' | 'night' | 'wind' | 'snow' | 'layers' | 'sheltered' | 'altitudeM' | 'trait'>, wet: number): number {
   if (c.sheltered) return 50;
   const effort = { sleep: 0, rest: -5, stand: -5, walk: 0, climb: 10, sprint: 15 }[c.activity];
-  return 60 - Math.max(0, c.altitudeM - 2000) * 0.006 - (c.night ? 15 : 0) - (wet > 0.5 ? 15 : 0) - (c.wind ? 15 : 0) - (c.snow ? 10 : 0) + (c.hot ? 15 : 0) + effort + (c.layers ? 35 : 0) + (c.trait === 'warm' && !c.hot ? 10 : 0);
+  return 60 - Math.max(0, c.altitudeM - 2000) * 0.006 - (c.night ? 15 : 0) - (wet > 0.5 ? 15 : 0) - (c.wind ? 15 : 0) - (c.snow ? 10 : 0) + (c.hot ? (c.trait === 'efficient' ? 25 : 15) : 0) + effort + (c.layers ? 35 : 0) + (c.trait === 'warm' && !c.hot ? 10 : 0);
 }
 
 /**
@@ -126,9 +126,15 @@ export function land(b: Body, dropPx: number, boots: boolean): Body {
 /** Recovery needs some food and water in you. */
 const fedAndWatered = (hunger: number, thirst: number) => hunger > 20 && thirst > 20;
 
-function maxStamina(b: Body): number {
-  return b.hunger < 30 ? 85 : 100;
+/** The medic is the least fit: 10 less stamina at most. */
+function maxStamina(b: Body, trait: Trait): number {
+  return (b.hunger < 30 ? 85 : 100) - (trait === 'medic' ? 10 : 0);
 }
+
+/** Walking speed multiplier by hiker: the fast one 115%, the big warm one 93%. */
+export const traitSpeed = (trait: Trait) => (trait === 'fast' ? 1.15 : trait === 'warm' ? 0.93 : 1);
+/** Jump strength multiplier by hiker: the big warm one jumps 10% weaker. */
+export const traitJump = (trait: Trait) => (trait === 'warm' ? 0.9 : 1);
 
 // Per real second.
 const STAMINA_RATE: Record<Activity, number> = { sleep: 20, rest: 14, stand: 7, walk: 3, climb: -1.5, sprint: -14 };
@@ -166,10 +172,12 @@ export function tickBody(b: Body, c: Conditions): Body {
   const hours = (c.dtSec * GAME_MIN_PER_SEC) / 60;
   const effort = { sleep: 0.4, rest: 0.7, stand: 1, walk: 1, climb: 1, sprint: 2 }[c.activity];
   const thrift = (c.trait === 'efficient' ? 0.8 : 1) * (b.stomachBug ? 2 : 1);
+  // The fast hiker burns through food 20% faster.
+  const appetite = c.trait === 'fast' ? 1.2 : 1;
   const w = weatherEffect(c);
   const thirstMul = w.thirst * (c.altitudeM > 3000 ? 1.3 : 1) * (b.warmth > OVERHEAT ? 2 : 1);
 
-  const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift * w.hunger);
+  const hunger = clamp(b.hunger - (HUNGER_PER_H * effort * hours + HUNGER_PER_M * c.gainM) * thrift * appetite * w.hunger);
   const thirst = clamp(b.thirst - (THIRST_PER_H * effort * hours + THIRST_PER_M * c.gainM) * thrift * thirstMul);
 
   // Fully soaked after half a game hour of rain without a jacket; dries over an hour.
@@ -189,7 +197,7 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (c.trait === 'fast' && c.activity === 'sprint') rate *= 0.6;
   if (rate > 0) rate *= w.recover * (wet > 0.5 ? 0.5 : 1) * (thirst < 30 ? 0.6 : 1) * (1 - 0.5 * ams) * (warmth < SHIVER ? 0.7 : 1);
   else rate *= w.spend;
-  const stamina = clamp(b.stamina + rate * c.dtSec, maxStamina({ ...b, hunger }));
+  const stamina = clamp(b.stamina + rate * c.dtSec, maxStamina({ ...b, hunger }, c.trait));
 
   let healthPerH = 0;
   if (hunger <= 0) healthPerH -= 10;
@@ -216,7 +224,7 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
     stomachBug: b.stomachBug && !e.health,
     hunger: clamp(b.hunger + (e.hunger ?? 0)),
     thirst: clamp(b.thirst + (e.thirst ?? 0)),
-    stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b)),
+    stamina: clamp(b.stamina + (e.stamina ?? 0), maxStamina(b, trait)),
     ams: clamp(b.ams - (e.ams ?? 0), 1),
   };
 }
@@ -233,7 +241,7 @@ const HUT_HEAL = 20;
 export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
   const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
-  return { ...after, wet: 0, stamina: maxStamina(after), health: clamp(after.health + heal, maxHealth(after)) };
+  return { ...after, wet: 0, stamina: maxStamina(after, trait), health: clamp(after.health + heal, maxHealth(after)) };
 }
 
 /** When a night's sleep ends. */
@@ -296,7 +304,7 @@ export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM:
     ceilingM: Math.max(b.ceilingM, Math.min(DEATH_ZONE_M, c.sleepM + (climbedHigh ? 800 : 600))),
     ams,
   };
-  return { body: { ...body, stamina: maxStamina(body) }, minutes: wake };
+  return { body: { ...body, stamina: maxStamina(body, c.trait) }, minutes: wake };
 }
 
 /** Health lost from a fall of `dropPx` pixels. Short hops are free. */

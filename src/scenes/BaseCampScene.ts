@@ -107,8 +107,9 @@ export class BaseCampScene extends Phaser.Scene {
       const g = add(this.add.graphics());
       drawHiker(g, h, { phase: 0, move: 0, airborne: false, vy: 0 });
       g.setPosition(x + 44, y + 86).setScale(h.scale);
-      add(text(this, x + 90, y + 26, h.name, 16, PAL.deep, '600'));
-      add(text(this, x + 90, y + 52, h.perk, 13, PAL.muted));
+      add(text(this, x + 90, y + 20, h.name, 16, PAL.deep, '600'));
+      add(text(this, x + 90, y + 46, `+ ${h.perk}`, 13, PAL.muted));
+      add(text(this, x + 90, y + 66, `− ${h.drawback}`, 13, PAL.muted));
       if (!selected) {
         const zone = add(this.add.zone(x, y, 320, 100).setOrigin(0).setInteractive({ cursor: 'pointer' }));
         zone.on('pointerup', () => {

@@ -90,6 +90,7 @@ export class TrailLife {
       name: 'hiker',
       trait: 'warm',
       perk: '',
+      drawback: '',
       pack: Math.floor(Math.random() * 4) as HikerDef['pack'],
       hat: HATS[Math.floor(Math.random() * HATS.length)],
       scale: 0.9 + Math.random() * 0.16,
