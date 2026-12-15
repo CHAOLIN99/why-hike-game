@@ -7,7 +7,7 @@ import { ClimbScene } from './scenes/ClimbScene';
 import { ResultScene } from './scenes/ResultScene';
 
 const game = new Phaser.Game({
-  type: Phaser.WEBGL,
+  type: Phaser.AUTO, // WebGL where there is one, else a plain canvas, so no visitor gets a blank page
   parent: 'game',
   width: 1280,
   height: 720,
