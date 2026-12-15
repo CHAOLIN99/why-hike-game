@@ -136,8 +136,6 @@ class Sound {
     }
   }
 
-  // ------------------------------------------------------------------
-
   private playChord(): void {
     const ctx = this.ctx!;
     const t = ctx.currentTime + 0.05;

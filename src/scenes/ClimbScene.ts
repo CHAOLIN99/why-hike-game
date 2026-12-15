@@ -9,7 +9,7 @@ import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
-import { placeEvents, trailEvent, type EventId } from '../game/events';
+import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
 import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
@@ -34,6 +34,7 @@ const PEAK_Y = 560;
 const PEAK_PARALLAX = 0.04;
 
 const DAY_START_MIN = 6 * 60;
+const isDark = (hour: number) => hour >= 18.5 || hour < 5;
 /** Base price of a night in a hut, with dinner and breakfast; scaled by hut altitude like everything else. */
 const NIGHT_PRICE = 60;
 
@@ -135,7 +136,7 @@ export class ClimbScene extends Phaser.Scene {
     this.buildRises();
     this.y = this.groundY(this.x);
 
-    // Backdrop: sun, Fuji's summit cone ahead, drifting ridges and clouds.
+    // Backdrop: sun, the mountain's silhouette ahead, drifting ridges and clouds.
     this.add.circle(VIEW_W - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
     this.peakGfx = drawPeak(this, PEAKS[this.m.peak], 330);
     for (let i = 0; i < 4; i++) this.clouds.push(makeCloud(this, 140 + i * 330, 110 + (i % 2) * 70, 70 + (i % 3) * 30));
@@ -193,9 +194,6 @@ export class ClimbScene extends Phaser.Scene {
     this.camStartY = cam.scrollY;
     this.toast(`${this.m.route}, ${this.m.startM.toLocaleString('en-US')} m. ${{ sun: 'Clear skies.', rain: 'It is raining.', wind: 'It is windy.', fog: 'It is foggy.', storm: 'A storm is blowing.' }[this.days[0].blocks[0]]}`);
   }
-
-  // ------------------------------------------------------------------
-  // Terrain
 
   private alt(x: number): number {
     return altAt(this.m, x);
@@ -365,9 +363,6 @@ export class ClimbScene extends Phaser.Scene {
     label(sx, sy - 54, `${this.m.summitName} · ${this.m.summitM.toLocaleString('en-US')} m`);
   }
 
-  // ------------------------------------------------------------------
-  // HUD
-
   private buildHud(): void {
     const fixed = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T): T => {
       o.setScrollFactor(0);
@@ -436,9 +431,6 @@ export class ClimbScene extends Phaser.Scene {
     } else if (!when) this.shown.delete(key);
   }
 
-  // ------------------------------------------------------------------
-  // Actions
-
   private useItem(use: Use): void {
     if (this.paused || this.ended) return;
     const id = pickItem(this.pack, use, this.missing(use));
@@ -480,7 +472,8 @@ export class ClimbScene extends Phaser.Scene {
   private openEvent(id: EventId): void {
     this.paused = true;
     this.resting = false;
-    const ev = trailEvent(id, { body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 }, { thief: this.m.thief, bottles: this.bottles, filter: save.gear.includes('filter') });
+    const now = (): Trail => ({ body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 });
+    const ev = trailEvent(id, now(), { thief: this.m.thief, bottles: this.bottles, filter: save.gear.includes('filter') });
     const c = this.add.container().setScrollFactor(0).setDepth(200);
     this.eventUi = c;
     c.add(this.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.deep, 0.25).setOrigin(0));
@@ -488,7 +481,7 @@ export class ClimbScene extends Phaser.Scene {
     c.add(text(this, 392, 228, ev.text, 16, PAL.deep, '600').setWordWrapWidth(496));
     ev.choices.forEach((ch, i) => {
       c.add(button(this, 392, 290 + i * 50, 496, 38, ch.label, () => {
-        const { trail, msg } = ch.pick({ body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 }, Math.random());
+        const { trail, msg } = ch.pick(now(), Math.random());
         Object.assign(this, { body: trail.body, pack: trail.pack, minutes: trail.minutes });
         if (trail.coins !== save.coins) {
           save.coins = trail.coins;
@@ -635,7 +628,7 @@ export class ClimbScene extends Phaser.Scene {
     const hour = this.hourOfDay();
     const sky = this.skyNow();
     // Mountains without a snowy route still get snow storms near 5,000 m.
-    return { ...weatherHere(sky, this.alt(this.x), this.m.snowM ?? 5000), hot: sky === 'sun' && hour >= 10 && hour < 15, cold: hour >= 18.5 || hour < 5 || this.alt(this.x) > 3300 };
+    return { ...weatherHere(sky, this.alt(this.x), this.m.snowM ?? 5000), hot: sky === 'sun' && hour >= 10 && hour < 15, cold: isDark(hour) || this.alt(this.x) > 3300 };
   }
 
   private hourOfDay(): number {
@@ -648,9 +641,6 @@ export class ClimbScene extends Phaser.Scene {
     return this.days[day].blocks[blockAt(this.minutes % 1440)];
   }
 
-  // ------------------------------------------------------------------
-  // Loop
-
   update(_time: number, deltaMs: number): void {
     if (this.paused || this.ended) return;
     const dt = Math.min(deltaMs, 50) / 1000;
@@ -661,7 +651,7 @@ export class ClimbScene extends Phaser.Scene {
     const sky = this.sky();
     const { rain, snow } = sky;
     const hour = this.hourOfDay();
-    const dark = hour >= 18.5 || hour < 5;
+    const dark = isDark(hour);
 
     const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0);
     if (dir) this.facing = dir;
@@ -685,7 +675,6 @@ export class ClimbScene extends Phaser.Scene {
     const dx = dir * speed * dt;
     this.x = Phaser.Math.Clamp(this.x + dx, 20, this.m.worldW - 20);
 
-    // Vertical.
     const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE);
     if (this.resting && jump) this.resting = false; // W while sitting gets up rather than jumping
     else if (this.grounded && jump) {
@@ -718,7 +707,6 @@ export class ClimbScene extends Phaser.Scene {
       }
     }
 
-    // Body.
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
     this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...sky, jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, boots: gear('boots'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
@@ -726,7 +714,6 @@ export class ClimbScene extends Phaser.Scene {
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
 
-    // Messages.
     const arrive = { hut: ' There is a hut here.', camp: ' Your crew has made camp here.', landmark: '' };
     for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`);
     const door = this.stationAtDoor();
@@ -759,21 +746,20 @@ export class ClimbScene extends Phaser.Scene {
       this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. Now down to ${descentStop(this.m).name} (A).`);
     } else if (this.summited && this.x <= descentStop(this.m).x + DOOR_DX) this.end('summit');
 
-    // Drawing.
     const targetMove = dir !== 0 && dx !== 0 ? 1 : 0;
     this.move += (targetMove - this.move) * Math.min(1, dt * 10);
     this.phase += Math.abs(dx) / 13;
     const stepIndex = Math.floor(this.phase / Math.PI); // one footfall per half stride
     if (this.grounded && stepIndex !== this.lastStep) sound.sfx('step');
     this.lastStep = stepIndex;
-    sound.setEnvironment({ altitudeM: this.alt(this.x), rain, birds: !rain && hour >= 5 && hour < 18.5 && this.alt(this.x) < 3200 });
+    sound.setEnvironment({ altitudeM: this.alt(this.x), rain, birds: !rain && !dark && this.alt(this.x) < 3200 });
     drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: this.move, airborne: !this.grounded, vy: this.vy, sitting: resting });
     this.hikerGfx.setPosition(this.x, this.y).setScale(this.facing * this.def.scale, this.def.scale);
 
     const cam = this.cameras.main;
     const lift = Math.max(0, this.camStartY - cam.scrollY);
     for (const c of this.groundChunks) c.g.setVisible(c.x1 > cam.scrollX && c.x0 < cam.scrollX + VIEW_W);
-    this.life.update(dt, cam, this.x, { daylight: hour >= 5 && hour < 18.5, rain });
+    this.life.update(dt, cam, this.x, { daylight: !dark, rain });
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(PEAK_X - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);
     for (const [i, c] of this.clouds.entries()) {
