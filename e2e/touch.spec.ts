@@ -260,6 +260,7 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   await tapClimb(page, 'Pause');
   expect((await climbState(page)).paused).toBe(true);
   await tapClimb(page, 'Turn back');
+  await step(page, 20); // the short goodbye toast before the result screen
   await page.evaluate(() => (window as any).__game.loop.wake());
   await expect.poll(() => active(page, 'Result')).toBe(true);
   await page.screenshot({ path: 'test-results/touch-7-result.png' });
