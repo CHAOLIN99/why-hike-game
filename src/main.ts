@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { css, PAL } from './art/palette';
-import { sound } from './audio/sound';
-import { persist, save } from './game/save';
+import { sound, toggleSound } from './audio/sound';
+import { save } from './game/save';
 import { BaseCampScene } from './scenes/BaseCampScene';
 import { ClimbScene } from './scenes/ClimbScene';
 import { ResultScene } from './scenes/ResultScene';
@@ -15,6 +15,8 @@ const game = new Phaser.Game({
   antialias: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [BaseCampScene, ClimbScene, ResultScene],
+  // A thumb walking while another taps Jump.
+  input: { activePointers: 3 },
 });
 
 // Browsers allow audio only after a user gesture; M toggles all sound and is remembered.
@@ -23,10 +25,7 @@ const startSound = () => sound.start();
 window.addEventListener('pointerdown', startSound, { once: true });
 window.addEventListener('keydown', startSound, { once: true });
 window.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() !== 'm' || e.repeat) return;
-  save.muted = !save.muted;
-  persist();
-  sound.setMuted(save.muted);
+  if (e.key.toLowerCase() === 'm' && !e.repeat) toggleSound();
 });
 
 // Dev-only handle for inspecting and stepping the game from the browser console.

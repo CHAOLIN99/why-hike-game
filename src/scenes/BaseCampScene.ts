@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { drawHiker, HIKERS } from '../art/hiker';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
-import { sound } from '../audio/sound';
+import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, SHOP_ORDER, type ItemId } from '../game/items';
@@ -68,7 +68,7 @@ export class BaseCampScene extends Phaser.Scene {
     this.renderPack(add);
 
     this.renderPeaks(add);
-    add(text(this, VIEW_W - 40, 60, 'M turns sound on or off', 12, PAL.muted).setOrigin(1, 0));
+    add(button(this, VIEW_W - 190, 62, 150, 28, 'Sound on / off (M)', toggleSound));
     const missing = missingGear(m, save.gear).map((id) => ITEMS[id].name.toLowerCase());
     const label = missing.length ? `You need ${missing.join(', ')}` : 'Start the climb  (Enter)';
     add(button(this, 860, 628, 380, 48, label, () => this.startClimb(), { primary: true, enabled: !missing.length }));

@@ -38,6 +38,8 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Enter hut | S at a station hut door | Inside: rest 30 min (dries you, refills stamina) and a hut shop |
 | Pause / pack / turn back | Esc or Tab | Pauses the game |
 
+**Touch screens ✅:** hold a finger left or right of the hiker to walk that way (a held mouse button does the same). Buttons at the bottom right: Sit, Jacket, Pause, Sprint (hold) and Jump. Tap an item card to use it, and the "Tap here · Enter the hut" prompt to go in. Base camp has a sound button. Every other screen is already buttons.
+
 **Movement feel:** grounded and weighty, not floaty. The trail never needs a jump: rises are smooth hills, 3–4× wider than tall, that you walk up. Steep ground slows you (65% speed at a 0.5 slope) and costs stamina. Falls over 150 px hurt; boots halve it.
 
 ## 4. Time & pacing 🟡
@@ -225,4 +227,4 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
   - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
 - **Phase 2, systems ✅:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, the descent, saving
 - **Phase 3, content:** Kilimanjaro → Everest, full shop, gear tiers, balancing the economy
-- **Phase 4, polish:** animation, sound, title screen, touch controls and a mobile wrapper
+- **Phase 4, polish:** animation, sound, title screen, touch controls ✅ and a mobile wrapper
