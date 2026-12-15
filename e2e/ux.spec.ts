@@ -65,7 +65,7 @@ for (const id of MOUNTAINS) {
 
     await page.goto('/');
     // Every gear item owned so the shop shows "Owned" rows, and a full pack.
-    const gear = ['rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
+    const gear = ['rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen', 'expeditionPack'];
     await page.evaluate(([id, summits, gear]) => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 5000, hiker: 0, summits, mountain: id, gear, pack: { riceBall: 4, energyBar: 2, water: 3, sportsDrink: 2, firstAid: 2, meds: 1 } })), [id, ALL_SUMMITS, gear] as const);
     await page.reload();
     await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);

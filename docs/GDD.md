@@ -137,8 +137,8 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 | A stream (only if you carry bottles, and only where streams really cross the trail: Kilimanjaro below 4,000 m, since Karanga is the last water point; Mont Blanc below 3,200 m; Aconcagua below 4,400 m. Fuji, the Matterhorn, Denali, K2 and Everest are dry or frozen) | Fill your bottles back up: untreated, a 1-in-2 chance of a stomach bug; through the water filter, safe · Walk on |
 
 ## 11. Inventory & weight 🟡
-- Backpacks have a **weight capacity**: day pack 8 kg · trekking pack 15 kg · expedition pack 25 kg.
-- **Load above 70%:** jumps are shorter, stamina drains faster, and falls do more damage.
+- Backpacks have a **weight capacity** ✅: day pack 8 kg (everyone starts with one) · **trekking pack** 15 kg (70 coins, weighs 1.5 kg) · **expedition pack** 25 kg (160 coins, 2.5 kg; you trade in the trekking pack for it, so the shop shows one backpack row: the next one you do not have). The warm hiker carries 20% more in any of them.
+- **Load above 70%** ✅: you walk at 85% and jump 10% weaker.
 - **Worn gear** (boots, layers, gloves, crampons) goes in equipment slots and counts toward weight.
 - **Hotbar ✅:** 4 quick-use slots: Q food, E drink, F first aid, G altitude medicine.
 - Food is light vs heavy (energy bar 0.1 kg/+10 hunger vs canned stew 0.5 kg/+35 hunger and warmth). Water is heavy (1 L = 1 kg), so filters and stoves pay off.
@@ -195,9 +195,9 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 - Heights: base camp, Camp 3 and the South Col agree across sources. Camps 1 and 2 follow Alan Arnette's Southeast Ridge list (19,500 ft / 5,943 m and 21,000 ft / 6,400 m); other sources give up to 6,065 m and 6,550 m, as camps move with the season.
 - Checked by simulation and `e2e/playthrough.spec.ts`: with oxygen and a night at each camp, the summit comes on day 5 with no altitude sickness. Without oxygen (not allowed in the game), the same plan would turn sick at 8,820 m. Rushing up from base camp with oxygen reaches the top at about 79 health.
 
-**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · altitude medicine (50 coins, 0.05 kg) · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
+**MVP shop (Phase 1):** energy bar · rice ball · 1 L water bottle · rain jacket · better boots · first-aid kit · altitude medicine (50 coins, 0.05 kg) · headlamp · water filter (45 coins, 0.3 kg, gear: stream water is safe) · down jacket (90 coins, 0.8 kg, gear, worn with L) · trekking pack and expedition pack (§11) · crampons & ice axe (gear, needed from Mont Blanc on) · oxygen system (gear, needed for Everest)
 
-**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, a blister pack of pills, jacket, boot, headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
+**Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, a blister pack of pills, jacket, boot, a backpack (taller for the expedition pack), headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.

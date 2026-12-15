@@ -695,7 +695,7 @@ export class ClimbScene extends Phaser.Scene {
     const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) || pointerDir;
     if (dir) this.facing = dir;
     const sprinting = dir !== 0 && (k.SHIFT.isDown || this.touchSprint) && b.stamina > 5 && !b.sprain;
-    const heavy = packWeight(this.pack, save.gear) > packCapacity(this.def.trait) * 0.7;
+    const heavy = packWeight(this.pack, save.gear) > packCapacity(this.def.trait, save.gear) * 0.7;
 
     // Horizontal: every condition that slows a real hiker slows this one.
     let speed = sprinting ? SPRINT : WALK;

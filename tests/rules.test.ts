@@ -3,7 +3,7 @@ import { altAt, descentStop, hutPrice, isUnlocked, MOUNTAINS, missingGear, mount
 import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
-import { packWeight, pickItem, refillBottles } from '../src/game/items';
+import { packCapacity, packWeight, pickItem, refillBottles, shopItems, wear } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather, weatherHere, weatherSpeed, type Sky } from '../src/game/weather';
 
@@ -115,6 +115,28 @@ describe('refillBottles', () => {
 describe('packWeight', () => {
   it('adds consumables and worn gear', () => {
     expect(packWeight({ water: 2, riceBall: 1 }, ['rainJacket'])).toBe(2.6);
+  });
+});
+
+describe('backpacks', () => {
+  it('carry 8 kg, 15 in a trekking pack and 25 in an expedition pack; the warm hiker 20% more', () => {
+    expect(packCapacity('fast', [])).toBe(8);
+    expect(packCapacity('warm', [])).toBe(9.6);
+    expect(packCapacity('fast', ['boots', 'trekkingPack'])).toBe(15);
+    expect(packCapacity('warm', ['expeditionPack'])).toBe(30);
+  });
+
+  it('the expedition pack trades in the trekking pack, and its own weight counts', () => {
+    const gear = wear(wear(['boots'], 'trekkingPack'), 'expeditionPack');
+    expect(gear).toEqual(['boots', 'expeditionPack']);
+    expect(packWeight({}, gear)).toBe(2.5);
+  });
+
+  it('the shop shows one backpack row: the next one you do not have', () => {
+    const packs = (gear: Parameters<typeof shopItems>[0]) => shopItems(gear).filter((id) => id.endsWith('Pack'));
+    expect(packs([])).toEqual(['trekkingPack']);
+    expect(packs(['trekkingPack'])).toEqual(['expeditionPack']);
+    expect(packs(['expeditionPack'])).toEqual(['expeditionPack']);
   });
 });
 

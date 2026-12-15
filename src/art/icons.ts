@@ -59,6 +59,19 @@ export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: numb
       g.fillRect(x + 14, y + 11, 4, 13);
       g.fillRect(x + 9.5, y + 15.5, 13, 4);
       break;
+    case 'trekkingPack': // a backpack with a lid and a front pocket; the expedition one is taller
+    case 'expeditionPack': {
+      const top = id === 'expeditionPack' ? 2 : 8;
+      g.fillStyle(PAL.sky, 1);
+      g.fillRoundedRect(x + 8, y + top, 16, 29 - top, 5);
+      g.strokeRoundedRect(x + 8, y + top, 16, 29 - top, 5);
+      g.fillStyle(PAL.steel, 1);
+      g.fillRoundedRect(x + 8, y + top, 16, 6, 3);
+      g.fillStyle(PAL.card, 1);
+      g.fillRoundedRect(x + 11, y + 19, 10, 7, 2);
+      g.strokeRoundedRect(x + 11, y + 19, 10, 7, 2);
+      break;
+    }
     case 'meds': // a blister pack of pills
       g.fillStyle(PAL.card, 1);
       g.fillRoundedRect(x + 5, y + 6, 22, 22, 3);
