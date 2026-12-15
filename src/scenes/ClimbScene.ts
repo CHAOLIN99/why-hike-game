@@ -146,8 +146,10 @@ export class ClimbScene extends Phaser.Scene {
     this.add.circle(VIEW_W - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
     this.peakGfx = drawPeak(this, PEAKS[this.m.peak], 330);
     for (let i = 0; i < 4; i++) this.clouds.push(makeCloud(this, 140 + i * 330, 110 + (i % 2) * 70, 70 + (i % 3) * 30));
-    this.ridges.push(makeRidge(this, { y: 500, amp: 110, period: 1600, alpha: 0.22, color: PAL.sky, factor: 0.08, seed: 3, viewW: VIEW_W }));
-    this.ridges.push(makeRidge(this, { y: 520, amp: 130, period: 1100, alpha: 0.32, color: PAL.sky, factor: 0.2, seed: 8, viewW: VIEW_W }));
+    this.ridges.push(makeRidge(this, { y: 500, amp: 110, period: 1600, alpha: 0.22, color: PAL.sky, factor: 0.08, seed: 3, viewW: VIEW_W, shape: this.m.land.backdrop }));
+    // The savanna lies far below; nearer, Kilimanjaro's own foothills.
+    const near = this.m.land.backdrop === 'savanna' ? 'foothills' : this.m.land.backdrop;
+    this.ridges.push(makeRidge(this, { y: 520, amp: 130, period: 1100, alpha: 0.32, color: PAL.sky, factor: 0.2, seed: 8, viewW: VIEW_W, shape: near }));
 
     this.buildGround();
     this.buildStops();
@@ -158,6 +160,8 @@ export class ClimbScene extends Phaser.Scene {
       huts: this.m.stops.map((st) => st.x),
       treelineM: this.m.treelineM,
       shrublineM: this.m.shrublineM,
+      snowM: this.m.snowM ?? Infinity,
+      land: this.m.land,
       greetings: this.m.greetings,
     });
     this.hikerGfx = this.add.graphics().setDepth(10);

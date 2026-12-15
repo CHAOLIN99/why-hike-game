@@ -56,13 +56,13 @@ export const ITEMS: Record<ItemId, Item> = {
 export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid', 'meds'];
 const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'trekkingPack', 'expeditionPack', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
 
-/** What the base-camp shop lists: one backpack row, the next upgrade you do not have yet. */
+/** What the base-camp shop sells: what you do not have yet, and only the next backpack up. */
 export const shopItems = (gear: ItemId[]): ItemId[] =>
   SHOP_ORDER.filter((id) => {
-    const upgrade = SHOP_ORDER.find((u) => ITEMS[u].replaces === id);
     const base = ITEMS[id].replaces;
-    if (upgrade) return !gear.includes(id) && !gear.includes(upgrade);
-    return !base || gear.includes(base) || gear.includes(id);
+    if (gear.includes(id)) return false;
+    if (base) return gear.includes(base);
+    return !SHOP_ORDER.some((u) => ITEMS[u].replaces === id && gear.includes(u));
   });
 
 /** Gear after buying `id`: an upgrade replaces what it upgrades. */

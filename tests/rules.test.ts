@@ -132,11 +132,13 @@ describe('backpacks', () => {
     expect(packWeight({}, gear)).toBe(2.5);
   });
 
-  it('the shop shows one backpack row: the next one you do not have', () => {
+  it('the shop sells only what you do not have, and one backpack: the next one up', () => {
     const packs = (gear: Parameters<typeof shopItems>[0]) => shopItems(gear).filter((id) => id.endsWith('Pack'));
     expect(packs([])).toEqual(['trekkingPack']);
     expect(packs(['trekkingPack'])).toEqual(['expeditionPack']);
-    expect(packs(['expeditionPack'])).toEqual(['expeditionPack']);
+    expect(packs(['expeditionPack'])).toEqual([]);
+    expect(shopItems(['boots'])).not.toContain('boots');
+    expect(shopItems(['boots'])).toContain('riceBall');
   });
 });
 
