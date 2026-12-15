@@ -30,9 +30,14 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   const cdp = await page.context().newCDPSession(page);
   const x0 = (await climb(page)).x;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 1000, y: 300 }] });
-  await page.waitForTimeout(1500);
+  // Step 30 frames by hand while the finger is down: CI's frame rate is too low to rely on.
+  await page.evaluate(() => {
+    const g = (window as any).__game;
+    let t = performance.now();
+    for (let i = 0; i < 30; i++) g.scene.update((t += 40), 40);
+  });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  expect((await climb(page)).x).toBeGreaterThan(x0 + 20); // headless frames are slow, so a short walk
+  expect((await climb(page)).x).toBeGreaterThan(x0 + 80);
 
   await page.touchscreen.tap(1175, 663);
   await expect.poll(async () => (await climb(page)).grounded, { intervals: [50] }).toBe(false);
