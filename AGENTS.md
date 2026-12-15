@@ -8,7 +8,7 @@
 - `npm run check`: typecheck, unit tests, dead-code (knip), duplication (jscpd), agent-doc budget. Run before saying anything is done.
 - `npm run test:e2e`: Playwright smoke test, a layout check of every mountain's screens, a touch-screen climb, and a bot that climbs every mountain up and back down, in random weather and in a week of storms (starts its own server)
 - `npm run build`
-- CI (`.github/workflows/ci.yml`) runs `npm run check` and the smoke test on every PR; screenshots are uploaded as an artifact.
+- CI (`.github/workflows/ci.yml`) runs `npm run check` and every Playwright test on every PR; screenshots are uploaded as an artifact.
 
 ## Layout
 
