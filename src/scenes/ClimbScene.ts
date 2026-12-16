@@ -647,6 +647,9 @@ export class ClimbScene extends Phaser.Scene {
       onUse: () => this.toggleHut(),
     });
     this.room = { st: door.st, ui };
+    // "There is a hut here" and other trail news don't belong inside.
+    this.tweens.killTweensOf(this.toastText);
+    this.toastText.setAlpha(0);
   }
 
   /** What standing at each place in a hut offers, as its prompt says. */
