@@ -158,7 +158,6 @@ export class ClimbScene extends Phaser.Scene {
     this.buildRises();
     this.y = this.groundY(this.x);
 
-    // Backdrop: sun, the mountain's silhouette ahead, drifting ridges and clouds.
     this.sun = this.add.circle(this.scale.width - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
     this.peakGfx = drawPeak(this, PEAKS[this.m.peak], 330);
     for (let i = 0; i < 4; i++) this.clouds.push(makeCloud(this, 140 + i * 330, 110 + (i % 2) * 70, 70 + (i % 3) * 30));
@@ -310,7 +309,6 @@ export class ClimbScene extends Phaser.Scene {
     g.fillRect(x0, top, x1 - x0, HUT_H);
     g.lineStyle(1, PAL.sky, 0.8);
     for (let x = x0 + 16; x < x1; x += 16) g.lineBetween(x, top, x, y);
-    // Windows between the doors.
     for (let x = x0 + 64; x <= x1 - 92; x += 52) {
       g.fillStyle(PAL.sky, 0.7);
       g.fillRect(x, top + 30, 28, 26);
@@ -1037,7 +1035,7 @@ export class ClimbScene extends Phaser.Scene {
     this.life.update(dt, cam, this.x, { daylight: !dark, rain });
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(this.scale.width * 0.62 - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);
-    // The silhouette is the summit still ahead: it fades over the last fifth of the climb, so you don't see it from its own top.
+    // The silhouette is the summit ahead, so it fades out before you stand on it.
     this.peakGfx.setAlpha(Phaser.Math.Clamp((this.m.summitM - this.alt(this.x)) / ((this.m.summitM - this.m.startM) * 0.2), 0, 1));
     for (const [i, c] of this.clouds.entries()) {
       c.x -= dt * (6 + i * 2);
@@ -1067,7 +1065,6 @@ export class ClimbScene extends Phaser.Scene {
     // Darkness fades in from 17:30 and out again by 06:00.
     const darkness = Math.max(Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1), Phaser.Math.Clamp((6 - hour) / 1.5, 0, 1));
     this.night.setAlpha(darkness * (gear('headlamp') ? 0.3 : 0.55) + (rain || snow ? 0.05 : 0));
-    // Cloud cover and night hide the sun.
     this.sun.setAlpha(rain || snow || sky.fog || sky.whiteout ? 0 : PAL.sunAlpha * (1 - darkness));
     this.drawHud();
   }

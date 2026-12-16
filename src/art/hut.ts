@@ -40,29 +40,25 @@ export interface RoomPlan {
   floor: number;
   doors: number[];
   counter: number;
-  table: number;
   beds: number;
 }
 
 /**
  * The inside of a mountain hut, side on: a timber room far taller than anyone in it,
- * windows on the back wall, the shop counter with its shelves, a table with two chairs,
- * and two tiers of sleeping platforms laid with futons.
+ * windows on the back wall, the shelves behind the counter, and two tiers of sleeping
+ * platforms. The counter and table go in front of the people, drawn by the caller.
  */
 export function drawRoom(g: Phaser.GameObjects.Graphics, p: RoomPlan): void {
   const { left, right, ceiling, floor } = p;
-  // Back wall of vertical boards.
   g.fillStyle(PAL.card, 1);
   g.fillRect(left, 0, right - left, floor);
   g.lineStyle(1, PAL.sky, 0.6);
   for (let x = left + 24; x < right; x += 24) g.lineBetween(x, ceiling, x, floor);
-  // Ceiling with its beams.
   g.fillStyle(PAL.sky, 0.55);
   g.fillRect(left, 0, right - left, ceiling);
   g.fillStyle(PAL.steel, 1);
   g.fillRect(left, ceiling - 10, right - left, 12);
   for (let x = 40; x < 1280; x += 200) g.fillRect(x, ceiling - 10, 14, 34);
-  // Windows looking out at the slope.
   for (const wx of [520, 800]) {
     g.fillStyle(PAL.bg, 1);
     g.fillRect(wx - 50, 150, 100, 80);
@@ -72,7 +68,7 @@ export function drawRoom(g: Phaser.GameObjects.Graphics, p: RoomPlan): void {
     g.strokeRect(wx - 50, 150, 100, 80);
     g.lineBetween(wx, 150, wx, 230);
   }
-  // Floorboards, on down behind the HUD strip.
+  // The floor runs on down behind the HUD strip, so no gap shows on a tall screen.
   g.fillStyle(PAL.sky, 1);
   g.fillRect(left, floor, right - left, 400);
   g.lineStyle(2, PAL.steel, 1);
@@ -112,7 +108,6 @@ function drawBunks(g: Phaser.GameObjects.Graphics, x: number, floor: number): vo
   g.fillStyle(PAL.steel, 1);
   g.fillRect(x - 114, floor - 160, 6, 160);
   g.fillRect(x + 108, floor - 160, 6, 160);
-  // Ladder at the near end.
   g.lineStyle(3, PAL.steel, 1);
   g.lineBetween(x + 126, floor, x + 126, floor - 150);
   g.lineBetween(x + 146, floor, x + 146, floor - 150);
@@ -130,7 +125,7 @@ export function drawCounter(g: Phaser.GameObjects.Graphics, x: number, floor: nu
   g.fillRect(x - 120, floor - 42, 240, 8);
 }
 
-/** A low table with a chair at each side; people sit on the chairs. */
+/** A table with a chair at each side. */
 export function drawTable(g: Phaser.GameObjects.Graphics, x: number, floor: number): void {
   g.fillStyle(PAL.steel, 1);
   g.fillRect(x - 60, floor - 50, 120, 8);
@@ -141,7 +136,6 @@ export function drawTable(g: Phaser.GameObjects.Graphics, x: number, floor: numb
     g.fillRect(cx - 16, floor - 26, 32, 6);
     g.fillRect(cx - 14, floor - 20, 4, 20);
     g.fillRect(cx + 10, floor - 20, 4, 20);
-    // The backrest stands on the side away from the table.
     g.fillRect(cx + side * 14 - 2, floor - 66, 4, 42);
   }
 }
