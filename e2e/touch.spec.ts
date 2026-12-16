@@ -125,7 +125,7 @@ const climbState = (page: Page) =>
   page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
     const b = s.body;
-    return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
+    return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, staying: !!s.stay, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
   });
 /** Hold fingers at the given points for `frames` frames, then lift them all. */
 const hold = async (page: Page, cdp: any, points: { x: number; y: number }[], frames: number) => {
@@ -246,11 +246,21 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   await enterStop(page, 0);
   expect((await climbState(page)).inHut).toBe(true);
   s = await climbState(page);
+  // A rest plays out with the menu closed, so it can't be started again until it ends.
   await tapClimb(page, 'Rest inside');
+  await step(page, 25);
+  const mid = await climbState(page);
+  expect(mid.staying && !mid.inHut, 'resting, menu closed').toBe(true);
+  expect(mid.minutes).toBeGreaterThan(s.minutes);
+  expect(mid.minutes).toBeLessThan(s.minutes + 30);
+  await step(page, 150);
   expect((await climbState(page)).minutes).toBe(s.minutes + 30);
+  expect((await climbState(page)).inHut, 'back to the menu when the rest ends').toBe(true);
   await tapClimb(page, 'Buy');
   expect((await climbState(page)).pack.riceBall).toBe(1);
   await tapClimb(page, 'Stay the night');
+  expect((await climbState(page)).staying, 'asleep for a moment').toBe(true);
+  await step(page, 80);
   expect((await climbState(page)).minutes % 1440, 'woken at 06:00').toBe(6 * 60);
   await page.screenshot({ path: 'test-results/touch-6-hut.png' });
   await tapClimb(page, 'Leave');
@@ -281,9 +291,17 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   await tapClimb(page, 'Fill your bottles');
   expect((await climbState(page)).pack.water).toBeGreaterThan(0);
   s = await climbState(page);
+  // Stopped early, a rest counts only the minutes spent.
   await tapClimb(page, 'Rest in the tent');
-  expect((await climbState(page)).minutes).toBe(s.minutes + 30);
+  await step(page, 25);
+  await tapClimb(page, 'Stop resting');
+  const cut = await climbState(page);
+  expect(cut.staying).toBe(false);
+  expect(cut.inHut).toBe(true);
+  expect(cut.minutes).toBeGreaterThan(s.minutes);
+  expect(cut.minutes).toBeLessThan(s.minutes + 30);
   await tapClimb(page, 'Sleep until 06:00');
+  await step(page, 80);
   expect((await climbState(page)).minutes % 1440).toBe(6 * 60);
   await page.screenshot({ path: 'test-results/touch-8-camp.png' });
   await tapClimb(page, 'Leave');
