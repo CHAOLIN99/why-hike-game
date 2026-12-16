@@ -2,7 +2,7 @@
 
 A 2D survival hiking game in your browser. Guide a stick-figure hiker up eight of the world's famous mountains, on their real routes and at their real heights. Keep your hiker fed, watered, warm and breathing, earn coins, and buy better gear for the next, harder peak.
 
-**▶ Play it now: https://claude.ai/artifact/8doC3R9L18eFjEvNxMCfr9**
+**▶ Play it now: https://chaolin99.github.io/why-hike-game/**
 
 Works on a computer with a keyboard, and on phones and tablets by touch. On a phone, hold it sideways.
 
