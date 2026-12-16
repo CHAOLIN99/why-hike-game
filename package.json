@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
-    "build:page": "npm run build && node scripts/build-page.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint:dead": "knip",
