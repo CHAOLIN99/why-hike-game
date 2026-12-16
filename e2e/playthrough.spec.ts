@@ -93,6 +93,7 @@ for (const plan of PLANS) for (const storms of [false, true]) {
             // The hut shop's Buy buttons follow CONSUMABLES (rice ball, energy bar, water, ...).
             while (door.kind === 'hut' && (s.pack.water ?? 0) < s.bottles) s.hutUi.list.filter((o: any) => o.list?.some((t: any) => t.text === 'Buy'))[2].emit('pointerup');
             click(door.kind === 'hut' ? 'Stay the night' : 'Sleep until');
+            while (s.stay) g.scene.update((w.__t += 40), 40); // the short night scene
             notes.push(`slept at ${door.name}: day ${Math.floor(s.minutes / 1440) + 1}, altitude sickness ${s.body.ams.toFixed(2)}, water ${Math.round(s.body.thirst)}, health ${Math.round(s.body.health)}`);
             click('Leave');
             w.__slept.push(door.name);

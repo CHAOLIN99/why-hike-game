@@ -40,6 +40,10 @@ const DAY_START_MIN = 6 * 60;
 const isDark = (hour: number) => hour >= 18.5 || hour < 5;
 /** Base price of a night in a hut, with dinner and breakfast; scaled by hut altitude like everything else. */
 const NIGHT_PRICE = 60;
+/** A rest plays out in game time, fast enough that its half hour takes 5 s. */
+const REST_MIN_PER_SEC = 6;
+/** Seconds the hiker is shown asleep before morning. */
+const NIGHT_SEC = 2.5;
 
 /** A camp's tent door, or an Alpine refuge's, sits this far right of the station's x. */
 const DOOR_DX = 40;
@@ -90,6 +94,8 @@ export class ClimbScene extends Phaser.Scene {
   private toastText!: Phaser.GameObjects.Text;
   private pauseUi?: Phaser.GameObjects.Container;
   private hutUi?: Phaser.GameObjects.Container;
+  /** A rest or a night under way at a hut or camp: the panel is closed while it plays out, so it can't be stacked. */
+  private stay?: { st: Stop; from: Body; fromMin: number; elapsed: number; night: boolean; ui: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text };
   private eventUi?: Phaser.GameObjects.Container;
   /** Encounters still ahead on this climb, nearest first. */
   private encounters: { x: number; id: EventId }[] = [];
@@ -541,7 +547,7 @@ export class ClimbScene extends Phaser.Scene {
 
   private togglePause(): void {
     if (this.ended) return;
-    if (this.hutUi) {
+    if (this.hutUi || this.stay) {
       this.toggleHut();
       return;
     }
@@ -562,11 +568,11 @@ export class ClimbScene extends Phaser.Scene {
     this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
   }
 
-  /** A menu, dimming the whole screen and centred on it. */
-  private panel(): Phaser.GameObjects.Container {
+  /** A menu centred on the screen, dimming it unless the scene behind has to stay in view. */
+  private panel(dim = true): Phaser.GameObjects.Container {
     const dx = (this.scale.width - VIEW_W) / 2;
     const c = this.add.container(dx, 0).setScrollFactor(0).setDepth(200);
-    return c.add(this.add.rectangle(-dx, 0, this.scale.width, VIEW_H, PAL.deep, 0.25).setOrigin(0));
+    return dim ? c.add(this.add.rectangle(-dx, 0, this.scale.width, VIEW_H, PAL.deep, 0.25).setOrigin(0)) : c;
   }
 
   private openEvent(id: EventId): void {
@@ -613,6 +619,11 @@ export class ClimbScene extends Phaser.Scene {
   /** S at a hut door goes inside; S or Esc inside goes back out. */
   private toggleHut(): void {
     if (this.ended) return;
+    // A rest can be cut short; a night can't.
+    if (this.stay) {
+      if (!this.stay.night) this.endStay();
+      return;
+    }
     if (this.hutUi) {
       this.hutUi.destroy();
       this.hutUi = undefined;
@@ -651,26 +662,14 @@ export class ClimbScene extends Phaser.Scene {
     c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''} · Used to ${Math.round(b.ceilingM).toLocaleString('en-US')} m`, 14, PAL.deep));
     c.add(text(this, 888, 126, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
 
-    c.add(button(this, 392, 222, 240, 38, `${hut ? 'Rest inside' : 'Rest in the tent'} · ${HUT_REST_MIN} min`, () => {
-      this.body = restInHut(this.body, this.def.trait, st.m);
-      this.minutes += HUT_REST_MIN;
-      sound.sfx('rustle');
-      this.toast('You rest inside. Stamina restored and clothes dried.');
-      this.renderHut(st);
-    }, { primary: true }));
+    c.add(button(this, 392, 222, 240, 38, `${hut ? 'Rest inside' : 'Rest in the tent'} · ${HUT_REST_MIN} min`, () => this.startStay(st, false), { primary: true }));
     const night = hut ? hutPrice(NIGHT_PRICE, this.m, st.m) : 0;
     // Any time but the last hour before 06:00, which would be a night of minutes.
     const canSleep = this.hourOfDay() >= WAKE_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
     c.add(button(this, 648, 222, 240, 38, hut ? `Stay the night · ${night}` : 'Sleep until 06:00', () => {
-      const r = sleepAtStop(this.body, { trait: this.def.trait, sleepM: st.m, dayMaxM: this.dayMaxM, minutes: this.minutes, meals: true });
       save.coins -= night;
       persist();
-      this.body = r.body;
-      this.minutes = r.minutes;
-      this.dayMaxM = st.m;
-      sound.sfx('rustle');
-      this.toast(`Dinner, a night's sleep and breakfast. Day ${Math.floor(this.minutes / 1440) + 1}, 06:00.`);
-      this.renderHut(st);
+      this.startStay(st, true);
     }, { enabled: canSleep && save.coins >= night }));
     c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${canSleep ? '' : ' (not after 05:00)'}.`, 12, PAL.muted));
 
@@ -702,6 +701,68 @@ export class ClimbScene extends Phaser.Scene {
     }
     c.add(button(this, 392, hut ? 568 : 306, 160, 38, `Leave${keyHint('  (S)')}`, () => this.toggleHut()));
     c.setScrollFactor(0, 0, true);
+  }
+
+  /** Closes the panel and shows the hiker sitting, or asleep, at the hut or tent while the rest or night plays out. */
+  private startStay(st: Stop, night: boolean): void {
+    const doorX = this.doorHere()?.x ?? this.x;
+    // Inside a Fuji hut, against its pale wall: in the dark doorway the hiker would vanish.
+    const sitX = this.across(st) ? doorX + Math.sign(st.x - doorX) * 44 : doorX;
+    this.hutUi?.destroy();
+    this.hutUi = undefined;
+    this.doorPrompt.setVisible(false);
+    const ui = this.panel(false);
+    ui.add(card(this, 440, 150, 400, night ? 76 : 126));
+    const label = text(this, 470, 174, '', 16, PAL.deep, '600');
+    ui.add(label);
+    if (!night) ui.add(button(this, 470, 218, 220, 38, `Stop resting${keyHint('  (S)')}`, () => this.endStay(), { primary: true }));
+    ui.setScrollFactor(0, 0, true);
+    this.stay = { st, from: this.body, fromMin: this.minutes, elapsed: 0, night, ui, label };
+    drawHiker(this.hikerGfx, this.def, { phase: 0, move: 0, airborne: false, vy: 0, sitting: true, asleep: night });
+    this.hikerGfx.setPosition(sitX, this.groundY(sitX));
+    sound.sfx('rustle');
+    this.tickStay(0);
+  }
+
+  /** Only the ground chunks on screen are drawn; the camera may still be settling while you rest. */
+  private showGround(): void {
+    const cam = this.cameras.main;
+    for (const c of this.groundChunks) c.g.setVisible(c.x1 > cam.scrollX && c.x0 < cam.scrollX + this.scale.width);
+  }
+
+  private tickStay(dt: number): void {
+    this.showGround();
+    const s = this.stay!;
+    if (s.night) {
+      s.elapsed += dt;
+      s.label.setText(`Asleep at ${s.st.name} until 06:00`);
+      if (s.elapsed >= NIGHT_SEC) this.endStay();
+      return;
+    }
+    s.elapsed = Math.min(s.elapsed + dt * REST_MIN_PER_SEC, HUT_REST_MIN);
+    this.body = restInHut(s.from, this.def.trait, s.st.m, s.elapsed);
+    this.minutes = s.fromMin + s.elapsed;
+    s.label.setText(`Resting · ${Math.floor(s.elapsed)} of ${HUT_REST_MIN} min`);
+    this.drawHud();
+    if (s.elapsed >= HUT_REST_MIN) this.endStay();
+  }
+
+  /** The rest or night is over, or the rest was stopped: back on your feet, and back to the hut's menu. */
+  private endStay(): void {
+    const s = this.stay!;
+    this.stay = undefined;
+    s.ui.destroy();
+    if (s.night) {
+      const r = sleepAtStop(this.body, { trait: this.def.trait, sleepM: s.st.m, dayMaxM: this.dayMaxM, minutes: this.minutes, meals: true });
+      this.body = r.body;
+      this.minutes = r.minutes;
+      this.dayMaxM = s.st.m;
+      this.toast(`Dinner, a night's sleep and breakfast. Day ${Math.floor(this.minutes / 1440) + 1}, 06:00.`);
+    } else this.toast(s.elapsed >= HUT_REST_MIN ? 'You rest inside. Stamina restored and clothes dried.' : `You get up after ${Math.floor(s.elapsed)} min.`);
+    drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: 0, airborne: false, vy: 0 });
+    this.hikerGfx.setPosition(this.x, this.y);
+    this.drawHud();
+    this.renderHut(s.st);
   }
 
   private end(how: Ending): void {
@@ -759,6 +820,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    if (this.stay) return this.tickStay(Math.min(deltaMs, 50) / 1000);
     if (this.paused || this.ended) return;
     const dt = Math.min(deltaMs, 50) / 1000;
     const k = this.keys;
@@ -895,7 +957,7 @@ export class ClimbScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     const lift = Math.max(0, this.camStartY - cam.scrollY);
-    for (const c of this.groundChunks) c.g.setVisible(c.x1 > cam.scrollX && c.x0 < cam.scrollX + this.scale.width);
+    this.showGround();
     this.life.update(dt, cam, this.x, { daylight: !dark, rain });
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(this.scale.width * 0.62 - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);

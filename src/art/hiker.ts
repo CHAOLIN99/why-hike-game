@@ -33,6 +33,8 @@ export interface Pose {
   vy: number;
   /** Resting: sitting on the ground with knees up and the pack set down. */
   sitting?: boolean;
+  /** Asleep where sitting: head down on the chest, with a small "z". */
+  asleep?: boolean;
 }
 
 interface P {
@@ -61,7 +63,7 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   const sit = pose.sitting ?? false;
   const hip: P = sit ? { x: -2, y: -8 } : { x: 0, y: -26 + bob };
   const neck: P = sit ? { x: -5, y: -28 } : { x: lean + 2, y: -46 + bob };
-  const head: P = sit ? { x: -4, y: -36 } : { x: lean + 4, y: -54 + bob };
+  const head: P = sit ? (pose.asleep ? { x: 1, y: -31 } : { x: -4, y: -36 }) : { x: lean + 4, y: -54 + bob };
 
   const leg = (k: number): P[] => {
     if (sit) return [hip, { x: k ? 6 : 9, y: k ? -17 : -19 }, { x: k ? 13 : 17, y: -2 }];
@@ -99,6 +101,7 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   stroke(g, leg(0), LINE, ink);
   g.fillStyle(ink, 1);
   g.fillCircle(head.x, head.y, 7.2);
+  if (pose.asleep) stroke(g, [{ x: 7, y: -48 }, { x: 13, y: -48 }, { x: 7, y: -42 }, { x: 13, y: -42 }], 1.4, ink);
 
   g.fillStyle(PAL.packs[def.pack], 1);
   g.lineStyle(1.6, ink, 1);

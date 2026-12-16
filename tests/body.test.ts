@@ -138,6 +138,22 @@ describe('restInHut', () => {
     expect(restInHut(hurt, 'fast', 2700).health).toBeCloseTo(50 + 2 + 20);
     expect(restInHut({ ...hurt, hunger: 10 }, 'fast', 2700).health).toBeCloseTo(50);
   });
+
+  it('cut short, gives that share of the rest: half an hour stopped at 15 min', () => {
+    const start = { ...freshBody(), wet: 1, stamina: 10, health: 50 };
+    const half = restInHut(start, 'fast', 2700, 15);
+    const full = restInHut(start, 'fast', 2700);
+    expect(half.wet).toBeCloseTo(0.5);
+    expect(half.stamina).toBeGreaterThan(start.stamina);
+    expect(half.stamina).toBeLessThan(full.stamina);
+    expect(half.health).toBeCloseTo(50 + 10); // half the hut's +20; wet, the chill cancels the resting heal
+    expect(half.hunger).toBeGreaterThan(full.hunger);
+  });
+
+  it('gives nothing for no time spent', () => {
+    const start = { ...freshBody(), wet: 1, stamina: 10, health: 50 };
+    expect(restInHut(start, 'fast', 2700, 0)).toMatchObject({ wet: 1, stamina: 10, health: 50 });
+  });
 });
 
 describe('altitude sickness', () => {

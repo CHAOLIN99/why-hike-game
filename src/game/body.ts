@@ -236,12 +236,20 @@ const HUT_HEAL = 20;
 /**
  * Resting inside a hut: out of the weather, so wet clothes dry, stamina refills and
  * health recovers far more than by the trail, while food and water drain at the
- * resting rate for the time spent.
+ * resting rate for the time spent. A rest cut short after some minutes gives that
+ * share of the drying, refill and healing, so stopping early is a fair trade.
  */
-export function restInHut(b: Body, trait: Trait, altitudeM: number): Body {
-  const after = tickBody(b, { dtSec: HUT_REST_MIN / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
-  const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL : 0;
-  return { ...after, wet: 0, stamina: maxStamina(after, trait), health: clamp(after.health + heal, maxHealth(after)) };
+export function restInHut(b: Body, trait: Trait, altitudeM: number, minutes = HUT_REST_MIN): Body {
+  const share = Math.min(minutes / HUT_REST_MIN, 1);
+  const after = tickBody(b, { dtSec: minutes / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
+  const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL * share : 0;
+  const top = maxStamina(after, trait);
+  return {
+    ...after,
+    wet: Math.min(after.wet, b.wet * (1 - share)),
+    stamina: after.stamina + (top - after.stamina) * share,
+    health: clamp(after.health + heal, maxHealth(after)),
+  };
 }
 
 /** When a night's sleep ends. */
