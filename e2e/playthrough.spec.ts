@@ -85,22 +85,40 @@ for (const plan of PLANS) for (const storms of [false, true]) {
             notes.push(`event at ${Math.round(s.alt(s.x))} m: ${s.eventUi.list[2].text}`);
             s.eventUi.list[s.eventUi.list.length - 1].emit('pointerup');
           }
+          // Inside a hut, walk (D right, A left) until standing at a place, then use it with S.
+          const walkTo = (spot: string, dir: number) => {
+            for (let k = 0; k < 2000 && s.room.ui.spot() !== spot; k++) {
+              s.keys.D.isDown = dir > 0;
+              s.keys.A.isDown = dir < 0;
+              g.scene.update((w.__t += 40), 40);
+            }
+            s.keys.D.isDown = s.keys.A.isDown = false;
+            s.toggleHut();
+          };
           const door = s.doorHere()?.st;
           if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
             s.toggleHut();
-            if (door.kind === 'camp' && (s.pack.water ?? 0) < s.bottles) click('Fill your bottles');
-            // At a hut, buy back up to the water carried from base camp: the descent needs it too.
-            // The hut shop's Buy buttons follow CONSUMABLES (rice ball, energy bar, water, ...).
-            while (door.kind === 'hut' && (s.pack.water ?? 0) < s.bottles) s.hutUi.list.filter((o: any) => o.list?.some((t: any) => t.text === 'Buy'))[2].emit('pointerup');
-            click(door.kind === 'hut' ? 'Stay the night' : 'Sleep until');
+            if (s.room) {
+              // At the counter, buy back up to the water carried from base camp: the descent needs it too.
+              // The shop's Buy buttons follow CONSUMABLES (rice ball, energy bar, water, ...).
+              walkTo('counter', 1);
+              while ((s.pack.water ?? 0) < s.bottles) s.hutUi.list.filter((o: any) => o.list?.some((t: any) => t.text === 'Buy'))[2].emit('pointerup');
+              s.toggleHut();
+              walkTo('beds', 1);
+            } else {
+              if ((s.pack.water ?? 0) < s.bottles) click('Fill your bottles');
+              click('Sleep until');
+            }
             while (s.stay) g.scene.update((w.__t += 40), 40); // the short night scene
             notes.push(`slept at ${door.name}: day ${Math.floor(s.minutes / 1440) + 1}, altitude sickness ${s.body.ams.toFixed(2)}, water ${Math.round(s.body.thirst)}, health ${Math.round(s.body.health)}`);
-            click('Leave');
+            // Out by the far door of a Fuji hut, or back out of a refuge's one door; a tent's menu has Leave.
+            if (s.room) walkTo(s.across(door) ? 'rightDoor' : 'leftDoor', s.across(door) ? 1 : -1);
+            else click('Leave');
             w.__slept.push(door.name);
           } else if (door && s.across(door) && !s.summited) {
-            // A Fuji hut stands across the trail: go in one door and straight out the other.
+            // A Fuji hut stands across the trail: in one door, through the room, out the other.
             s.toggleHut();
-            s.toggleHut();
+            walkTo('rightDoor', 1);
           }
           // Up to the summit, then back down to the highest hut or camp.
           s.keys.D.isDown = !s.resting && !s.summited;
@@ -194,12 +212,21 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.press('s');
   await settle();
   expect((await climb()).paused).toBe(true);
+  // Walk in to the counter with D, and S opens the shop.
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').room.ui.spot() === 'counter');
+  await page.keyboard.up('d');
+  await page.keyboard.press('s');
+  await settle();
   await page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
     s.hutUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Buy')).emit('pointerup');
   });
   expect((await savedGame(page)).coins).toBeLessThan(300);
+  // S closes the shop; Esc then goes back out by the nearer door.
   await page.keyboard.press('s');
+  await settle();
+  await page.keyboard.press('Escape');
   await settle();
   c = await climb();
   expect(c.paused).toBe(false);
