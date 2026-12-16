@@ -8,7 +8,7 @@ import { drawPeak, PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
 import { persist, save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
-import { button, card, coins, keyHint, meter, text } from '../ui/widgets';
+import { button, card, centre, coins, keyHint, meter, text } from '../ui/widgets';
 
 const VIEW_W = 1280;
 
@@ -27,6 +27,7 @@ export class BaseCampScene extends Phaser.Scene {
   }
 
   create(): void {
+    centre(this);
     this.cameras.main.setBackgroundColor(PAL.bg);
     sound.quiet();
     // One forecast per day: it stays the same until a climb uses it.
@@ -93,7 +94,7 @@ export class BaseCampScene extends Phaser.Scene {
     add(card(this, x, y, 780, 72));
     add(button(this, x + 12, y + 18, 40, 36, '‹', () => this.browse(-1), { enabled: i > 0 }));
     add(button(this, x + 728, y + 18, 40, 36, '›', () => this.browse(1), { enabled: i < order.length - 1 }));
-    add(drawPeak(this, p, 36).setPosition(x + 140, y + 60).setAlpha(open ? 1 : 0.5));
+    add(drawPeak(this, p, 36).setScrollFactor(1).setPosition(x + 140, y + 60).setAlpha(open ? 1 : 0.5));
     add(text(this, x + 190, y + 14, m.name, 17, PAL.deep, '600').setAlpha(open ? 1 : 0.55));
     add(text(this, x + 190, y + 40, `${p.summitM.toLocaleString('en-US')} m · ${p.country} · ${m.route}`, 13, PAL.muted));
     const status = !open ? `Locked: summit ${mountain(m.unlockAfter!).name} first` : save.summits.includes(m.name) ? 'Summited' : 'Not yet summited';
