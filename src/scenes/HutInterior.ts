@@ -109,7 +109,8 @@ export class HutInterior {
 
   setPrompt(s: string | undefined): void {
     this.prompt.setVisible(!!s);
-    if (s) this.prompt.setText(s).setPosition(this.x, FLOOR - 96);
+    // At a door the prompt clears the door frame rather than sitting over it.
+    if (s) this.prompt.setText(s).setPosition(this.x, FLOOR - (this.spot()?.endsWith('Door') ? DOOR_H + 4 : 96));
   }
 
   /** Sits down on the chair at the table, or lies asleep on the lower bunk. */
