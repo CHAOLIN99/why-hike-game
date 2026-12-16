@@ -5,7 +5,7 @@ import { mountain, type MountainId } from '../game/mountains';
 import { ITEMS, type ItemId } from '../game/items';
 import { payout, type RunResult } from '../game/run';
 import { persist, save } from '../game/save';
-import { button, card, coins, text } from '../ui/widgets';
+import { button, card, centre, coins, text } from '../ui/widgets';
 
 /** Shows how the climb went, pays out coins once, and returns to base camp. */
 export class ResultScene extends Phaser.Scene {
@@ -14,6 +14,7 @@ export class ResultScene extends Phaser.Scene {
   }
 
   create(data: { result: RunResult; mountainId: MountainId }): void {
+    centre(this);
     const r = data.result;
     const m = mountain(data.mountainId);
     const pay = payout(r, m);

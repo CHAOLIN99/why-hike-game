@@ -2,10 +2,13 @@ import Phaser from 'phaser';
 import { css, FONT, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 
-/** "1 coin", "267 coins". */
 // Keyboard letters on labels mean nothing to someone playing with their fingers.
 export const keyHint = (s: string): string => (matchMedia('(pointer: coarse)').matches ? '' : s);
 
+/** Menu screens are laid out for 1280 px; on a wider screen they sit in the middle. */
+export const centre = (scene: Phaser.Scene): void => void scene.cameras.main.setScroll((1280 - scene.scale.width) / 2, 0);
+
+/** "1 coin", "267 coins". */
 export const coins = (n: number): string => `${n} ${n === 1 ? 'coin' : 'coins'}`;
 
 export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 15, color: number = PAL.deep, weight = '400'): Phaser.GameObjects.Text {

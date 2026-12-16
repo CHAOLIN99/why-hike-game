@@ -6,7 +6,6 @@ import { PAL } from '../art/palette';
 import type { Land } from '../game/mountains';
 import { text } from '../ui/widgets';
 
-const VIEW_W = 1280;
 const CHUNK = 1000;
 const HATS: Hat[] = ['beanie', 'cap', 'band', 'none'];
 
@@ -123,8 +122,8 @@ export class TrailLife {
 
   update(dt: number, cam: Phaser.Cameras.Scene2D.Camera, playerX: number, sky: { daylight: boolean; rain: boolean }): void {
     const left = cam.scrollX - 100;
-    const right = cam.scrollX + VIEW_W + 100;
-    for (const c of this.chunks) c.g.setVisible(c.x1 > cam.scrollX - 120 && c.x0 < cam.scrollX + VIEW_W + 120);
+    const right = cam.scrollX + this.scene.scale.width + 100;
+    for (const c of this.chunks) c.g.setVisible(c.x1 > cam.scrollX - 120 && c.x0 < cam.scrollX + this.scene.scale.width + 120);
     for (const n of this.npcs) this.updateNpc(n, dt, left, right, playerX);
     this.updateBirds(dt, sky.daylight && !sky.rain && this.world.altAt(playerX) < 3200);
   }
@@ -173,7 +172,7 @@ export class TrailLife {
       const y = 130 + Math.random() * 130;
       const vx = -(70 + Math.random() * 40);
       const count = 3 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < count; i++) this.birds.push({ x: VIEW_W + 20 + i * 22, y: y + (i % 2) * 12 - i * 3, vx, phase: Math.random() * 6 });
+      for (let i = 0; i < count; i++) this.birds.push({ x: this.scene.scale.width + 20 + i * 22, y: y + (i % 2) * 12 - i * 3, vx, phase: Math.random() * 6 });
     }
     const g = this.birdGfx;
     g.clear();

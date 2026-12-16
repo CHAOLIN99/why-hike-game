@@ -68,6 +68,8 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   await expect(page.getByText('Turn your phone sideways to play')).toBeHidden();
 
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  // Turned sideways, the game widens to the phone's shape instead of leaving bars at the sides.
+  await expect.poll(() => page.evaluate(() => Math.round((window as any).__game.canvas.getBoundingClientRect().width))).toBe(iphone.viewport.width);
   expect(await texts(page, 'Title')).not.toContain('(Enter)');
   const start = await label(page, 'Title', 'Start');
   await tapAt(page, start.x, start.y);
@@ -75,6 +77,7 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   const camp = await texts(page, 'BaseCamp');
   expect(camp).not.toContain('(Enter)');
   expect(camp).not.toContain('(M)');
+  await page.screenshot({ path: 'test-results/phone-0b-base-camp.png' });
   const climb = await label(page, 'BaseCamp', 'Start the climb');
   await tapAt(page, climb.x, climb.y);
   await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);

@@ -7,10 +7,14 @@ import { ClimbScene } from './scenes/ClimbScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
 
+// The game is 720 px tall and as wide as the screen's shape, never narrower than 16:9, so a
+// phone held sideways, or the short, wide frame of an app's viewer, is filled edge to edge.
+const fitWidth = () => Math.max(1280, Math.round((720 * innerWidth) / innerHeight));
+
 const game = new Phaser.Game({
   type: Phaser.AUTO, // WebGL where there is one, else a plain canvas, so no visitor gets a blank page
   parent: 'game',
-  width: 1280,
+  width: fitWidth(),
   height: 720,
   backgroundColor: css(PAL.bg),
   antialias: true,
@@ -29,6 +33,16 @@ style.textContent = `#rotate{display:none;position:fixed;inset:0;z-index:1;align
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 600px){#rotate{display:flex}}`;
 document.head.append(style);
 document.body.append(rotate);
+
+// Turning the phone, or a browser bar hiding, changes the shape. A climb keeps its width
+// until it ends, because its screen is built once; menus are rebuilt to fit.
+window.addEventListener('resize', () => {
+  const w = fitWidth();
+  const active = game.scene.getScenes(true);
+  if (w === game.scale.width || active.some((s) => s.scene.key === 'Climb')) return;
+  game.scale.setGameSize(w, 720);
+  for (const s of active) s.scene.restart();
+});
 
 // Browsers allow audio only after a user gesture; M toggles all sound and is remembered.
 sound.muted = save.muted;
