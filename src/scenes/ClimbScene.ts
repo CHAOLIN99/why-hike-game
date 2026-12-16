@@ -378,15 +378,16 @@ export class ClimbScene extends Phaser.Scene {
 
   /** A crew camp: three tents, the nearest with an open door, and a flag. Dark edges keep them clear on snow. */
   private drawCamp(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
-    for (const [dx, fill] of [[-70, PAL.sky], [-15, PAL.steel], [DOOR_DX, PAL.card]] as const) {
+    // A tent stands about two-thirds of a hiker's height.
+    for (const [dx, fill] of [[-80, PAL.sky], [-18, PAL.steel], [DOOR_DX, PAL.card]] as const) {
       const x = st.x + dx;
       g.fillStyle(fill, 1);
-      g.fillTriangle(x - 24, y, x + 24, y, x, y - 32);
+      g.fillTriangle(x - 32, y, x + 32, y, x, y - 48);
       g.lineStyle(2, PAL.deep, 1);
-      g.strokeTriangle(x - 24, y, x + 24, y, x, y - 32);
+      g.strokeTriangle(x - 32, y, x + 32, y, x, y - 48);
     }
     g.fillStyle(PAL.deep, 0.85);
-    g.fillTriangle(st.x + DOOR_DX - 8, y, st.x + DOOR_DX + 8, y, st.x + DOOR_DX, y - 18);
+    g.fillTriangle(st.x + DOOR_DX - 12, y, st.x + DOOR_DX + 12, y, st.x + DOOR_DX, y - 28);
     g.lineStyle(2, PAL.deep, 1);
     g.lineBetween(st.x + 80, y, st.x + 80, y - 44);
     g.fillStyle(PAL.sky, 1);
