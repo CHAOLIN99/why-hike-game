@@ -129,7 +129,7 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   await page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
     s.encounters = [];
-    s.x = s.m.stops[0].x + 40;
+    s.x = s.doors(s.m.stops[0])[0];
     s.y = s.groundY(s.x);
     s.cameras.main.setLerp(1, 1);
   });

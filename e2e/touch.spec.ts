@@ -73,7 +73,7 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   // Stand at the 6th Station hut door and tap the prompt above it.
   await page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
-    s.x = s.m.stops[0].x + 40;
+    s.x = s.doors(s.m.stops[0])[0];
     s.y = s.groundY(s.x);
     s.cameras.main.setLerp(1, 1);
   });
@@ -139,7 +139,7 @@ const enterStop = async (page: Page, i: number) => {
   await page.evaluate((i) => {
     const s = (window as any).__game.scene.getScene('Climb');
     s.encounters = []; // jumping ahead would otherwise trip the trail events in between
-    s.x = s.m.stops.filter((st: any) => st.kind !== 'landmark')[i].x + 40;
+    s.x = s.doors(s.m.stops.filter((st: any) => st.kind !== 'landmark')[i])[0];
     s.y = s.groundY(s.x);
     s.cameras.main.setLerp(1, 1);
   }, i);
