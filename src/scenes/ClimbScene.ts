@@ -41,8 +41,12 @@ const isDark = (hour: number) => hour >= 18.5 || hour < 5;
 /** Base price of a night in a hut, with dinner and breakfast; scaled by hut altitude like everything else. */
 const NIGHT_PRICE = 60;
 
-/** The hut door sits this far right of the station's x. */
+/** A camp's tent door, or an Alpine refuge's, sits this far right of the station's x. */
 const DOOR_DX = 40;
+/** Fuji huts: half-width, wall height, and how far each door sits in from the end. */
+const HUT_HALF = 150;
+const HUT_H = 96;
+const HUT_DOOR_IN = 22;
 
 const USE_KEYS: { key: 'Q' | 'E' | 'F' | 'G'; use: Use; label: string }[] = [
   { key: 'Q', use: 'eat', label: 'Eat' },
@@ -89,6 +93,8 @@ export class ClimbScene extends Phaser.Scene {
   private eventUi?: Phaser.GameObjects.Container;
   /** Encounters still ahead on this climb, nearest first. */
   private encounters: { x: number; id: EventId }[] = [];
+  /** Where the hiker comes out when leaving the hut they are in: the opposite door. */
+  private hutExitX?: number;
   private doorPrompt!: Phaser.GameObjects.Text;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -135,7 +141,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, touchJump: false });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, touchJump: false, hutExitX: undefined });
   }
 
   create(): void {
@@ -160,7 +166,12 @@ export class ClimbScene extends Phaser.Scene {
       worldW: this.m.worldW,
       groundY: (x) => this.groundY(x),
       altAt: (x) => this.alt(x),
-      huts: this.m.stops.map((st) => st.x),
+      huts: this.m.stops.filter((st) => this.across(st)).map((st) => {
+        const [left, right] = this.hutDoors(st);
+        return { left, right };
+      }),
+      camps: this.m.stops.filter((st) => st.kind !== 'landmark' && !this.across(st)).map((st) => st.x),
+      clear: this.m.stops.map((st) => ({ x: st.x, r: this.across(st) ? HUT_HALF + 60 : 130 })),
       treelineM: this.m.treelineM,
       shrublineM: this.m.shrublineM,
       snowM: this.m.snowM ?? Infinity,
@@ -274,34 +285,67 @@ export class ClimbScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * A Fuji mountain hut: a long lodge across the trail, dug into the slope on a stone
+   * footing, a row of windows, stones weighing the roof against the wind, and a curtained
+   * door at each end: you go in one side and out the other.
+   */
   private drawHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number, rnd: () => number): void {
     if (this.m.id !== 'fuji') return this.drawAlpineHut(g, st, y);
-    // A Fuji mountain hut: long and low, dug into the slope, stones weighing down the roof
-    // against the wind, a dark open doorway with a short curtain, and a bench outside.
-    const x0 = st.x - 80;
-    const x1 = st.x + 80;
-    g.fillStyle(PAL.steel, 0.35); // stone footing, so the hut sits into the uneven slope
-    g.fillRect(x0 - 4, y - 4, x1 - x0 + 8, 10);
+    const x0 = st.x - HUT_HALF;
+    const x1 = st.x + HUT_HALF;
+    const top = y - HUT_H;
+    g.fillStyle(PAL.steel, 0.35);
+    g.fillRect(x0 - 6, y - 6, x1 - x0 + 12, 24);
     g.fillStyle(PAL.card, 1);
-    g.fillRect(x0, y - 38, x1 - x0, 38);
+    g.fillRect(x0, top, x1 - x0, HUT_H);
     g.lineStyle(1, PAL.sky, 0.8);
-    for (let x = x0 + 14; x < x1; x += 14) g.lineBetween(x, y - 38, x, y);
+    for (let x = x0 + 16; x < x1; x += 16) g.lineBetween(x, top, x, y);
+    // Windows between the doors.
+    for (let x = x0 + 64; x <= x1 - 92; x += 52) {
+      g.fillStyle(PAL.sky, 0.7);
+      g.fillRect(x, top + 22, 28, 20);
+      g.lineStyle(1.5, PAL.steel, 1);
+      g.strokeRect(x, top + 22, 28, 20);
+      g.lineBetween(x + 14, top + 22, x + 14, top + 42);
+    }
     g.lineStyle(1.5, PAL.steel, 1);
-    g.strokeRect(x0, y - 38, x1 - x0, 38);
+    g.strokeRect(x0, top, x1 - x0, HUT_H);
     g.fillStyle(PAL.steel, 1);
-    g.fillPoints([{ x: x0 - 10, y: y - 38 }, { x: x1 + 10, y: y - 38 }, { x: x1 + 2, y: y - 50 }, { x: x0 - 2, y: y - 50 }], true);
+    g.fillPoints([{ x: x0 - 14, y: top }, { x: x1 + 14, y: top }, { x: x1 + 4, y: top - 18 }, { x: x0 - 4, y: top - 18 }], true);
     g.fillStyle(PAL.deep, 0.85);
-    for (let x = x0 + 8; x < x1; x += 16 + rnd() * 10) g.fillCircle(x, y - 52, 3 + rnd() * 2);
-    const dx = st.x + DOOR_DX;
-    g.fillStyle(PAL.deep, 0.9);
-    g.fillRect(dx - 10, y - 30, 20, 30);
-    g.fillStyle(PAL.accent, 1);
-    g.fillRect(dx - 10, y - 30, 9, 9);
-    g.fillRect(dx + 1, y - 30, 9, 9);
+    for (let x = x0 + 8; x < x1; x += 18 + rnd() * 12) g.fillCircle(x, top - 21, 3.5 + rnd() * 2.5);
+    for (const dx of this.hutDoors(st)) {
+      g.fillStyle(PAL.deep, 0.9);
+      g.fillRect(dx - 13, y - 64, 26, 64);
+      g.fillStyle(PAL.accent, 1);
+      g.fillRect(dx - 13, y - 64, 12, 14);
+      g.fillRect(dx + 1, y - 64, 12, 14);
+    }
     g.lineStyle(2, PAL.steel, 1);
-    g.lineBetween(x1 + 18, y - 12, x1 + 46, y - 12);
-    g.lineBetween(x1 + 22, y - 12, x1 + 22, y);
-    g.lineBetween(x1 + 42, y - 12, x1 + 42, y);
+    g.lineBetween(x1 + 22, y - 12, x1 + 50, y - 12);
+    g.lineBetween(x1 + 26, y - 12, x1 + 26, y);
+    g.lineBetween(x1 + 46, y - 12, x1 + 46, y);
+  }
+
+  /** Only Fuji's long station huts stand across the trail; a refuge or camp sits beside it. */
+  private across(st: Stop): boolean {
+    return st.kind === 'hut' && this.m.id === 'fuji';
+  }
+
+  /** The way down ends at the highest stop's door: for a Fuji hut, the upper one, where a blocking hut stops you. */
+  private descentEndX(): number {
+    return this.doors(descentStop(this.m)).at(-1)!;
+  }
+
+  /** Where a stop's doors are, left to right: none at a landmark. */
+  private doors(st: Stop): number[] {
+    return this.across(st) ? this.hutDoors(st) : st.kind !== 'landmark' ? [st.x + DOOR_DX] : [];
+  }
+
+  /** A hut's two doors (x), near each end. */
+  private hutDoors(st: Stop): [number, number] {
+    return [st.x - HUT_HALF + HUT_DOOR_IN, st.x + HUT_HALF - HUT_DOOR_IN];
   }
 
   /**
@@ -367,7 +411,7 @@ export class ClimbScene extends Phaser.Scene {
       if (st.kind === 'hut') this.drawHut(g, st, y, rnd);
       else if (st.kind === 'camp') this.drawCamp(g, st, y);
       else this.drawCairn(g, st, y);
-      label(st.x, y - (st.kind === 'hut' && this.m.id !== 'fuji' ? 126 : 80), `${st.name} · ${st.m.toLocaleString('en-US')} m`); // above an Alpine hut's tall roof
+      label(st.x, y - (this.across(st) ? HUT_H + 34 : st.kind === 'hut' ? 126 : 80), `${st.name} · ${st.m.toLocaleString('en-US')} m`); // above the hut's roof
     }
     const sx = this.m.summitX + 40;
     const sy = this.groundY(sx);
@@ -556,8 +600,14 @@ export class ClimbScene extends Phaser.Scene {
     c.setScrollFactor(0, 0, true);
   }
 
-  private stationAtDoor(): Stop | undefined {
-    return this.grounded ? this.m.stops.find((st) => st.kind !== 'landmark' && Math.abs(this.x - (st.x + DOOR_DX)) < 28) : undefined;
+  /** The door the hiker is standing at, if any: a Fuji hut has one at each end. */
+  private doorHere(): { st: Stop; x: number } | undefined {
+    if (!this.grounded) return undefined;
+    for (const st of this.m.stops) {
+      const x = this.doors(st).find((d) => Math.abs(this.x - d) < 28);
+      if (x !== undefined) return { st, x };
+    }
+    return undefined;
   }
 
   /** S at a hut door goes inside; S or Esc inside goes back out. */
@@ -568,13 +618,24 @@ export class ClimbScene extends Phaser.Scene {
       this.hutUi = undefined;
       this.paused = false;
       sound.sfx('door');
+      // A hut is left by the far door, carrying on the way you were going.
+      if (this.hutExitX !== undefined) {
+        this.facing = this.hutExitX > this.x ? 1 : -1;
+        this.x = this.hutExitX;
+        this.y = this.groundY(this.x);
+        this.hutExitX = undefined;
+      }
       return;
     }
-    const st = this.stationAtDoor();
-    if (!st || this.paused) return;
+    const door = this.doorHere();
+    if (!door || this.paused) return;
     sound.sfx('door');
     this.paused = true;
-    this.renderHut(st);
+    if (this.across(door.st)) {
+      const [left, right] = this.hutDoors(door.st);
+      this.hutExitX = door.x === left ? right + 30 : left - 30;
+    }
+    this.renderHut(door.st);
   }
 
   private renderHut(st: Stop): void {
@@ -735,7 +796,16 @@ export class ClimbScene extends Phaser.Scene {
     // Steep ground is walked up slowly rather than blocked: at a 0.5 slope you move at 65%.
     if (this.grounded) speed *= 1 - Phaser.Math.Clamp(rise, 0, 1) * 0.7;
     const dx = dir * speed * dt;
-    this.x = Phaser.Math.Clamp(this.x + dx, 20, this.m.worldW - 20);
+    let nx = Phaser.Math.Clamp(this.x + dx, 20, this.m.worldW - 20);
+    // A hut stands across the trail: you stop at its door and go through it with S.
+    for (const st of this.m.stops) {
+      if (!this.across(st)) continue;
+      const [left, right] = this.hutDoors(st);
+      if (this.x <= left && nx > left) nx = left;
+      if (this.x >= right && nx < right) nx = right;
+    }
+    const moved = nx - this.x;
+    this.x = nx;
 
     const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.SPACE) || this.touchJump;
     this.touchJump = false;
@@ -778,11 +848,15 @@ export class ClimbScene extends Phaser.Scene {
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
 
     const arrive = { hut: ' There is a hut here.', camp: ' Your crew has made camp here.', landmark: '' };
-    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < 100, `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`);
-    const door = this.stationAtDoor();
+    // A hut stops you at its door, well short of its middle, so its message reaches further.
+    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < (this.across(st) ? HUT_HALF + 40 : 100), `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`);
+    const door = this.doorHere();
     this.doorPrompt.setVisible(!!door);
-    if (door) this.doorPrompt.setText(`${this.sys.game.device.input.touch ? 'Tap here' : 'S'} · ${door.kind === 'camp' ? 'Go to your tent' : 'Enter the hut'}`);
-    if (door) this.doorPrompt.setPosition(door.x + DOOR_DX, this.groundY(door.x) - 88); // the tap padding adds room below the text
+    if (door) {
+      this.doorPrompt.setText(`${this.sys.game.device.input.touch ? 'Tap here' : 'S'} · ${door.st.kind === 'camp' ? 'Go to your tent' : 'Enter the hut'}`);
+      // The tap padding adds room below the text.
+      this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : 88));
+    }
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
     this.once('snow', snow, gear('rainJacket') ? 'Snow. Fresh snow slows you; your jacket keeps it off.' : 'Snow. It melts into your clothes.');
     this.once('wind', sky.wind, 'Wind. Leaning into it is slow, hard and cold work.');
@@ -807,11 +881,11 @@ export class ClimbScene extends Phaser.Scene {
       this.summited = true;
       sound.sfx('summit');
       this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. Now down to ${descentStop(this.m).name}${keyHint(' (A)')}.`);
-    } else if (this.summited && this.x <= descentStop(this.m).x + DOOR_DX) this.end('summit');
+    } else if (this.summited && this.x <= this.descentEndX()) this.end('summit');
 
-    const targetMove = dir !== 0 && dx !== 0 ? 1 : 0;
+    const targetMove = moved !== 0 ? 1 : 0;
     this.move += (targetMove - this.move) * Math.min(1, dt * 10);
-    this.phase += Math.abs(dx) / 13;
+    this.phase += Math.abs(moved) / 13;
     const stepIndex = Math.floor(this.phase / Math.PI); // one footfall per half stride
     if (this.grounded && stepIndex !== this.lastStep) sound.sfx('step');
     this.lastStep = stepIndex;

@@ -112,7 +112,7 @@ for (const id of MOUNTAINS) {
       s.skyNow = () => 'sun';
       s.encounters = [];
       const st = s.m.stops.find((x: any) => x.kind !== 'landmark');
-      s.x = st.x + 40;
+      s.x = s.doors(st)[0];
       s.y = s.groundY(s.x);
       return { name: st.name, kind: st.kind };
     });

@@ -85,7 +85,7 @@ for (const plan of PLANS) for (const storms of [false, true]) {
             notes.push(`event at ${Math.round(s.alt(s.x))} m: ${s.eventUi.list[2].text}`);
             s.eventUi.list[s.eventUi.list.length - 1].emit('pointerup');
           }
-          const door = s.stationAtDoor();
+          const door = s.doorHere()?.st;
           if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
             s.toggleHut();
             if (door.kind === 'camp' && (s.pack.water ?? 0) < s.bottles) click('Fill your bottles');
@@ -96,6 +96,10 @@ for (const plan of PLANS) for (const storms of [false, true]) {
             notes.push(`slept at ${door.name}: day ${Math.floor(s.minutes / 1440) + 1}, altitude sickness ${s.body.ams.toFixed(2)}, water ${Math.round(s.body.thirst)}, health ${Math.round(s.body.health)}`);
             click('Leave');
             w.__slept.push(door.name);
+          } else if (door && s.across(door) && !s.summited) {
+            // A Fuji hut stands across the trail: go in one door and straight out the other.
+            s.toggleHut();
+            s.toggleHut();
           }
           // Up to the summit, then back down to the highest hut or camp.
           s.keys.D.isDown = !s.resting && !s.summited;
@@ -182,7 +186,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   // Stand at the 6th Station hut door and go in.
   await page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
-    s.x = s.m.stops[0].x + 40;
+    s.x = s.doors(s.m.stops[0])[0];
     s.y = s.groundY(s.x);
   });
   await settle();
