@@ -560,7 +560,7 @@ export class ClimbScene extends Phaser.Scene {
     const items = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${this.pack[id]}`);
     const gear = save.gear.map((id) => ITEMS[id].short);
     c.add(text(this, 470, 236, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
-    c.add(button(this, 470, 486, 160, 40, 'Resume', () => this.togglePause(), { primary: true }));
+    c.add(button(this, 470, 486, 160, 40, `Resume${keyHint('  (Esc)')}`, () => this.togglePause(), { primary: true }));
     // After the summit there is no turning back: the only way is down.
     if (!this.summited) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.end('turnedBack')));
     this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
