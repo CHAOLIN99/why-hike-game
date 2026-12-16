@@ -7,7 +7,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
@@ -1022,8 +1022,9 @@ export class ClimbScene extends Phaser.Scene {
     if (this.body.health <= 0) this.end('collapse');
     else if (!this.summited && this.x >= this.m.summitX) {
       this.summited = true;
+      this.body = summitMeal(this.body);
       sound.sfx('summit');
-      this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. Now down to ${descentStop(this.m).name}${keyHint(' (A)')}.`);
+      this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. You eat and drink at the top. Now down to ${descentStop(this.m).name}${keyHint(' (A)')}.`);
     } else if (this.summited && this.x <= this.descentEndX()) this.end('summit');
 
     const targetMove = moved !== 0 ? 1 : 0;

@@ -142,11 +142,11 @@ export const traitJump = (trait: Trait) => (trait === 'warm' ? 0.9 : 1);
 const STAMINA_RATE: Record<Activity, number> = { sleep: 20, rest: 14, stand: 7, walk: 3, climb: -1.5, sprint: -14 };
 // Per game hour.
 const ROADSIDE_HEAL_PER_H = 4;
-const HUNGER_PER_H = 8;
-const THIRST_PER_H = 12;
-// Climbing is what burns energy: a full Fuji ascent (1,471 m) costs about 60 food and 75 water on top of the time drain.
-const HUNGER_PER_M = 0.04;
-const THIRST_PER_M = 0.05;
+const HUNGER_PER_H = 5;
+const THIRST_PER_H = 8;
+// Climbing is what burns energy: a full Fuji ascent (1,471 m) costs about 37 food and 51 water on top of the time drain.
+const HUNGER_PER_M = 0.025;
+const THIRST_PER_M = 0.035;
 
 /** How the weather changes what hiking costs, relative to clear weather. Effects stack. */
 export interface WeatherEffect {
@@ -234,6 +234,9 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
 /** Minutes a rest inside a mountain hut takes, and the health it gives on top of resting. */
 export const HUT_REST_MIN = 30;
 const HUT_HEAL = 20;
+
+/** The summit: you eat and drink what you saved for the top, so the way down starts full. */
+export const summitMeal = (b: Body): Body => ({ ...b, hunger: 100, thirst: 100 });
 
 /**
  * No game time passes in a hut's room, so its warmth works on the real clock: you come

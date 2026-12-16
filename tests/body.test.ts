@@ -1,28 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 import { ITEMS } from '../src/game/items';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {
-  it('drains 8 food and 12 water per game hour of walking', () => {
+  it('drains 5 food and 8 water per game hour of walking', () => {
     const b = hour();
-    expect(b.hunger).toBeCloseTo(92);
-    expect(b.thirst).toBeCloseTo(88);
+    expect(b.hunger).toBeCloseTo(95);
+    expect(b.thirst).toBeCloseTo(92);
   });
 
   it('climbing height costs extra food and water', () => {
     const up = hour({ gainM: 200 });
-    expect(up.hunger).toBeCloseTo(92 - 8);
-    expect(up.thirst).toBeCloseTo(88 - 10);
+    expect(up.hunger).toBeCloseTo(95 - 5);
+    expect(up.thirst).toBeCloseTo(92 - 7);
   });
 
-  it('a full Fuji ascent without eating needs more than one full stomach and water bottle', () => {
+  it('a full Fuji ascent without eating or drinking leaves you hungry and out of water', () => {
     let b = freshBody();
     // ~7 game hours and 1,471 m gained, in one-hour steps.
     for (let h = 0; h < 7; h++) b = tickBody(b, { ...base, gainM: 1471 / 7, altitudeM: 2305 + (1471 * h) / 7 });
-    expect(b.hunger).toBe(0);
+    expect(b.hunger).toBeGreaterThan(0);
+    expect(b.hunger).toBeLessThan(30);
     expect(b.thirst).toBe(0);
   });
 
@@ -31,7 +32,7 @@ describe('tickBody', () => {
   });
 
   it('the efficient hiker drains 20% less', () => {
-    expect(100 - hour({ trait: 'efficient' }).hunger).toBeCloseTo(8 * 0.8);
+    expect(100 - hour({ trait: 'efficient' }).hunger).toBeCloseTo(5 * 0.8);
   });
 
   it('starvation and dehydration cost health', () => {
@@ -70,20 +71,20 @@ describe('tickBody', () => {
 
 describe('weather', () => {
   it('hot sun uses 40% more water and makes climbing more tiring', () => {
-    expect(100 - hour({ hot: true }).thirst).toBeCloseTo(12 * 1.4);
+    expect(100 - hour({ hot: true }).thirst).toBeCloseTo(8 * 1.4);
     const tired = { ...freshBody(), stamina: 50 };
     expect(tickBody(tired, { ...base, dtSec: 1, activity: 'climb', hot: true }).stamina).toBeCloseTo(50 - 1.5 * 1.25);
   });
 
   it('rain burns more food but less water', () => {
     const b = hour({ rain: true, jacket: true });
-    expect(100 - b.hunger).toBeCloseTo(8 * 1.15);
-    expect(100 - b.thirst).toBeCloseTo(12 * 0.85);
+    expect(100 - b.hunger).toBeCloseTo(5 * 1.15);
+    expect(100 - b.thirst).toBeCloseTo(8 * 0.85);
   });
 
   it('cold burns 30% more food, but only 10% more for the warm hiker', () => {
-    expect(100 - hour({ cold: true, trait: 'medic' }).hunger).toBeCloseTo(8 * 1.3);
-    expect(100 - hour({ cold: true, trait: 'warm' }).hunger).toBeCloseTo(8 * 1.1);
+    expect(100 - hour({ cold: true, trait: 'medic' }).hunger).toBeCloseTo(5 * 1.3);
+    expect(100 - hour({ cold: true, trait: 'warm' }).hunger).toBeCloseTo(5 * 1.1);
   });
 
   it('effects stack: cold rain costs both', () => {
@@ -125,6 +126,13 @@ describe('fallDamage', () => {
   });
 });
 
+describe('summitMeal', () => {
+  it('fills food and water at the summit and leaves the rest alone', () => {
+    const b = summitMeal({ ...freshBody(), hunger: 5, thirst: 20, health: 60 });
+    expect(b).toMatchObject({ hunger: 100, thirst: 100, health: 60 });
+  });
+});
+
 describe('warmIndoors', () => {
   it('warms a cold hiker towards comfortable over seconds in a hut', () => {
     const cold = { ...freshBody(), warmth: 10 };
@@ -142,7 +150,7 @@ describe('restInHut', () => {
     const b = restInHut({ ...freshBody(), wet: 1, stamina: 10 }, 'warm', 2700);
     expect(b.wet).toBe(0);
     expect(b.stamina).toBe(100);
-    expect(b.hunger).toBeCloseTo(100 - 8 * 0.7 * 0.5);
+    expect(b.hunger).toBeCloseTo(100 - 5 * 0.7 * 0.5);
   });
 
   it('heals far more than resting by the trail: +20 on top of half an hour of rest', () => {

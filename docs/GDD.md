@@ -47,7 +47,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 
 ## 4. Time & pacing 🟡
 - **1 in-game hour = 30 real seconds.** A 12-hour climbing day lasts about 6 minutes.
-- **Hiking pace:** walk 110 px/s, sprint 175 px/s, slower uphill. The Fuji ascent takes about 7 in-game hours (real: 5–7 h). Without eating, it costs about 105 food and 150 water, so plan on 1–2 meals and 2–3 L of water.
+- **Hiking pace:** walk 110 px/s, sprint 175 px/s, slower uphill. The Fuji ascent takes about 7 in-game hours (real: 5–7 h). Without eating, it costs about 70 food and 110 water, so plan on a meal or two and 2 L of water. At the summit you eat and drink what you saved for the top: food and water refill, so the way down starts full.
 - **Day:** 06:00–18:00. **Night:** 18:00–06:00. Climbing at night needs a headlamp, is darker and colder, and makes falls more likely.
 - **Camping** skips to morning in a short sequence (cook → sleep → wake-up report).
 - **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
@@ -57,8 +57,8 @@ All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collap
 
 | Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
 |---|---|---|---|
-| Hunger | −8 (×2 sprinting, ×0.7 resting), plus −0.04 per metre climbed | Max stamina 85 | Health −10/hr |
-| Thirst | −12 (same effort multipliers), plus −0.05 per metre climbed; all ×1.2 in strong sun, ×1.3 above 3,000 m | Stamina regen ×0.6 | Health −15/hr |
+| Hunger | −5 (×2 sprinting, ×0.7 resting), plus −0.025 per metre climbed | Max stamina 85 | Health −10/hr |
+| Thirst | −8 (same effort multipliers), plus −0.035 per metre climbed; all ×1.2 in strong sun, ×1.3 above 3,000 m | Stamina regen ×0.6 | Health −15/hr |
 | Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
 
