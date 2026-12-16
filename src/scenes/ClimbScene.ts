@@ -7,7 +7,7 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
@@ -715,6 +715,7 @@ export class ClimbScene extends Phaser.Scene {
   private updateRoom(dt: number): void {
     const ui = this.room!.ui;
     if (this.hutUi) return ui.setPrompt(undefined);
+    this.body = warmIndoors(this.body, dt);
     const k = this.keys;
     ui.update(dt, (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) || this.pointerDir(ui.screenX()));
     const spot = ui.spot();
