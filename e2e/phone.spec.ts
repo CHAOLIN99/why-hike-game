@@ -138,7 +138,7 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   const door = await label(page, 'Climb', 'Tap here');
   await tapAt(page, door.x, door.y);
   await step(page);
-  expect(await page.evaluate(() => !!(window as any).__game.scene.getScene('Climb').hutUi)).toBe(true);
+  expect(await page.evaluate(() => !!(window as any).__game.scene.getScene('Climb').room)).toBe(true);
   await page.screenshot({ path: 'test-results/phone-3-hut.png' });
   expect(errors).toEqual([]);
 });

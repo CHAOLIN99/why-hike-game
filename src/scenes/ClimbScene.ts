@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { drawHiker, HIKERS, type HikerDef } from '../art/hiker';
+import { drawDoor } from '../art/hut';
 import { drawItemIcon } from '../art/icons';
 import { fbm, mulberry32 } from '../art/noise';
 import { PAL } from '../art/palette';
@@ -14,6 +15,7 @@ import type { RunResult } from '../game/run';
 import { persist, save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
 import { button, card, coins, keyHint, meter, text } from '../ui/widgets';
+import { HutInterior, type Spot } from './HutInterior';
 import { TrailLife } from './TrailLife';
 
 // Layouts are drawn for 1280 px; a wider screen widens the game (main.ts), so full-width
@@ -49,7 +51,7 @@ const NIGHT_SEC = 2.5;
 const DOOR_DX = 40;
 /** Fuji huts: half-width, wall height, and how far each door sits in from the end. */
 const HUT_HALF = 150;
-const HUT_H = 96;
+const HUT_H = 130;
 const HUT_DOOR_IN = 22;
 
 const USE_KEYS: { key: 'Q' | 'E' | 'F' | 'G'; use: Use; label: string }[] = [
@@ -99,8 +101,8 @@ export class ClimbScene extends Phaser.Scene {
   private eventUi?: Phaser.GameObjects.Container;
   /** Encounters still ahead on this climb, nearest first. */
   private encounters: { x: number; id: EventId }[] = [];
-  /** Where the hiker comes out when leaving the hut they are in: the opposite door. */
-  private hutExitX?: number;
+  /** Inside a hut: the room the hiker walks in, and the hut it belongs to. */
+  private room?: { st: Stop; ui: HutInterior };
   private doorPrompt!: Phaser.GameObjects.Text;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -147,7 +149,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], slotTexts: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, touchJump: false, hutExitX: undefined });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, touchJump: false, room: undefined });
   }
 
   create(): void {
@@ -310,10 +312,10 @@ export class ClimbScene extends Phaser.Scene {
     // Windows between the doors.
     for (let x = x0 + 64; x <= x1 - 92; x += 52) {
       g.fillStyle(PAL.sky, 0.7);
-      g.fillRect(x, top + 22, 28, 20);
+      g.fillRect(x, top + 30, 28, 26);
       g.lineStyle(1.5, PAL.steel, 1);
-      g.strokeRect(x, top + 22, 28, 20);
-      g.lineBetween(x + 14, top + 22, x + 14, top + 42);
+      g.strokeRect(x, top + 30, 28, 26);
+      g.lineBetween(x + 14, top + 30, x + 14, top + 56);
     }
     g.lineStyle(1.5, PAL.steel, 1);
     g.strokeRect(x0, top, x1 - x0, HUT_H);
@@ -321,13 +323,7 @@ export class ClimbScene extends Phaser.Scene {
     g.fillPoints([{ x: x0 - 14, y: top }, { x: x1 + 14, y: top }, { x: x1 + 4, y: top - 18 }, { x: x0 - 4, y: top - 18 }], true);
     g.fillStyle(PAL.deep, 0.85);
     for (let x = x0 + 8; x < x1; x += 18 + rnd() * 12) g.fillCircle(x, top - 21, 3.5 + rnd() * 2.5);
-    for (const dx of this.hutDoors(st)) {
-      g.fillStyle(PAL.deep, 0.9);
-      g.fillRect(dx - 13, y - 64, 26, 64);
-      g.fillStyle(PAL.accent, 1);
-      g.fillRect(dx - 13, y - 64, 12, 14);
-      g.fillRect(dx + 1, y - 64, 12, 14);
-    }
+    for (const dx of this.hutDoors(st)) drawDoor(g, dx, y, 34, 92, true);
     g.lineStyle(2, PAL.steel, 1);
     g.lineBetween(x1 + 22, y - 12, x1 + 50, y - 12);
     g.lineBetween(x1 + 26, y - 12, x1 + 26, y);
@@ -359,25 +355,24 @@ export class ClimbScene extends Phaser.Scene {
    * windows, and a steep gable roof that sheds snow.
    */
   private drawAlpineHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
-    const x0 = st.x - 60;
-    const x1 = st.x + 60;
+    // Two storeys well above a hiker's height, so the door is a real door.
+    const x0 = st.x - 80;
+    const x1 = st.x + 80;
     g.fillStyle(PAL.sky, 1);
-    g.fillRect(x0, y - 30, x1 - x0, 30);
+    g.fillRect(x0, y - 56, x1 - x0, 56);
     g.fillStyle(PAL.steel, 0.5);
-    for (let row = 0; row < 3; row++) for (let x = x0 + 4 + (row % 2) * 9; x < x1 - 8; x += 18) g.fillRoundedRect(x, y - 27 + row * 9, 14, 6, 2);
+    for (let row = 0; row < 6; row++) for (let x = x0 + 4 + (row % 2) * 9; x < x1 - 8; x += 18) g.fillRoundedRect(x, y - 53 + row * 9, 14, 6, 2);
     g.fillStyle(PAL.card, 1);
-    g.fillRect(x0, y - 58, x1 - x0, 28);
+    g.fillRect(x0, y - 112, x1 - x0, 56);
     g.lineStyle(1.5, PAL.deep, 1);
-    g.strokeRect(x0, y - 58, x1 - x0, 58);
-    g.lineBetween(x0, y - 30, x1, y - 30);
+    g.strokeRect(x0, y - 112, x1 - x0, 112);
+    g.lineBetween(x0, y - 56, x1, y - 56);
     g.fillStyle(PAL.deep, 0.85);
-    for (const wx of [x0 + 14, st.x - 7, x1 - 28]) g.fillRect(wx, y - 50, 14, 12);
+    for (const wx of [x0 + 16, st.x - 26]) g.fillRect(wx, y - 102, 18, 16);
     g.fillStyle(PAL.steel, 1);
-    g.fillTriangle(x0 - 10, y - 58, x1 + 10, y - 58, st.x, y - 96);
-    g.strokeTriangle(x0 - 10, y - 58, x1 + 10, y - 58, st.x, y - 96);
-    const dx = st.x + DOOR_DX;
-    g.fillStyle(PAL.deep, 0.9);
-    g.fillRect(dx - 9, y - 26, 18, 26);
+    g.fillTriangle(x0 - 12, y - 112, x1 + 12, y - 112, st.x, y - 176);
+    g.strokeTriangle(x0 - 12, y - 112, x1 + 12, y - 112, st.x, y - 176);
+    drawDoor(g, st.x + DOOR_DX, y, 30, 84, false);
   }
 
   /** A crew camp: three tents, the nearest with an open door, and a flag. Dark edges keep them clear on snow. */
@@ -417,7 +412,7 @@ export class ClimbScene extends Phaser.Scene {
       if (st.kind === 'hut') this.drawHut(g, st, y, rnd);
       else if (st.kind === 'camp') this.drawCamp(g, st, y);
       else this.drawCairn(g, st, y);
-      label(st.x, y - (this.across(st) ? HUT_H + 34 : st.kind === 'hut' ? 126 : 80), `${st.name} · ${st.m.toLocaleString('en-US')} m`); // above the hut's roof
+      label(st.x, y - (this.across(st) ? HUT_H + 34 : st.kind === 'hut' ? 186 : 80), `${st.name} · ${st.m.toLocaleString('en-US')} m`); // above the hut's roof
     }
     const sx = this.m.summitX + 40;
     const sy = this.groundY(sx);
@@ -551,6 +546,8 @@ export class ClimbScene extends Phaser.Scene {
       this.toggleHut();
       return;
     }
+    // In a hut, Esc goes out by the nearer door.
+    if (this.room) return this.leaveRoom(this.room.ui.x > 640);
     if (this.eventUi) return; // an encounter needs an answer first
     this.paused = !this.paused;
     this.pauseUi?.destroy();
@@ -616,7 +613,7 @@ export class ClimbScene extends Phaser.Scene {
     return undefined;
   }
 
-  /** S at a hut door goes inside; S or Esc inside goes back out. */
+  /** S: at a door, go in; in a hut, use what you stand at; in a menu, close it; resting, get up. */
   private toggleHut(): void {
     if (this.ended) return;
     // A rest can be cut short; a night can't.
@@ -627,56 +624,131 @@ export class ClimbScene extends Phaser.Scene {
     if (this.hutUi) {
       this.hutUi.destroy();
       this.hutUi = undefined;
+      if (this.room) return; // the shop closes, back in the room at the counter
       this.paused = false;
       sound.sfx('door');
-      // A hut is left by the far door, carrying on the way you were going.
-      if (this.hutExitX !== undefined) {
-        this.facing = this.hutExitX > this.x ? 1 : -1;
-        this.x = this.hutExitX;
-        this.y = this.groundY(this.x);
-        this.hutExitX = undefined;
-      }
       return;
     }
+    if (this.room) return this.useSpot(this.room.ui.spot());
     const door = this.doorHere();
     if (!door || this.paused) return;
     sound.sfx('door');
     this.paused = true;
-    if (this.across(door.st)) {
-      const [left, right] = this.hutDoors(door.st);
-      this.hutExitX = door.x === left ? right + 30 : left - 30;
-    }
-    this.renderHut(door.st);
+    this.doorPrompt.setVisible(false);
+    if (door.st.kind !== 'hut') return this.renderHut(door.st);
+    const touch = this.sys.game.device.input.touch;
+    const ui = new HutInterior(this, {
+      def: this.def,
+      twoDoors: this.across(door.st),
+      fromRight: this.across(door.st) && door.x === this.hutDoors(door.st)[1],
+      width: this.scale.width,
+      phone: touch && Math.min(screen.width, screen.height) < 500,
+      onUse: () => this.toggleHut(),
+    });
+    this.room = { st: door.st, ui };
   }
 
+  /** What standing at each place in a hut offers, as its prompt says. */
+  private spotPrompt(spot: Spot): string {
+    const st = this.room!.st;
+    const how = this.sys.game.device.input.touch ? 'Tap here' : 'S';
+    if (spot === 'counter') return `${how} · Buy supplies`;
+    if (spot === 'table') return `${how} · Sit down and rest · ${HUT_REST_MIN} min`;
+    if (spot === 'beds') {
+      const night = hutPrice(NIGHT_PRICE, this.m, st.m);
+      return `${how} · Stay the night · ${night}${!this.canSleep() ? ' (not after 05:00)' : save.coins < night ? ' (not enough coins)' : ''}`;
+    }
+    return `${how} · Leave`;
+  }
+
+  /** Any time but the last hour before 06:00, which would be a night of minutes. */
+  private canSleep(): boolean {
+    return this.hourOfDay() >= WAKE_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
+  }
+
+  private useSpot(spot: Spot | undefined): void {
+    const st = this.room!.st;
+    if (spot === 'counter') return this.renderShop(st);
+    if (spot === 'table') return this.startStay(st, false);
+    if (spot === 'beds') {
+      const night = hutPrice(NIGHT_PRICE, this.m, st.m);
+      if (!this.canSleep() || save.coins < night) return;
+      save.coins -= night;
+      persist();
+      return this.startStay(st, true);
+    }
+    if (spot) this.leaveRoom(spot === 'rightDoor');
+  }
+
+  /** Out of the hut: a Fuji hut's far door carries you on the way you were going. */
+  private leaveRoom(byRight: boolean): void {
+    const { st, ui } = this.room!;
+    ui.destroy();
+    this.room = undefined;
+    this.paused = false;
+    sound.sfx('door');
+    if (!this.across(st)) return;
+    const [left, right] = this.hutDoors(st);
+    this.facing = byRight ? 1 : -1;
+    this.x = byRight ? right + 30 : left - 30;
+    this.y = this.groundY(this.x);
+  }
+
+  /** Walking about inside a hut, and the prompt for whatever the hiker stands at. */
+  private updateRoom(dt: number): void {
+    const ui = this.room!.ui;
+    if (this.hutUi) return ui.setPrompt(undefined);
+    const k = this.keys;
+    ui.update(dt, (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) || this.pointerDir(ui.screenX()));
+    const spot = ui.spot();
+    ui.setPrompt(spot && this.spotPrompt(spot));
+    this.drawHud();
+  }
+
+  /** A finger or mouse held above the HUD walks towards it; one on a button or the prompt presses it instead. */
+  private pointerDir(hikerScreenX: number): number {
+    const held = this.input.manager.pointers.find((p) => p.isDown && p.y < STRIP_Y && !this.input.hitTestPointer(p).length);
+    const towards = held ? held.x - hikerScreenX : 0;
+    return Math.abs(towards) > 20 ? Math.sign(towards) : 0;
+  }
+
+  /** A crew camp's tent: rest, sleep, fill bottles from the crew's water. */
   private renderHut(st: Stop): void {
     this.hutUi?.destroy();
     const c = this.panel();
     this.hutUi = c;
     const b = this.body;
-    // Huts sell supplies and charge for the night; at a camp the crew provides meals and tents.
-    const hut = st.kind === 'hut';
-    c.add(card(this, 360, 100, 560, hut ? 520 : 260));
-    c.add(text(this, 392, 126, `${st.name}${hut ? ' hut' : ''} · ${st.m.toLocaleString('en-US')} m`, 20, PAL.deep, '600'));
-    c.add(text(this, 392, 158, hut ? 'Everything here is carried up the mountain, so prices rise with altitude.' : 'Your crew has the tents up and is cooking. Meals are included.', 13, PAL.muted));
+    c.add(card(this, 360, 100, 560, 260));
+    c.add(text(this, 392, 126, `${st.name} · ${st.m.toLocaleString('en-US')} m`, 20, PAL.deep, '600'));
+    c.add(text(this, 392, 158, 'Your crew has the tents up and is cooking. Meals are included.', 13, PAL.muted));
     c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''} · Used to ${Math.round(b.ceilingM).toLocaleString('en-US')} m`, 14, PAL.deep));
     c.add(text(this, 888, 126, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
+    c.add(button(this, 392, 222, 240, 38, `Rest in the tent · ${HUT_REST_MIN} min`, () => this.startStay(st, false), { primary: true }));
+    c.add(button(this, 648, 222, 240, 38, 'Sleep until 06:00', () => this.startStay(st, true), { enabled: this.canSleep() }));
+    c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${this.canSleep() ? '' : ' (not after 05:00)'}.`, 12, PAL.muted));
+    c.add(button(this, 568, 306, 240, 38, `Fill your bottles · ${this.bottles} L`, () => {
+      this.pack = refillBottles(this.pack, this.bottles);
+      sound.sfx('drink');
+      this.toast('The crew fills your bottles with treated water.');
+      this.renderHut(st);
+    }, { enabled: (this.pack.water ?? 0) < this.bottles }));
+    c.add(button(this, 392, 306, 160, 38, `Leave${keyHint('  (S)')}`, () => this.toggleHut()));
+    c.setScrollFactor(0, 0, true);
+  }
 
-    c.add(button(this, 392, 222, 240, 38, `${hut ? 'Rest inside' : 'Rest in the tent'} · ${HUT_REST_MIN} min`, () => this.startStay(st, false), { primary: true }));
-    const night = hut ? hutPrice(NIGHT_PRICE, this.m, st.m) : 0;
-    // Any time but the last hour before 06:00, which would be a night of minutes.
-    const canSleep = this.hourOfDay() >= WAKE_HOUR || this.hourOfDay() < WAKE_HOUR - 1;
-    c.add(button(this, 648, 222, 240, 38, hut ? `Stay the night · ${night}` : 'Sleep until 06:00', () => {
-      save.coins -= night;
-      persist();
-      this.startStay(st, true);
-    }, { enabled: canSleep && save.coins >= night }));
-    c.add(text(this, 392, 266, `Rest: dries you, refills stamina. Night: dinner, sleep until 06:00, breakfast${canSleep ? '' : ' (not after 05:00)'}.`, 12, PAL.muted));
-
-    if (hut) CONSUMABLES.forEach((id, i) => {
+  /** The hut's counter: everything is carried up the mountain, so prices rise with altitude. */
+  private renderShop(st: Stop): void {
+    this.hutUi?.destroy();
+    const c = this.panel();
+    this.hutUi = c;
+    c.add(card(this, 360, 110, 560, 120 + CONSUMABLES.length * 42 + 56));
+    c.add(text(this, 392, 136, `${st.name} · hut shop`, 20, PAL.deep, '600'));
+    c.add(text(this, 392, 168, 'Everything here is carried up the mountain, so prices rise with altitude.', 13, PAL.muted));
+    c.add(text(this, 888, 136, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
+    CONSUMABLES.forEach((id, i) => {
       const item = ITEMS[id];
       const price = hutPrice(item.price, this.m, st.m);
-      const y = 296 + i * 42;
+      const y = 206 + i * 42;
       const icon = this.add.graphics();
       drawItemIcon(icon, id, 392, y + 2);
       c.add(icon);
@@ -688,29 +760,17 @@ export class ClimbScene extends Phaser.Scene {
         persist();
         sound.sfx('coin');
         this.pack[id] = (this.pack[id] ?? 0) + 1;
-        this.renderHut(st);
+        this.renderShop(st);
       }, { enabled: save.coins >= price }));
     });
-    if (!hut) {
-      c.add(button(this, 568, 306, 240, 38, `Fill your bottles · ${this.bottles} L`, () => {
-        this.pack = refillBottles(this.pack, this.bottles);
-        sound.sfx('drink');
-        this.toast('The crew fills your bottles with treated water.');
-        this.renderHut(st);
-      }, { enabled: (this.pack.water ?? 0) < this.bottles }));
-    }
-    c.add(button(this, 392, hut ? 568 : 306, 160, 38, `Leave${keyHint('  (S)')}`, () => this.toggleHut()));
+    c.add(button(this, 392, 214 + CONSUMABLES.length * 42, 200, 38, `Back to the room${keyHint('  (S)')}`, () => this.toggleHut()));
     c.setScrollFactor(0, 0, true);
   }
 
-  /** Closes the panel and shows the hiker sitting, or asleep, at the hut or tent while the rest or night plays out. */
+  /** Shows the hiker sitting at the hut's table or the tent, or asleep, while the rest or night plays out. */
   private startStay(st: Stop, night: boolean): void {
-    const doorX = this.doorHere()?.x ?? this.x;
-    // Inside a Fuji hut, against its pale wall: in the dark doorway the hiker would vanish.
-    const sitX = this.across(st) ? doorX + Math.sign(st.x - doorX) * 44 : doorX;
     this.hutUi?.destroy();
     this.hutUi = undefined;
-    this.doorPrompt.setVisible(false);
     const ui = this.panel(false);
     ui.add(card(this, 440, 150, 400, night ? 76 : 126));
     const label = text(this, 470, 174, '', 16, PAL.deep, '600');
@@ -718,8 +778,12 @@ export class ClimbScene extends Phaser.Scene {
     if (!night) ui.add(button(this, 470, 218, 220, 38, `Stop resting${keyHint('  (S)')}`, () => this.endStay(), { primary: true }));
     ui.setScrollFactor(0, 0, true);
     this.stay = { st, from: this.body, fromMin: this.minutes, elapsed: 0, night, ui, label };
-    drawHiker(this.hikerGfx, this.def, { phase: 0, move: 0, airborne: false, vy: 0, sitting: true, asleep: night });
-    this.hikerGfx.setPosition(sitX, this.groundY(sitX));
+    if (this.room) this.room.ui.sit(night);
+    else {
+      const doorX = this.doorHere()?.x ?? this.x;
+      drawHiker(this.hikerGfx, this.def, { phase: 0, move: 0, airborne: false, vy: 0, sitting: true, asleep: night });
+      this.hikerGfx.setPosition(doorX, this.groundY(doorX));
+    }
     sound.sfx('rustle');
     this.tickStay(0);
   }
@@ -747,7 +811,7 @@ export class ClimbScene extends Phaser.Scene {
     if (s.elapsed >= HUT_REST_MIN) this.endStay();
   }
 
-  /** The rest or night is over, or the rest was stopped: back on your feet, and back to the hut's menu. */
+  /** The rest or night is over, or the rest was stopped: back on your feet, in the hut or at the tent's menu. */
   private endStay(): void {
     const s = this.stay!;
     this.stay = undefined;
@@ -758,10 +822,11 @@ export class ClimbScene extends Phaser.Scene {
       this.minutes = r.minutes;
       this.dayMaxM = s.st.m;
       this.toast(`Dinner, a night's sleep and breakfast. Day ${Math.floor(this.minutes / 1440) + 1}, 06:00.`);
-    } else this.toast(s.elapsed >= HUT_REST_MIN ? 'You rest inside. Stamina restored and clothes dried.' : `You get up after ${Math.floor(s.elapsed)} min.`);
+    } else this.toast(s.elapsed >= HUT_REST_MIN ? 'A good rest. Stamina restored and clothes dried.' : `You get up after ${Math.floor(s.elapsed)} min.`);
+    this.drawHud();
+    if (this.room) return this.room.ui.stand();
     drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: 0, airborne: false, vy: 0 });
     this.hikerGfx.setPosition(this.x, this.y);
-    this.drawHud();
     this.renderHut(s.st);
   }
 
@@ -821,6 +886,7 @@ export class ClimbScene extends Phaser.Scene {
 
   update(_time: number, deltaMs: number): void {
     if (this.stay) return this.tickStay(Math.min(deltaMs, 50) / 1000);
+    if (this.room) return this.updateRoom(Math.min(deltaMs, 50) / 1000);
     if (this.paused || this.ended) return;
     const dt = Math.min(deltaMs, 50) / 1000;
     const k = this.keys;
@@ -832,11 +898,7 @@ export class ClimbScene extends Phaser.Scene {
     const hour = this.hourOfDay();
     const dark = isDark(hour);
 
-    // A finger or mouse held above the HUD walks towards it.
-    // A finger on a button or the door sign presses it rather than walking.
-    const held = this.input.manager.pointers.find((p) => p.isDown && p.y < STRIP_Y && !this.input.hitTestPointer(p).length);
-    const towards = held ? held.x - (this.x - this.cameras.main.scrollX) : 0;
-    const pointerDir = Math.abs(towards) > 20 ? Math.sign(towards) : 0;
+    const pointerDir = this.pointerDir(this.x - this.cameras.main.scrollX);
     if (pointerDir) this.resting = false;
     const dir = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0) || pointerDir;
     if (dir) this.facing = dir;
@@ -917,7 +979,7 @@ export class ClimbScene extends Phaser.Scene {
     if (door) {
       this.doorPrompt.setText(`${this.sys.game.device.input.touch ? 'Tap here' : 'S'} · ${door.st.kind === 'camp' ? 'Go to your tent' : 'Enter the hut'}`);
       // The tap padding adds room below the text.
-      this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : 88));
+      this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : door.st.kind === 'hut' ? 112 : 88));
     }
     this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
     this.once('snow', snow, gear('rainJacket') ? 'Snow. Fresh snow slows you; your jacket keeps it off.' : 'Snow. It melts into your clothes.');

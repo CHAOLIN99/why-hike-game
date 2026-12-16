@@ -1,0 +1,137 @@
+import Phaser from 'phaser';
+import { drawHiker, HIKERS, type HikerDef } from '../art/hiker';
+import { drawCounter, drawDoor, drawRoom, drawTable, type RoomPlan } from '../art/hut';
+import { drawItemIcon } from '../art/icons';
+import { PAL } from '../art/palette';
+import { CONSUMABLES } from '../game/items';
+import { text } from '../ui/widgets';
+
+export type Spot = 'leftDoor' | 'rightDoor' | 'counter' | 'table' | 'beds';
+
+const VIEW_W = 1280;
+const FLOOR = 492;
+const CEILING = 96;
+const DOOR_W = 44;
+const DOOR_H = 124;
+/** How close to a door, the counter, the table or the beds the hiker has to stand to use it. */
+const REACH = 40;
+const WALK = 110;
+const SEAT = 24;
+const LOWER_DECK = 40;
+const UPPER_DECK = 150;
+
+/** Where each place to use stands; the hiker uses the nearest one within reach. */
+const SPOTS: Record<Spot, number> = { leftDoor: 90, counter: 222, table: 600, beds: 990, rightDoor: 1190 };
+/** The counter's middle, with its shelves and the keeper; customers stand at its near end. */
+const COUNTER_X = 360;
+/** The table's centre: its near chair is where the hiker sits. */
+const TABLE_X = 640;
+
+/**
+ * Inside a hut: a tall timber room the hiker walks through with A/D. Fuji's station
+ * huts have a door at each end; an Alpine refuge has one. The counter, the table and
+ * the bunks are used by standing at them and pressing S (or tapping the prompt).
+ */
+export class HutInterior {
+  x: number;
+  private readonly c: Phaser.GameObjects.Container;
+  private readonly hiker: Phaser.GameObjects.Graphics;
+  private readonly prompt: Phaser.GameObjects.Text;
+  private readonly spots: Spot[];
+  private facing: number;
+  private phase = 0;
+  private move = 0;
+  private seated = false;
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly o: { def: HikerDef; twoDoors: boolean; fromRight: boolean; width: number; phone: boolean; onUse: () => void },
+  ) {
+    const dx = (o.width - VIEW_W) / 2;
+    this.c = scene.add.container(dx, 0).setScrollFactor(0).setDepth(95);
+    this.spots = o.twoDoors ? ['leftDoor', 'counter', 'table', 'beds', 'rightDoor'] : ['leftDoor', 'counter', 'table', 'beds'];
+    const doors = o.twoDoors ? [SPOTS.leftDoor, SPOTS.rightDoor] : [SPOTS.leftDoor];
+    const plan: RoomPlan = { left: -dx, right: o.width - dx, ceiling: CEILING, floor: FLOOR, doors, counter: COUNTER_X, table: TABLE_X, beds: SPOTS.beds };
+
+    const back = scene.add.graphics();
+    drawRoom(back, plan);
+    for (const d of doors) drawDoor(back, d, FLOOR, DOOR_W, DOOR_H, false);
+    // The hut's goods on its shelves.
+    CONSUMABLES.forEach((id, i) => drawItemIcon(back, id, COUNTER_X - 108 + (i % 4) * 58, i < 4 ? FLOOR - 218 : FLOOR - 158));
+    this.c.add(back);
+    this.c.add(text(scene, COUNTER_X, FLOOR - 236, 'Shop', 14, PAL.deep, '600').setOrigin(0.5, 1));
+
+    // The keeper stands behind the counter; another climber sits at the table, one sleeps up top.
+    const person = (def: HikerDef, x: number, y: number, flip: number, pose: { sitting?: boolean; asleep?: boolean }) => {
+      const g = scene.add.graphics();
+      drawHiker(g, def, { phase: 0, move: 0, airborne: false, vy: 0, ...pose });
+      this.c.add(g.setPosition(x, y).setScale(flip * def.scale, def.scale));
+    };
+    person({ ...HIKERS[3], hat: 'band' }, COUNTER_X - 40, FLOOR, -1, {});
+    const front = scene.add.graphics();
+    drawCounter(front, COUNTER_X, FLOOR);
+    drawTable(front, TABLE_X, FLOOR);
+    this.c.add(front);
+    person(HIKERS[2], TABLE_X + 84, FLOOR - SEAT, -1, { sitting: true });
+    person(HIKERS[1], SPOTS.beds + 50, FLOOR - UPPER_DECK, 1, { sitting: true, asleep: true });
+
+    this.x = o.fromRight ? SPOTS.rightDoor : SPOTS.leftDoor;
+    this.facing = o.fromRight ? -1 : 1;
+    this.hiker = scene.add.graphics();
+    this.c.add(this.hiker);
+    this.prompt = text(scene, 0, 0, '', o.phone ? 20 : 14, PAL.deep, '600').setOrigin(0.5, 1).setPadding(o.phone ? 24 : 10).setScrollFactor(0).setInteractive({ cursor: 'pointer' });
+    this.prompt.on('pointerup', () => o.onUse());
+    this.c.add(this.prompt);
+    this.draw();
+  }
+
+  /** The hiker's x on screen, for walking towards a finger held left or right of them. */
+  screenX(): number {
+    return this.c.x + this.x;
+  }
+
+  /** The door, counter, table or bunks the hiker stands at, if any. */
+  spot(): Spot | undefined {
+    if (this.seated) return undefined;
+    return this.spots.find((s) => Math.abs(this.x - SPOTS[s]) < REACH);
+  }
+
+  update(dt: number, dir: number): void {
+    if (this.seated) return;
+    if (dir) this.facing = dir;
+    const end = this.o.twoDoors ? SPOTS.rightDoor : SPOTS.beds + 160;
+    const nx = Phaser.Math.Clamp(this.x + dir * WALK * dt, SPOTS.leftDoor, end);
+    this.move += ((nx !== this.x ? 1 : 0) - this.move) * Math.min(1, dt * 10);
+    this.phase += Math.abs(nx - this.x) / 13;
+    this.x = nx;
+    this.draw();
+  }
+
+  setPrompt(s: string | undefined): void {
+    this.prompt.setVisible(!!s);
+    if (s) this.prompt.setText(s).setPosition(this.x, FLOOR - 96);
+  }
+
+  /** Sits down on the chair at the table, or lies asleep on the lower bunk. */
+  sit(asleep: boolean): void {
+    this.seated = true;
+    this.setPrompt(undefined);
+    const [x, y] = asleep ? [SPOTS.beds - 50, FLOOR - LOWER_DECK] : [TABLE_X - 84, FLOOR - SEAT];
+    drawHiker(this.hiker, this.o.def, { phase: 0, move: 0, airborne: false, vy: 0, sitting: true, asleep });
+    this.hiker.setPosition(x, y).setScale(this.o.def.scale, this.o.def.scale);
+  }
+
+  stand(): void {
+    this.seated = false;
+    this.draw();
+  }
+
+  destroy(): void {
+    this.c.destroy();
+  }
+
+  private draw(): void {
+    drawHiker(this.hiker, this.o.def, { phase: this.phase, move: this.move, airborne: false, vy: 0 });
+    this.hiker.setPosition(this.x, FLOOR).setScale(this.facing * this.o.def.scale, this.o.def.scale);
+  }
+}

@@ -121,9 +121,27 @@ for (const id of MOUNTAINS) {
     await shot('4-door');
     await page.evaluate(() => (window as any).__game.scene.getScene('Climb').toggleHut());
     await step(page, 0);
+    // A hut is a room to walk into: its shop opens at the counter. A camp's tent has a menu.
+    if (stop.kind === 'hut') {
+      expect(await textProblems(page, 'Climb'), 'hut room').toEqual([]);
+      await shot('5-room');
+      await page.evaluate(() => {
+        const g = (window as any).__game;
+        const s = g.scene.getScene('Climb');
+        s.keys.D.isDown = true;
+        for (let i = 0; i < 400 && s.room.ui.spot() !== 'counter'; i++) g.scene.update(((window as any).__t += 40), 40);
+        s.keys.D.isDown = false;
+        s.toggleHut();
+      });
+      await step(page, 0);
+    }
     expect(await textProblems(page, 'Climb', 'hutUi', [360, 100, 920, 620]), `${stop.kind} panel`).toEqual([]);
     await shot('5-stop');
-    await page.evaluate(() => (window as any).__game.scene.getScene('Climb').toggleHut());
+    await page.evaluate(() => {
+      const s = (window as any).__game.scene.getScene('Climb');
+      s.toggleHut();
+      if (s.room) s.leaveRoom(false);
+    });
 
     // An encounter that names this mountain's food thief.
     await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('thief'));

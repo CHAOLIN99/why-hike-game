@@ -8,7 +8,7 @@ test.use({ hasTouch: true });
 const climb = (page: Page) =>
   page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
-    return { x: s.x, grounded: s.grounded, hunger: s.body.hunger, resting: s.resting, paused: s.paused, inHut: !!s.hutUi };
+    return { x: s.x, grounded: s.grounded, hunger: s.body.hunger, resting: s.resting, paused: s.paused, inRoom: !!s.room };
   });
 
 /** Advance the game `frames` frames, then draw one. */
@@ -87,10 +87,10 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   await page.screenshot({ path: 'test-results/touch-3-door.png' });
   await page.touchscreen.tap(prompt.x, prompt.y);
   await step(page, 0);
-  expect((await climb(page)).inHut).toBe(true);
+  expect((await climb(page)).inRoom, 'inside the hut').toBe(true);
   await page.screenshot({ path: 'test-results/touch-4-hut.png' });
-  await page.touchscreen.tap(472, 587); // Leave
-  expect((await climb(page)).inHut).toBe(false);
+  await tap(page, 'Climb', 'Tap here · Leave'); // standing at the door you came in by
+  expect((await climb(page)).inRoom).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -125,8 +125,13 @@ const climbState = (page: Page) =>
   page.evaluate(() => {
     const s = (window as any).__game.scene.getScene('Climb');
     const b = s.body;
-    return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, staying: !!s.stay, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
+    return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, inRoom: !!s.room, staying: !!s.stay, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
   });
+/** Inside a hut, hold a finger to the right of the hiker until they stand at `spot`. */
+const walkInHut = async (page: Page, cdp: any, spot: string) => {
+  for (let i = 0; i < 400 && (await page.evaluate(() => (window as any).__game.scene.getScene('Climb').room.ui.spot())) !== spot; i++) await hold(page, cdp, [{ x: 1270, y: 300 }], 2);
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').room.ui.spot())).toBe(spot);
+};
 /** Hold fingers at the given points for `frames` frames, then lift them all. */
 const hold = async (page: Page, cdp: any, points: { x: number; y: number }[], frames: number) => {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points.map((p, id) => ({ ...p, id })) });
@@ -242,29 +247,42 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   expect(after.paused).toBe(false);
   expect(after.minutes).toBe(s.minutes + 30);
 
-  // The 6th Station hut: rest, buy, stay the night, leave.
+  // The 6th Station hut: walk in, buy at the counter, rest at the table, sleep in the bunks, leave by the far door.
   await enterStop(page, 0);
-  expect((await climbState(page)).inHut).toBe(true);
+  expect((await climbState(page)).inRoom).toBe(true);
+  expect((await climbState(page)).inHut, 'no shop until you reach the counter').toBe(false);
+  await walkInHut(page, cdp, 'counter');
+  await tapClimb(page, 'Tap here · Buy supplies');
+  await tapClimb(page, 'Buy');
+  expect((await climbState(page)).pack.riceBall).toBe(1);
+  await page.screenshot({ path: 'test-results/touch-6-shop.png' });
+  await tapClimb(page, 'Back to the room');
+  expect((await climbState(page)).inHut).toBe(false);
+  // A rest plays out at the table, so it can't be started again until it ends.
+  await walkInHut(page, cdp, 'table');
   s = await climbState(page);
-  // A rest plays out with the menu closed, so it can't be started again until it ends.
-  await tapClimb(page, 'Rest inside');
+  await tapClimb(page, 'Tap here · Sit down and rest');
   await step(page, 25);
   const mid = await climbState(page);
-  expect(mid.staying && !mid.inHut, 'resting, menu closed').toBe(true);
+  expect(mid.staying, 'resting').toBe(true);
   expect(mid.minutes).toBeGreaterThan(s.minutes);
   expect(mid.minutes).toBeLessThan(s.minutes + 30);
   await step(page, 150);
   expect((await climbState(page)).minutes).toBe(s.minutes + 30);
-  expect((await climbState(page)).inHut, 'back to the menu when the rest ends').toBe(true);
-  await tapClimb(page, 'Buy');
-  expect((await climbState(page)).pack.riceBall).toBe(1);
-  await tapClimb(page, 'Stay the night');
+  expect((await climbState(page)).staying, 'up again when the rest ends').toBe(false);
+  await walkInHut(page, cdp, 'beds');
+  await tapClimb(page, 'Tap here · Stay the night');
   expect((await climbState(page)).staying, 'asleep for a moment').toBe(true);
   await step(page, 80);
   expect((await climbState(page)).minutes % 1440, 'woken at 06:00').toBe(6 * 60);
-  await page.screenshot({ path: 'test-results/touch-6-hut.png' });
-  await tapClimb(page, 'Leave');
-  expect((await climbState(page)).inHut).toBe(false);
+  await page.screenshot({ path: 'test-results/touch-7-hut.png' });
+  await walkInHut(page, cdp, 'rightDoor');
+  const inside = await climbState(page);
+  await tapClimb(page, 'Tap here · Leave');
+  const out = await climbState(page);
+  expect(out.inRoom).toBe(false);
+  expect(out.paused).toBe(false);
+  expect(out.x, 'out of the far door').toBeGreaterThan(inside.x);
 
   // Pause, then turn back: the result screen, and back to base camp.
   await tapClimb(page, 'Pause');
