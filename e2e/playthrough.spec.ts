@@ -231,5 +231,14 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   c = await climb();
   expect(c.paused).toBe(false);
   expect(c.pack.riceBall).toBe(2);
+
+  // An encounter is answered with a number key.
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('thief'));
+  await settle();
+  expect((await climb()).paused).toBe(true);
+  await page.keyboard.press('1');
+  await settle();
+  expect(await page.evaluate(() => !!(window as any).__game.scene.getScene('Climb').eventUi), 'encounter answered').toBe(false);
+  expect((await climb()).paused).toBe(false);
   expect(errors).toEqual([]);
 });

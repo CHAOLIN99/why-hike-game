@@ -36,6 +36,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Altitude medicine | G | Eases altitude sickness by 0.4 for a while (§6) |
 | Down jacket | L | Puts the down jacket on or takes it off (if you own one) |
 | Enter hut | S at a station hut door | Inside: walk the room; S at the counter (shop), the table (rest 30 min) or the bunks (stay the night) |
+| Answer an encounter | 1 / 2 / 3 | Picks that choice (or click or tap it) |
 | Pause / pack / turn back | Esc or Tab | Pauses the game |
 
 **Touch screens ✅:** hold a finger left or right of the hiker to walk that way (a held mouse button does the same). Buttons at the bottom right: Sit, Jacket, Pause, Sprint (hold) and Jump. Tap an item card to use it, and the "Tap here · Enter the hut" prompt to go in. Base camp has a sound button. Every other screen is already buttons. Labels drop their keyboard letters on a touch screen.

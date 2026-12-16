@@ -582,24 +582,33 @@ export class ClimbScene extends Phaser.Scene {
     this.eventUi = c;
     c.add(card(this, 360, 200, 560, 120 + ev.choices.length * 50));
     c.add(text(this, 392, 228, ev.text, 16, PAL.deep, '600').setWordWrapWidth(496));
+    const kb = this.input.keyboard!;
+    const choose = (i: number) => {
+      kb.off('keydown', onKey);
+      const { trail, msg } = ev.choices[i].pick(now(), Math.random());
+      Object.assign(this, { body: trail.body, pack: trail.pack, minutes: trail.minutes });
+      if (trail.coins !== save.coins) {
+        save.coins = trail.coins;
+        persist();
+        sound.sfx('coin');
+      }
+      if (trail.aheadPx) {
+        this.x += trail.aheadPx;
+        this.y = this.groundY(this.x);
+      }
+      this.eventUi?.destroy();
+      this.eventUi = undefined;
+      this.paused = false;
+      if (msg) this.toast(msg);
+    };
+    // Number keys pick a choice, so a keyboard player needn't reach for the mouse.
+    const onKey = (e: KeyboardEvent) => {
+      const i = Number(e.key) - 1;
+      if (ev.choices[i]?.enabled) choose(i);
+    };
+    kb.on('keydown', onKey);
     ev.choices.forEach((ch, i) => {
-      c.add(button(this, 392, 290 + i * 50, 496, 38, ch.label, () => {
-        const { trail, msg } = ch.pick(now(), Math.random());
-        Object.assign(this, { body: trail.body, pack: trail.pack, minutes: trail.minutes });
-        if (trail.coins !== save.coins) {
-          save.coins = trail.coins;
-          persist();
-          sound.sfx('coin');
-        }
-        if (trail.aheadPx) {
-          this.x += trail.aheadPx;
-          this.y = this.groundY(this.x);
-        }
-        this.eventUi?.destroy();
-        this.eventUi = undefined;
-        this.paused = false;
-        if (msg) this.toast(msg);
-      }, { enabled: ch.enabled, primary: i === 0 && ch.enabled }));
+      c.add(button(this, 392, 290 + i * 50, 496, 38, `${ch.label}${keyHint(`  (${i + 1})`)}`, () => choose(i), { enabled: ch.enabled, primary: i === 0 && ch.enabled }));
     });
     c.setScrollFactor(0, 0, true);
   }
