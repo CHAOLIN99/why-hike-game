@@ -423,7 +423,7 @@ export class ClimbScene extends Phaser.Scene {
     g.fillTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
     g.lineStyle(1.2, PAL.deep, 1);
     g.strokeTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
-    label(sx, sy - 54, `${this.m.summitName} · ${this.m.summitM.toLocaleString('en-US')} m`);
+    label(sx, sy - 84, `${this.m.summitName} · ${this.m.summitM.toLocaleString('en-US')} m`); // above the tallest hiker's head
   }
 
   private buildHud(): void {
