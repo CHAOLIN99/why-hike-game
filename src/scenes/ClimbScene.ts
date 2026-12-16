@@ -87,6 +87,7 @@ export class ClimbScene extends Phaser.Scene {
   private rainGfx!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
   private fog!: Phaser.GameObjects.Rectangle;
+  private sun!: Phaser.GameObjects.Arc;
   private clockText!: Phaser.GameObjects.Text;
   private altText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
@@ -158,7 +159,7 @@ export class ClimbScene extends Phaser.Scene {
     this.y = this.groundY(this.x);
 
     // Backdrop: sun, the mountain's silhouette ahead, drifting ridges and clouds.
-    this.add.circle(this.scale.width - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
+    this.sun = this.add.circle(this.scale.width - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
     this.peakGfx = drawPeak(this, PEAKS[this.m.peak], 330);
     for (let i = 0; i < 4; i++) this.clouds.push(makeCloud(this, 140 + i * 330, 110 + (i % 2) * 70, 70 + (i % 3) * 30));
     // Routes that start on the glacier are ringed by snow-covered ranges; on moraine, the nearer one is rock.
@@ -1051,6 +1052,8 @@ export class ClimbScene extends Phaser.Scene {
     // Darkness fades in from 17:30 and out again by 06:00.
     const darkness = Math.max(Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1), Phaser.Math.Clamp((6 - hour) / 1.5, 0, 1));
     this.night.setAlpha(darkness * (gear('headlamp') ? 0.3 : 0.55) + (rain || snow ? 0.05 : 0));
+    // Cloud cover and night hide the sun.
+    this.sun.setAlpha(rain || snow || sky.fog || sky.whiteout ? 0 : PAL.sunAlpha * (1 - darkness));
     this.drawHud();
   }
 }
