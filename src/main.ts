@@ -7,9 +7,9 @@ import { ClimbScene } from './scenes/ClimbScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
 
-// The game is 720 px tall and as wide as the screen's shape, from 16:9 up to a long phone's
-// 21:9, so a phone held sideways is filled edge to edge.
-const fitWidth = () => Phaser.Math.Clamp(Math.round((720 * innerWidth) / innerHeight), 1280, 1680);
+// The game is 720 px tall and as wide as the screen's shape, never narrower than 16:9, so a
+// phone held sideways, or the short, wide frame of an app's viewer, is filled edge to edge.
+const fitWidth = () => Math.max(1280, Math.round((720 * innerWidth) / innerHeight));
 
 const game = new Phaser.Game({
   type: Phaser.AUTO, // WebGL where there is one, else a plain canvas, so no visitor gets a blank page
