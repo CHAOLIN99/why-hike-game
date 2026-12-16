@@ -494,6 +494,11 @@ export function hutPrice(basePrice: number, m: Mountain, hutM: number): number {
   return Math.round(basePrice * (1 + (hutM - m.startM) / 650));
 }
 
+/** A night in a hut, with dinner and breakfast: 30 coins at the trailhead, rising to 45 at the summit. */
+export function nightPrice(m: Mountain, hutM: number): number {
+  return Math.round(30 + (15 * (hutM - m.startM)) / (m.summitM - m.startM));
+}
+
 /** Trail altitude (m) at x. Cosine easing leaves a flat shelf at each waypoint. */
 export function altAt(m: Mountain, x: number): number {
   const p = m.profile;

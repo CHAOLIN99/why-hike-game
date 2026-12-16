@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, descentStop, hutPrice, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
+import { altAt, descentStop, hutPrice, nightPrice, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
 import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
@@ -160,6 +160,17 @@ describe('pickItem', () => {
 
   it('G takes altitude medicine whenever there is some', () => {
     expect(pickItem({ meds: 1 }, 'meds', 0.2)).toBe('meds');
+  });
+});
+
+describe('nightPrice', () => {
+  it('stays between 30 and 45 coins, dearer higher up', () => {
+    expect(nightPrice(FUJI, 2390)).toBe(31);
+    expect(nightPrice(FUJI, 3600)).toBe(43);
+    for (const m of MOUNTAINS) for (const st of m.stops) {
+      expect(nightPrice(m, st.m)).toBeGreaterThanOrEqual(30);
+      expect(nightPrice(m, st.m)).toBeLessThanOrEqual(45);
+    }
   });
 });
 

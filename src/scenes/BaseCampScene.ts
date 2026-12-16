@@ -6,7 +6,7 @@ import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
-import { persist, save } from '../game/save';
+import { save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
 import { button, card, centre, coins, keyHint, meter, text } from '../ui/widgets';
 
@@ -51,7 +51,6 @@ export class BaseCampScene extends Phaser.Scene {
     save.coins -= item.price;
     if (item.kind === 'gear') save.gear = wear(save.gear, id);
     else save.pack[id] = (save.pack[id] ?? 0) + 1;
-    persist();
     sound.sfx('coin');
     this.render();
   }
@@ -115,7 +114,6 @@ export class BaseCampScene extends Phaser.Scene {
     this.viewing = next.id;
     if (isUnlocked(next, save.summits)) {
       save.mountain = next.id;
-      persist();
     }
     this.render();
   }
@@ -137,7 +135,6 @@ export class BaseCampScene extends Phaser.Scene {
         const zone = add(this.add.zone(x, y, 320, 100).setOrigin(0).setInteractive({ cursor: 'pointer' }));
         zone.on('pointerup', () => {
           save.hiker = i;
-          persist();
           this.render();
         });
       }

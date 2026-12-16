@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seed } from './seed';
 
 // On a tablet there is no keyboard: every action in a climb must work by touch.
 // Taps go through the real touch screen; like the other tests, the game loop is
@@ -26,14 +27,13 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [], muted: false })));
-  await page.reload();
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await seed(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [], muted: false });
   await page.touchscreen.tap(640, 354);
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
 
   await page.touchscreen.tap(1165, 76);
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!).muted)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window as any).__save.muted)).toBe(true);
   await page.touchscreen.tap(1050, 652);
   await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
   await page.evaluate(() => (window as any).__game.loop.sleep());
@@ -119,7 +119,7 @@ const tapClimb = async (page: Page, label: string) => {
   await tap(page, 'Climb', label);
 };
 
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!));
+const saved = (page: Page) => page.evaluate(() => (window as any).__save);
 const active = (page: Page, key: string) => page.evaluate((key) => (window as any).__game.scene.isActive(key), key);
 const climbState = (page: Page) =>
   page.evaluate(() => {
@@ -165,9 +165,8 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/');
   // Fuji already summited, so Kilimanjaro is open and Mont Blanc is the first locked peak.
-  await page.evaluate(() => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 1000, hiker: 0, summits: ['Mount Fuji'], runs: 1, mountain: 'fuji', pack: {}, gear: [], muted: true })));
-  await page.reload();
   await expect.poll(() => active(page, 'Title')).toBe(true);
+  await seed(page, { coins: 1000, hiker: 0, summits: ['Mount Fuji'], runs: 1, mountain: 'fuji', pack: {}, gear: [], muted: true });
   await tap(page, 'Title', 'Back to base camp');
   await expect.poll(() => active(page, 'BaseCamp')).toBe(true);
 

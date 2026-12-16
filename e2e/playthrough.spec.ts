@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seed } from './seed';
 
 // A bot plays each built mountain up and back down through the real scenes, so a balance change
 // that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
@@ -32,9 +33,8 @@ async function openGame(page: Page, save: object): Promise<string[]> {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/');
-  await page.evaluate((s) => localStorage.setItem('why-hike/save/v1', JSON.stringify(s)), save);
-  await page.reload();
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await seed(page, save);
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
   await page.keyboard.press('Enter');
@@ -42,7 +42,7 @@ async function openGame(page: Page, save: object): Promise<string[]> {
   return errors;
 }
 
-const savedGame = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!));
+const savedGame = (page: Page) => page.evaluate(() => (window as any).__save);
 
 // Each mountain twice: in the day's random weather, and in a week where every block is a storm.
 for (const plan of PLANS) for (const storms of [false, true]) {
@@ -223,10 +223,16 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
     s.hutUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Buy')).emit('pointerup');
   });
   expect((await savedGame(page)).coins).toBeLessThan(300);
-  // S closes the shop; R sits down at the table to rest and R again gets up.
+  // S closes the shop. R does nothing at the counter; at the table's chair it sits down to rest, and R again gets up.
   await page.keyboard.press('s');
   await settle();
   const stay = () => page.evaluate(() => (window as any).__game.scene.getScene('Climb').stay?.night);
+  await page.keyboard.press('r');
+  await settle();
+  expect(await stay()).toBeUndefined();
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').room.ui.spot() === 'table');
+  await page.keyboard.up('d');
   await page.keyboard.press('r');
   await settle();
   expect(await stay()).toBe(false);

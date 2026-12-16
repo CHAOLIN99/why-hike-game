@@ -4,7 +4,7 @@ import { sound } from '../audio/sound';
 import { mountain, type MountainId } from '../game/mountains';
 import { ITEMS, type ItemId } from '../game/items';
 import { payout, type RunResult } from '../game/run';
-import { persist, save } from '../game/save';
+import { save } from '../game/save';
 import { button, card, centre, coins, keyHint, text } from '../ui/widgets';
 
 /** Shows how the climb went, pays out coins once, and returns to base camp. */
@@ -22,7 +22,6 @@ export class ResultScene extends Phaser.Scene {
     save.runs += 1;
     save.bestM[m.name] = Math.max(save.bestM[m.name] ?? 0, r.reachedM);
     if (r.summited && !save.summits.includes(m.name)) save.summits.push(m.name);
-    persist();
 
     this.cameras.main.setBackgroundColor(PAL.bg);
     sound.quiet();

@@ -44,8 +44,7 @@ window.addEventListener('resize', () => {
   for (const s of active) s.scene.restart();
 });
 
-// Browsers allow audio only after a user gesture; M toggles all sound and is remembered.
-sound.muted = save.muted;
+// Browsers allow audio only after a user gesture.
 const startSound = () => sound.start();
 window.addEventListener('pointerdown', startSound, { once: true });
 window.addEventListener('keydown', startSound, { once: true });
@@ -54,4 +53,4 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Dev-only handle for inspecting and stepping the game from the browser console.
-if (import.meta.env.DEV) Object.assign(window, { __game: game, __sound: sound });
+if (import.meta.env.DEV) Object.assign(window, { __game: game, __sound: sound, __save: save });

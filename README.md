@@ -60,7 +60,7 @@ The huts, camps and landmarks along each route are the real ones, and each mount
 | M | Sound on or off |
 | Esc | Pause, or turn back |
 
-Your progress is saved in your browser.
+Nothing is stored on your device: every visit starts fresh with 150 coins.
 
 ## Run it yourself
 
