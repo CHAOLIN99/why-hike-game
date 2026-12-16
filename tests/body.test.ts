@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 import { ITEMS } from '../src/game/items';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
@@ -122,6 +122,18 @@ describe('fallDamage', () => {
     expect(fallDamage(150, false)).toBe(0);
     expect(fallDamage(250, false)).toBeCloseTo(12);
     expect(fallDamage(250, true)).toBeCloseTo(6);
+  });
+});
+
+describe('warmIndoors', () => {
+  it('warms a cold hiker towards comfortable over seconds in a hut', () => {
+    const cold = { ...freshBody(), warmth: 10 };
+    const after = (sec: number) => warmIndoors(cold, sec).warmth;
+    expect(after(1)).toBeGreaterThan(10);
+    expect(after(1)).toBeLessThan(25);
+    expect(after(10)).toBeGreaterThan(47);
+    expect(warmIndoors(warmIndoors(cold, 5), 5).warmth).toBeCloseTo(after(10));
+    expect(warmIndoors({ ...freshBody(), warmth: 90 }, 1).warmth).toBeLessThan(90);
   });
 });
 

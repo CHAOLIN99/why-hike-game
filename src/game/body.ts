@@ -78,8 +78,10 @@ export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
  * trail in it you overheat; the warm hiker holds 10 more out of the sun. In a hut or tent
  * you are comfortable.
  */
+const SHELTERED = 50;
+
 export function warmthTarget(c: Pick<Conditions, 'activity' | 'hot' | 'night' | 'wind' | 'snow' | 'layers' | 'sheltered' | 'altitudeM' | 'trait'>, wet: number): number {
-  if (c.sheltered) return 50;
+  if (c.sheltered) return SHELTERED;
   const effort = { sleep: 0, rest: -5, stand: -5, walk: 0, climb: 10, sprint: 15 }[c.activity];
   return 60 - Math.max(0, c.altitudeM - 2000) * 0.006 - (c.night ? 15 : 0) - (wet > 0.5 ? 15 : 0) - (c.wind ? 15 : 0) - (c.snow ? 10 : 0) + (c.hot ? (c.trait === 'efficient' ? 25 : 15) : 0) + effort + (c.layers ? 35 : 0) + (c.trait === 'warm' && !c.hot ? 10 : 0);
 }
@@ -232,6 +234,14 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
 /** Minutes a rest inside a mountain hut takes, and the health it gives on top of resting. */
 export const HUT_REST_MIN = 30;
 const HUT_HEAL = 20;
+
+/**
+ * No game time passes in a hut's room, so its warmth works on the real clock: you come
+ * in from the cold and warm up over some seconds (or cool down, if overheated).
+ */
+export function warmIndoors(b: Body, sec: number): Body {
+  return { ...b, warmth: b.warmth + (SHELTERED - b.warmth) * (1 - Math.exp(-sec * 0.3)) };
+}
 
 /**
  * Resting inside a hut: out of the weather, so wet clothes dry, stamina refills and

@@ -20,12 +20,12 @@ const SEAT = 24;
 const LOWER_DECK = 40;
 const UPPER_DECK = 150;
 
-/** Where each place to use stands; the hiker uses the nearest one within reach. */
-const SPOTS: Record<Spot, number> = { leftDoor: 90, counter: 222, table: 600, beds: 990, rightDoor: 1190 };
 /** The counter's middle, with its shelves and the keeper; customers stand at its near end. */
 const COUNTER_X = 360;
 /** The table's centre: its near chair is where the hiker sits. */
 const TABLE_X = 640;
+/** Where each place to use stands; the hiker uses the nearest one within reach. The table's is its near chair. */
+const SPOTS: Record<Spot, number> = { leftDoor: 90, counter: 222, table: TABLE_X - 84, beds: 990, rightDoor: 1190 };
 
 /**
  * Inside a hut: a tall timber room the hiker walks through with A/D. Fuji's station
@@ -117,7 +117,7 @@ export class HutInterior {
   sit(asleep: boolean): void {
     this.seated = true;
     this.setPrompt(undefined);
-    const [x, y] = asleep ? [SPOTS.beds - 50, FLOOR - LOWER_DECK] : [TABLE_X - 84, FLOOR - SEAT];
+    const [x, y] = asleep ? [SPOTS.beds - 50, FLOOR - LOWER_DECK] : [SPOTS.table, FLOOR - SEAT];
     drawHiker(this.hiker, this.o.def, { phase: 0, move: 0, airborne: false, vy: 0, sitting: true, asleep });
     this.hiker.setPosition(x, y).setScale(this.o.def.scale, this.o.def.scale);
   }
