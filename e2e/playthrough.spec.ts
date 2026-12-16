@@ -233,12 +233,16 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.press('r');
   await settle();
   expect(await stay()).toBeUndefined();
+  // Eating works in the room too.
+  await page.keyboard.press('q');
+  await settle();
+  expect((await climb()).pack.riceBall).toBe(1);
   // Esc then goes back out by the nearer door.
   await page.keyboard.press('Escape');
   await settle();
   c = await climb();
   expect(c.paused).toBe(false);
-  expect(c.pack.riceBall).toBe(2);
+  expect(c.pack.riceBall).toBe(1);
 
   // An encounter is answered with a number key.
   await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('thief'));

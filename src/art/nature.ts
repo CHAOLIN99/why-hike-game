@@ -48,8 +48,9 @@ export function drawPlant(g: Phaser.GameObjects.Graphics, kind: Land['plant'], x
   g.fillStyle(PAL.sky, 0.9);
   g.lineStyle(1.5, PAL.steel, 1);
   switch (kind) {
-    case 'dwarfLarch': // flattened and flagged by the wind
-      g.fillTriangle(x - w * 0.6, y, x + w * 0.7, y, x + w * 0.5, y - w * 0.45);
+    case 'dwarfLarch': // a low shrub, pressed flat by the wind
+      g.fillEllipse(x - w * 0.2, y - w * 0.12, w * 0.8, w * 0.3);
+      g.fillEllipse(x + w * 0.25, y - w * 0.18, w * 0.7, w * 0.4);
       break;
     case 'groundsel': // a giant groundsel: a thick stem forking into leaf rosettes; or a lobelia's tall spike
       if (w > 20) {
