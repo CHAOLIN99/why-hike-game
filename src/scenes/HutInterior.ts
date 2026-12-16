@@ -51,23 +51,22 @@ export class HutInterior {
     this.c = scene.add.container(dx, 0).setScrollFactor(0).setDepth(95);
     this.spots = o.twoDoors ? ['leftDoor', 'counter', 'table', 'beds', 'rightDoor'] : ['leftDoor', 'counter', 'table', 'beds'];
     const doors = o.twoDoors ? [SPOTS.leftDoor, SPOTS.rightDoor] : [SPOTS.leftDoor];
-    const plan: RoomPlan = { left: -dx, right: o.width - dx, ceiling: CEILING, floor: FLOOR, doors, counter: COUNTER_X, table: TABLE_X, beds: SPOTS.beds };
+    const plan: RoomPlan = { left: -dx, right: o.width - dx, ceiling: CEILING, floor: FLOOR, doors, counter: COUNTER_X, beds: SPOTS.beds };
 
     const back = scene.add.graphics();
     drawRoom(back, plan);
     for (const d of doors) drawDoor(back, d, FLOOR, DOOR_W, DOOR_H, false);
-    // The hut's goods on its shelves.
     CONSUMABLES.forEach((id, i) => drawItemIcon(back, id, COUNTER_X - 108 + (i % 4) * 58, i < 4 ? FLOOR - 218 : FLOOR - 158));
     this.c.add(back);
     this.c.add(text(scene, COUNTER_X, FLOOR - 236, 'Shop', 14, PAL.deep, '600').setOrigin(0.5, 1));
 
-    // The keeper stands behind the counter; another climber sits at the table, one sleeps up top.
     const person = (def: HikerDef, x: number, y: number, flip: number, pose: { sitting?: boolean; asleep?: boolean }) => {
       const g = scene.add.graphics();
       drawHiker(g, def, { phase: 0, move: 0, airborne: false, vy: 0, ...pose });
       this.c.add(g.setPosition(x, y).setScale(flip * def.scale, def.scale));
     };
-    person({ ...HIKERS[3], hat: 'band' }, COUNTER_X - 40, FLOOR, -1, {});
+    // The keeper goes in before the counter, so stands behind it.
+    person(HIKERS[3], COUNTER_X - 40, FLOOR, -1, {});
     const front = scene.add.graphics();
     drawCounter(front, COUNTER_X, FLOOR);
     drawTable(front, TABLE_X, FLOOR);
@@ -79,6 +78,7 @@ export class HutInterior {
     this.facing = o.fromRight ? -1 : 1;
     this.hiker = scene.add.graphics();
     this.c.add(this.hiker);
+    // Its own scroll factor too: the container's doesn't reach a Text's click area.
     this.prompt = text(scene, 0, 0, '', o.phone ? 20 : 14, PAL.deep, '600').setOrigin(0.5, 1).setPadding(o.phone ? 24 : 10).setScrollFactor(0).setInteractive({ cursor: 'pointer' });
     this.prompt.on('pointerup', () => o.onUse());
     this.c.add(this.prompt);
