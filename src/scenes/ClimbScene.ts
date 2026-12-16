@@ -1036,6 +1036,8 @@ export class ClimbScene extends Phaser.Scene {
     this.life.update(dt, cam, this.x, { daylight: !dark, rain });
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(this.scale.width * 0.62 - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);
+    // The silhouette is the summit still ahead: it fades over the last fifth of the climb, so you don't see it from its own top.
+    this.peakGfx.setAlpha(Phaser.Math.Clamp((this.m.summitM - this.alt(this.x)) / ((this.m.summitM - this.m.startM) * 0.2), 0, 1));
     for (const [i, c] of this.clouds.entries()) {
       c.x -= dt * (6 + i * 2);
       if (c.x < -200) c.x = this.scale.width + 40;
