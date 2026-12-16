@@ -530,7 +530,9 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private useItem(use: Use): void {
-    if (this.paused || this.ended) return;
+    // A hut's room pauses the trail, but you can still eat and drink there, outside its menus.
+    const inRoom = this.room && !this.hutUi && !this.stay;
+    if ((this.paused && !inRoom) || this.ended) return;
     const id = pickItem(this.pack, use, this.missing(use));
     if (!id) {
       this.toast({ eat: 'Nothing left to eat.', drink: 'Nothing left to drink.', heal: 'No first-aid kit left.', meds: 'No altitude medicine left.' }[use]);
@@ -900,6 +902,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    if (this.stay || this.room) sound.quiet();
     if (this.stay) return this.tickStay(Math.min(deltaMs, 50) / 1000);
     if (this.room) return this.updateRoom(Math.min(deltaMs, 50) / 1000);
     if (this.paused || this.ended) return;
@@ -1046,13 +1049,13 @@ export class ClimbScene extends Phaser.Scene {
     }
 
     this.rainGfx.clear();
-    // Rain streaks, snowflakes, or in dry wind blown streaks; the wind drives everything sideways.
+    // The wind drives everything sideways.
     if (rain || snow || sky.wind) {
       const fall = rain ? 520 : snow ? 90 : 30;
       const blow = sky.wind ? 420 : rain ? 90 : 30;
       this.rainGfx.lineStyle(1.5, PAL.steel, rain ? 0.45 : 0.3);
       this.rainGfx.fillStyle(PAL.card, 0.9);
-      for (const d of this.drops) {
+      for (const [i, d] of this.drops.entries()) {
         d.y += fall * dt;
         d.x -= blow * dt;
         if (d.y > VIEW_H || d.x < -20) {
@@ -1061,7 +1064,8 @@ export class ClimbScene extends Phaser.Scene {
         }
         if (rain) this.rainGfx.lineBetween(d.x, d.y, d.x - 3 - blow / 40, d.y + 12);
         else if (snow) this.rainGfx.fillCircle(d.x, d.y, 2);
-        else this.rainGfx.lineBetween(d.x, d.y, d.x + 18, d.y);
+        // Dry wind: a few long, gentle waves rather than many short dashes, which flicker.
+        else if (i % 3 === 0) this.rainGfx.strokePoints(Array.from({ length: 9 }, (_, k) => ({ x: d.x + k * 7, y: d.y + Math.sin(k * 0.8 + d.x / 40) * 3 })));
       }
     }
     this.fog.setAlpha(sky.whiteout ? 0.8 : sky.fog ? 0.45 : snow ? 0.15 : 0);

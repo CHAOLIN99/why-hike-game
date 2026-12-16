@@ -67,7 +67,8 @@ class Sound {
     this.sfxBus.connect(reverb);
 
     [this.wind, this.windFilter] = this.noiseLoop('bandpass', 400, 0.7);
-    [this.rain] = this.noiseLoop('highpass', 1200, 0.5);
+    // Rain as a soft low hush with scattered drops: high-passed noise sounds like a shower.
+    [this.rain] = this.noiseLoop('lowpass', 700, 0.3);
     this.playChord();
   }
 
@@ -85,11 +86,12 @@ class Sound {
     const gust = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.13);
     this.wind.gain.setTargetAtTime((0.03 + high * 0.1) * (0.6 + 0.4 * gust), t, 0.5);
     this.windFilter.frequency.setTargetAtTime(300 + gust * 500, t, 0.5);
-    this.rain.gain.setTargetAtTime(e.rain ? 0.09 : 0, t, 0.8);
+    this.rain.gain.setTargetAtTime(e.rain ? 0.05 : 0, t, 0.8);
+    if (e.rain && Math.random() < 0.12) this.burst(t, 0.03, 'bandpass', 1800 + Math.random() * 1600, 0.05);
     if (e.birds && Math.random() < 0.004) this.chirp(t);
   }
 
-  /** Stops the climb's ambience (back at base camp or the result screen). */
+  /** Stops the climb's ambience (indoors, back at base camp or on the result screen). */
   quiet(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
