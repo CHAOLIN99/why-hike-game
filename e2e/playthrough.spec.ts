@@ -223,9 +223,17 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
     s.hutUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Buy')).emit('pointerup');
   });
   expect((await savedGame(page)).coins).toBeLessThan(300);
-  // S closes the shop; Esc then goes back out by the nearer door.
+  // S closes the shop; R sits down at the table to rest and R again gets up.
   await page.keyboard.press('s');
   await settle();
+  const stay = () => page.evaluate(() => (window as any).__game.scene.getScene('Climb').stay?.night);
+  await page.keyboard.press('r');
+  await settle();
+  expect(await stay()).toBe(false);
+  await page.keyboard.press('r');
+  await settle();
+  expect(await stay()).toBeUndefined();
+  // Esc then goes back out by the nearer door.
   await page.keyboard.press('Escape');
   await settle();
   c = await climb();

@@ -217,6 +217,9 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private toggleSit(): void {
+    if (this.stay) return this.toggleHut();
+    // No time passes in a hut's room, so sitting there means the table's rest, or the bunks.
+    if (this.room) return this.hutUi ? undefined : this.useSpot(this.room.ui.spot() === 'beds' ? 'beds' : 'table');
     if (this.paused || this.ended || !this.grounded) return;
     this.resting = !this.resting;
     sound.sfx('rustle');
