@@ -213,9 +213,8 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   const x = () => page.evaluate(() => (window as any).__game.scene.getScene('Climb').x);
   const x0 = await x();
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(500);
+  await page.waitForFunction((x0) => (window as any).__game.scene.getScene('Climb').x > x0 + 10, x0);
   await page.keyboard.up('ArrowRight');
-  expect(await x()).toBeGreaterThan(x0 + 10);
   await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').grounded)).toBe(false);
