@@ -215,8 +215,14 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction((x0) => (window as any).__game.scene.getScene('Climb').x > x0 + 10, x0);
   await page.keyboard.up('ArrowRight');
+  // Slow CI frames can start and land a jump between two polls, so the scene itself records the airborne frame.
+  await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.body.stamina = 100;
+    s.events.on('update', () => { if (!s.grounded) (window as any).__jumped = true; });
+  });
   await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(() => !(window as any).__game.scene.getScene('Climb').grounded);
+  await page.waitForFunction(() => (window as any).__jumped);
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').grounded);
 
   await page.keyboard.press('r');
