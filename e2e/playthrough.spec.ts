@@ -152,27 +152,28 @@ for (const plan of PLANS) for (const storms of [false, true]) {
   });
 }
 
-test('collapsing ends in a rescue that keeps the coins you had', async ({ page }) => {
+test('a hiker with nothing to eat or drink slows down but never collapses', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await openGame(page, { coins: 50, mountain: 'fuji', pack: {}, gear: [] });
-  await page.evaluate(() => {
+  const health = await page.evaluate(() => {
     const g = (window as any).__game;
     g.loop.sleep();
     const s = g.scene.getScene('Climb');
-    s.body = { ...s.body, hunger: 0, thirst: 0, health: 5 };
+    s.encounters = [];
+    s.body = { ...s.body, hunger: 0, thirst: 0, health: 15 };
     let t = performance.now();
     s.keys.D.isDown = true;
-    for (let i = 0; i < 3000 && !s.ended; i++) g.scene.update((t += 40), 40);
-    for (let i = 0; i < 80 && !g.scene.isActive('Result'); i++) g.scene.update((t += 50), 50);
-    g.step((t += 50), 50);
+    for (let i = 0; i < 3000; i++) g.scene.update((t += 40), 40);
+    return s.body.health;
   });
-  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Result'))).toBe(true);
-  expect((await savedGame(page)).coins).toBeGreaterThanOrEqual(50);
+  expect(health).toBe(10);
+  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
   expect(errors).toEqual([]);
 });
 
 test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S enters a hut where buying costs coins', async ({ page }) => {
-  test.setTimeout(120_000);
+  // Walks a whole hut room in real key presses; CI's software rendering can take minutes.
+  test.setTimeout(240_000);
   const errors = await openGame(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2, meds: 1 }, gear: [] });
   // Phaser reads key-ups in its own loop, so this test leaves the real loop running.
   const settle = () => page.waitForTimeout(300);
@@ -215,8 +216,14 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction((x0) => (window as any).__game.scene.getScene('Climb').x > x0 + 10, x0);
   await page.keyboard.up('ArrowRight');
+  // Slow CI frames can start and land a jump between two polls, so the scene itself records the airborne frame.
+  await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.body.stamina = 100;
+    s.events.on('update', () => { if (!s.grounded) (window as any).__jumped = true; });
+  });
   await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(() => !(window as any).__game.scene.getScene('Climb').grounded);
+  await page.waitForFunction(() => (window as any).__jumped);
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').grounded);
 
   await page.keyboard.press('r');
@@ -275,7 +282,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   expect(c.pack.riceBall).toBe(1);
 
   // An encounter is answered with a number key.
-  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('thief'));
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('wildlife'));
   await settle();
   expect((await climb()).paused).toBe(true);
   await page.keyboard.press('1');

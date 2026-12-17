@@ -242,13 +242,13 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   expect((await climbState(page)).layers).toBe(false);
 
   // A trail event: its choices are buttons.
-  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('rockfall'));
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('view'));
   s = await climbState(page);
-  await tapClimb(page, 'Wait for it to stop');
+  await tapClimb(page, 'Stop and take it in');
   const after = await climbState(page);
   expect(after.inEvent, 'the event closes').toBe(false);
   expect(after.paused).toBe(false);
-  expect(after.minutes).toBe(s.minutes + 30);
+  expect(after.minutes).toBe(s.minutes + 15);
 
   // The 6th Station hut: walk in, buy at the counter, rest at the table, sleep in the bunks, leave by the far door.
   await enterStop(page, 0);

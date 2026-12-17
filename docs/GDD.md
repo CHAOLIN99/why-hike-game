@@ -14,10 +14,10 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Run structure | **Multi-day expedition**: camps, day/night cycle, acclimatization |
 | Art | **Flat and minimal** (style of the owner's GitHub tide chart): soft translucent layered shapes, a simple stick figure, small system-font text, slow gentle motion. Palette **Sage forest**: #EBEBD8 · #9BA685 · #637545 · #455230. Small text uses #56663B, a step darker than #637545, so it keeps 4.5:1 contrast; the climb's meters and keys sit on a pale strip for the same reason. Style only: no copied shapes, characters or titles from other works |
 | Controls | **Direct control**: walk, jump, scramble |
-| Fail state | **Rescued, lose some** |
+| Fail state | **None.** The game is for winding down before sleep: hurt, tired or sick slows you, but health never runs out (floor 10), and nothing is lost |
 | Hiker | **One hiker, chosen from 4 characters**, each with a perk |
-| Tone | **Funny but real**: real survival rules, deadpan humor; failures are comic, not grim |
-| Inventory | **Opening the backpack pauses the game**; quick slots 1–4 work in real time |
+| Tone | **Calm and real**: real mountains and real needs (food, water, warmth), told in a gentle voice; messages suggest rather than warn |
+| Inventory | **Opening the bag (B) stops time on the trail**; Q/E/F/G are quick keys |
 | Gear | **Permanent**: no durability; coins go to upgrades and consumables |
 | Mountains | **Real route, camp names and heights, compressed** for fun platforming |
 
@@ -54,14 +54,14 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 - **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
 
 ## 5. Survival stats ✅ (as built)
-All stats run from 0 to 100. **Health is the fail meter**: at 0 the hiker collapses, which triggers a rescue.
+All stats run from 0 to 100. **Health never runs out**: it stops at 10 (`HEALTH_FLOOR`), so there is no collapse or rescue. Low health only slows you.
 
 | Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
 |---|---|---|---|
 | Hunger | −5 (×2 sprinting, ×0.7 resting), plus −0.025 per metre climbed | Max stamina 85 | Health −10/hr |
 | Thirst | −8 (same effort multipliers), plus −0.035 per metre climbed; all ×1.2 in strong sun, ×1.3 above 3,000 m | Stamina regen ×0.6 | Health −15/hr |
 | Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
-| Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | **Collapse → rescue** |
+| Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | Never reached: health stops at 10 |
 
 **Body temperature** (warmth, 0–100) is a fifth HUD gauge, comfortable from 35 to 65 (two ticks mark the band). It drifts toward a target set by the conditions, most of the way in half a game hour:
 - **Target:** 60 on a mild day trail, −0.6 per 100 m above 2,000 m (felt altitude, so bottled oxygen helps), −15 at night (18:30–05:00), −15 wet, −15 in wind, −10 in falling snow, +15 in hot sun (+25 for Moss, §13). Climbing +10, sprinting +15, standing or sitting −5. The **down jacket** (L) adds 35. The warm hiker holds 10 more, except in hot sun. In a hut or tent it is 50.
@@ -129,16 +129,16 @@ On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill �
 - **Summit and descent ✅ (built):** reaching the top does not end the climb, because many real accidents happen on the way down. You walk back (A) to the **highest hut or camp** on the route, where real summit days end: Fuji's 9th Station, Barafu Camp, the Goûter hut, the Hörnli hut, Berlín, high camp, Camp 4 on K2's Shoulder, the South Col. Everything still counts on the way down: food, water, cold, weather, altitude sickness until you are below your ceiling. Once past the summit there is no "turn back" in the pause menu; the only way is down. The summit counts for unlocking the next mountain as soon as you stand on it, but its coin bonus waits for the safe return (§12). The summit photo album is not built.
 
 ## 10. Events ✅ (as built)
-Short pop-up encounters on the trail that pause the climb until you choose (`src/game/events.ts`). About one every 3,000 px, placed at random for each climb but never within 900 px of a hut, camp or landmark (so the shortcut never skips one) or near the summit. They come in a shuffled order with no repeats until all seven have come up. The last choice is always the cautious one: it never costs supplies or health.
+Short pop-up encounters on the trail that pause the climb until you choose (`src/game/events.ts`). About one every 3,000 px, placed at random for each climb but never within 900 px of a hut, camp or landmark (so the shortcut never skips one) or near the summit. They come in a shuffled order with no repeats until all seven have come up. None is a danger: they are small moments on the trail, and the last choice always just walks on.
 
 | Event | Choices |
 |---|---|
 | A hiker coming down trades | Your smallest snack for 1 L of water · No thanks |
 | An injured hiker | Patch them up: a first-aid kit and 1 hour, +60 coins · Promise to send help from the next hut |
-| Rockfall in a gully | Run across: stamina −25, a 1-in-3 chance of −25 health · Wait 30 min |
-| A shortcut scramble | Skip 400 px of trail: stamina −30, a 1-in-4 chance of a hard landing (it can sprain an ankle) · Stay on the trail |
+| The cloud parts on a view of the valley | Stop and take it in: 15 min, stamina +25 · Keep walking |
+| A shortcut scramble | Skip 400 px of trail: stamina −30 · Stay on the trail |
 | A dropped energy bar | Pick it up · Leave it |
-| A food thief, the real one for each mountain: large-billed crow (Fuji), white-necked raven (Kilimanjaro), alpine chough (Mont Blanc, Matterhorn), Andean fox (Aconcagua), raven (Denali), yellow-billed chough (K2, Everest) | Ignore it: a 1-in-2 chance it takes a snack · Shoo it away: stamina −10 |
+| Wildlife, the real animal of each mountain: large-billed crow (Fuji), white-necked raven (Kilimanjaro), alpine chough (Mont Blanc, Matterhorn), Andean fox (Aconcagua), raven (Denali), yellow-billed chough (K2, Everest) | Sit still and watch it: 10 min, stamina +15 · Walk on quietly |
 | A stream (only if you carry bottles, and only where streams really cross the trail: Kilimanjaro below 4,000 m, since Karanga is the last water point; Mont Blanc below 3,200 m; Aconcagua below 4,400 m. Fuji, the Matterhorn, Denali, K2 and Everest are dry or frozen) | Fill your bottles back up: untreated, a 1-in-2 chance of a stomach bug; through the water filter, safe · Walk on |
 
 ## 11. Inventory & weight 🟡
@@ -155,10 +155,9 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 ```
 coins = base × share_climbed                  (Fuji base 120; share = metres climbed / route height)
       + summit bonus 80 (if summited and back down at the highest hut or camp)
-      + safe return 30 × share_climbed        (no rescue)
-      + health × 0.3 × share_climbed          (no rescue)
+      + safe return 30 × share_climbed
+      + health × 0.3 × share_climbed
 ```
-- **Rescue penalty:** you keep **50%** of the coins you earned (a collapse on the way down from the summit also loses the summit bonus, though the summit still unlocks the next mountain), and **each consumable you carried has a 50% chance of being lost**. Worn gear is kept.
 - **Unlocks:** reaching the summit of a mountain unlocks the next one. Some mountains need specific gear: crampons & ice axe from Mont Blanc on, and an oxygen system for Everest. Base camp will not start a climb without it.
 - **Gear tiers:** basic → good → pro (lighter and stronger). Upgrades are permanent.
 
@@ -178,7 +177,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 **Mountains (world-famous peaks, real routes and heights):** 1. Mount Fuji 3,776 m (Yoshida Trail, tutorial) · 2. Kilimanjaro 5,895 m (Machame) · 3. Mont Blanc 4,806 m (Goûter) · 4. Matterhorn 4,478 m (Hörnli Ridge) · 5. Aconcagua 6,961 m (Normal Route) · 6. Denali 6,190 m (West Buttress) · 7. K2 8,611 m (Abruzzi Spur) · 8. Mount Everest 8,849 m (Southeast Ridge). Each has its own recognizable silhouette in the background.
 
 **Kilimanjaro ✅ (built):** Machame Route, Machame Gate (1,640 m) → Uhuru Peak (5,895 m). Crew camps at Machame (2,835 m), Shira (3,850 m), Barranco (3,960 m), Karanga (3,995 m) and Barafu (4,673 m); landmarks at Lava Tower (4,630 m) and Stella Point (5,756 m). Opens after summiting Fuji. At a camp (S at your tent): rest in the tent, or sleep until 06:00 for free with crew dinner and breakfast. There is no shop, but the crew fetches and treats water at every camp (on every mountain with crew camps): **Fill your bottles** refills your 1 L water bottles back to the number you brought from base camp. Carry the rest. Rainforest to 2,800 m, heath to 4,000 m, then bare rock. Hikers greet with "Jambo!" and "Pole pole!" (slowly, slowly). Coins: 300 × share climbed, +200 at Uhuru Peak.
-- Checked by `e2e/playthrough.spec.ts`: the standard itinerary (a night at each camp, via Lava Tower, refilling bottles) reaches Uhuru Peak on day 6 at full health. Without the camp refills, even a full pack ran out of water on day 3. Rushing to the top without sleeping brings a headache from 3,763 m, sickness from 3,915 m and a collapse at about 4,670 m.
+- Checked by `e2e/playthrough.spec.ts`: the standard itinerary (a night at each camp, via Lava Tower, refilling bottles) reaches Uhuru Peak on day 6 at full health. Without the camp refills, even a full pack ran out of water on day 3. Rushing to the top without sleeping brings a headache from 3,763 m and sickness from 3,915 m, and by about 4,670 m health is down to its floor.
 
 **Mont Blanc ✅ (built):** Goûter Route, Nid d'Aigle (2,372 m, the tram's top stop) → summit (4,806 m). Huts at Tête Rousse (3,167 m) and Goûter (3,835 m), with the usual hut shop and nights at hut prices; landmarks at the Grand Couloir (3,300 m), Dôme du Goûter (4,304 m) and the Vallot shelter (4,362 m, unstaffed, so you cannot stay). Snow and glacier cover the trail above 3,800 m. Opens after summiting Kilimanjaro and needs **crampons & ice axe** (150 coins, 1.4 kg): base camp will not start the climb without them. Low shrubs to 2,600 m, no trees. Hikers greet with "Bonjour !" and, coming down, "Bon courage !". Coins: 250 × share climbed, +180 at the summit.
 - Playtested by simulation (steady climbing, eating and drinking when low): rushing up in one day brings a headache from about 3,450 m and sickness from 3,820 m, reaching the top at about 45 health. One night at Tête Rousse still turns sick on the summit ridge (from about 4,380 m). A night at Tête Rousse and then one at the Goûter hut reaches the summit without a headache.
@@ -188,7 +187,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 
 **Aconcagua ✅ (built):** Normal Route, Horcones trailhead (2,950 m) → summit (6,961 m), the highest point outside Asia. Crew camps at Confluencia (3,368 m), Plaza de Mulas base camp (4,370 m), Plaza Canadá (4,910 m), Nido de Cóndores (5,570 m) and Berlín (5,940 m), each with a tent, free nights and bottle refills (the crew melts or treats water). No huts and no shop. Not technical, but long and very high. Snow above about 5,800 m. Opens after summiting the Matterhorn and needs crampons & ice axe. A dry Andean valley: no trees, low shrubs to 3,500 m. Hikers greet with "¡Hola!" and "¡Buen día!"; those coming down say "¡Vamos!" and "¡Suerte!". Coins: 400 × share climbed, +300 at the summit.
 - Heights: Plaza de Mulas, Nido de Cóndores, Berlín and the summit follow Wikipedia. Horcones (9,678 ft, an outfitter's trailhead figure), Confluencia (Mountain Project) and Plaza Canadá (4,910 m, a climber's GPS; Wikipedia gives 5,050 m) use cited figures; sources differ by up to about 150 m. The Independencia refuge is left out because no height for it could be confirmed.
-- Checked by simulation and `e2e/playthrough.spec.ts`: a night at every camp never sleeps more than 500 m above what the body is used to, and reaches the summit at full health with at most a slight headache (0.18). Rushing up without sleeping brings a headache from about 3,440 m and sickness from 3,840 m, and a collapse at about 6,910 m, just short of the top. The real dangers of Aconcagua, cold and the "viento blanco" wind, are the body temperature and wind of §5 and §8.
+- Checked by simulation and `e2e/playthrough.spec.ts`: a night at every camp never sleeps more than 500 m above what the body is used to, and reaches the summit at full health with at most a slight headache (0.18). Rushing up without sleeping brings a headache from about 3,440 m and sickness from 3,840 m, and health at its floor by about 6,910 m, just short of the top. The real dangers of Aconcagua, cold and the "viento blanco" wind, are the body temperature and wind of §5 and §8.
 
 **Denali ✅ (built):** West Buttress, Kahiltna base camp (7,200 ft, 2,200 m, where the glacier planes land) → summit (6,190 m). Camps at 7,800 ft (Camp 1, 2,377 m), 11,000 ft (3,353 m), 14,200 ft (4,328 m) and high camp at 17,200 ft (5,242 m), with free nights and bottle refills (snow melted at camp). Denali Pass (18,200 ft, 5,547 m) is a landmark. Snow and glacier the whole way, nothing grows. Opens after summiting Aconcagua and needs crampons & ice axe. Hikers greet in English ("Climb on!"; coming down, "Climb safe!"). Coins: 400 × share climbed, +300 at the summit.
 - Heights: the NPS gives base camp at 7,200 ft and high camp and Denali Pass at 17,200 and 18,200 ft. The 7,800, 11,000 and 14,200 ft camps follow guide (AAI) and NOVA route descriptions.
@@ -209,7 +208,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
 - Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.
 - Ambience: wind that rises with altitude and gusts; rain while it rains; birdsong in daylight below 3,200 m.
-- Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks, summit and collapse.
+- Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks and the summit.
 - M toggles all sound for the visit. Audio starts on the first key press or click (a browser rule).
 
 **Landscapes:** each route is drawn with its own nature, in the same flat palette. Backdrop, forest, plants above the treeline, bare ground, and what stands on the snow:
@@ -239,7 +238,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
     - Base camp: pick 1 of 4 hikers, buy from an 8-item shop, see pack weight and a 9-block rain forecast → Playwright screenshot `1-base-camp.png`
     - Climb the Yoshida Trail 2,305 → 3,776 m past the 6th–9th Stations; food, water, stamina and health drain and can be restored with items 1–4 → `tests/body.test.ts`, smoke test asserts altitude, thirst and clock move
     - Rain soaks you without a jacket; night darkens the screen and slows you without a headlamp → checked by hand in the browser
-    - Health 0 → rescue: half coins, each carried consumable 50% lost; summit and turn-back paths pay per §12 → `tests/rules.test.ts`, checked by hand
+    - Summit and turn-back paths pay per §12 → `tests/rules.test.ts` (the rescue that was here was removed with calm mode: health stops at 10)
     - Nothing is stored: every visit starts fresh with 150 coins and the Fuji starter pack → smoke test reads the in-memory state
   - Not in the slice: descent, body temperature, illness, altitude sickness, events, other peaks.
 - **Phase 2, systems ✅:** body temp, illness, altitude, all weather, camps and multi-day climbs, events, the descent

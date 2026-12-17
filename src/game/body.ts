@@ -3,7 +3,7 @@ import type { Effect } from './items';
 /** Hiker perks and drawbacks (see HIKERS in src/art/hiker.ts). */
 export type Trait = 'warm' | 'fast' | 'efficient' | 'medic';
 
-/** Stats run 0..100, except wet, which runs 0..1. Health 0 means collapse. */
+/** Stats run 0..100, except wet, which runs 0..1. */
 export interface Body {
   health: number;
   hunger: number;
@@ -114,6 +114,9 @@ const SPRAIN_DMG = 8;
 export const amsSpeed = (ams: number) => 1 - 0.3 * ams;
 
 const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
+/** The game is for winding down, not for failing: hurt, tired or sick slows you, but health never runs out. */
+export const HEALTH_FLOOR = 10;
+const hurt = (v: number, hi: number) => Math.max(HEALTH_FLOOR, clamp(v, hi));
 const maxHealth = (b: Body) => 100 - b.frostbite;
 
 /** Walking speed multiplier from sore feet: blisters 90%, a sprained ankle 70%. A sprain also stops sprinting. */
@@ -122,7 +125,7 @@ export const feetSpeed = (b: Body) => (b.blisters ? 0.9 : 1) * (b.sprain ? 0.7 :
 /** Landing after a drop of `dropPx` pixels: a hard one hurts and can sprain an ankle. */
 export function land(b: Body, dropPx: number, boots: boolean): Body {
   const dmg = fallDamage(dropPx, boots);
-  return { ...b, health: clamp(b.health - dmg, maxHealth(b)), sprain: b.sprain || dmg >= SPRAIN_DMG };
+  return { ...b, health: hurt(b.health - dmg, maxHealth(b)), sprain: b.sprain || dmg >= SPRAIN_DMG };
 }
 
 /** Recovery needs some food and water in you. */
@@ -210,7 +213,7 @@ export function tickBody(b: Body, c: Conditions): Body {
   if (warmth < HYPOTHERMIA) healthPerH -= 10;
   // Sitting by the trail mostly catches your breath; real recovery happens in a hut (restInHut).
   if ((c.activity === 'rest' || c.activity === 'sleep') && fedAndWatered(hunger, thirst)) healthPerH += ROADSIDE_HEAL_PER_H;
-  const health = clamp(b.health + healthPerH * hours, 100 - frostbite);
+  const health = hurt(b.health + healthPerH * hours, 100 - frostbite);
 
   return { ...b, health, hunger, thirst, stamina, wet, ams, warmth, dayWalkH, frostbite, blisters: b.blisters || (!c.boots && dayWalkH > BLISTER_H) };
 }

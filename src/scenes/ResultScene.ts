@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { mountain, type MountainId } from '../game/mountains';
-import { ITEMS, type ItemId } from '../game/items';
 import { payout, type RunResult } from '../game/run';
 import { save } from '../game/save';
 import { button, card, centre, coins, keyHint, text } from '../ui/widgets';
@@ -25,7 +24,7 @@ export class ResultScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor(PAL.bg);
     sound.quiet();
-    const title = r.rescued ? (r.summited ? 'Summit, then a rescue' : 'Rescued') : r.summited ? 'Summit and safe return' : 'You turned back';
+    const title = r.summited ? 'Summit and safe return' : 'You turned back';
     text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600');
     text(this, 40, 66, `${m.name} · ${m.route}`, 15, PAL.muted);
 
@@ -47,8 +46,6 @@ export class ResultScene extends Phaser.Scene {
     text(this, 380, y + 16, 'Coins earned', 16, PAL.deep, '600');
     text(this, 900, y + 16, `${pay.total}`, 16, PAL.deep, '600').setOrigin(1, 0);
 
-    const lost = (Object.entries(r.lost) as [ItemId, number][]).map(([id, n]) => `${ITEMS[id].name} × ${n}`);
-    if (lost.length) text(this, 380, y + 56, `Lost in the rescue: ${lost.join(', ')}`, 13, PAL.muted);
     text(this, 380, 520, `You now have ${coins(save.coins)}.`, 14, PAL.muted);
 
     button(this, 380, 544, 240, 40, `Back to base camp${keyHint('  (Enter)')}`, () => this.scene.start('BaseCamp'), { primary: true });

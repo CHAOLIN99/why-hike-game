@@ -9,7 +9,7 @@
 
 import { save } from '../game/save';
 
-type Sfx = 'step' | 'click' | 'coin' | 'eat' | 'drink' | 'heal' | 'door' | 'rustle' | 'summit' | 'collapse';
+type Sfx = 'step' | 'click' | 'coin' | 'eat' | 'drink' | 'heal' | 'door' | 'rustle' | 'summit';
 
 const MASTER = 0.8;
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
@@ -137,9 +137,6 @@ class Sound {
         break;
       case 'summit':
         [74, 78, 81, 86].forEach((n, i) => this.bell(t + i * 0.22, n, 0.4));
-        break;
-      case 'collapse':
-        [69, 65, 62].forEach((n, i) => this.tone(t + i * 0.35, 0.5, midi(n), 0.25));
         break;
     }
   }

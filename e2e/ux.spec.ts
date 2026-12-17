@@ -143,8 +143,8 @@ for (const id of MOUNTAINS) {
       if (s.room) s.leaveRoom(false);
     });
 
-    // An encounter that names this mountain's food thief.
-    await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('thief'));
+    // An encounter that names this mountain's animal.
+    await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('wildlife'));
     await step(page, 0);
     expect(await textProblems(page, 'Climb', 'eventUi', [360, 200, 920, 420]), 'encounter panel').toEqual([]);
     await shot('6-encounter');
