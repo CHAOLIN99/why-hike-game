@@ -16,7 +16,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Controls | **Direct control**: walk, jump, scramble |
 | Fail state | **None.** The game is for winding down before sleep: hurt, tired or sick slows you, but health never runs out (floor 10), and nothing is lost |
 | Hiker | **One hiker, chosen from 4 characters**, each with a perk |
-| Tone | **Calm and real**: real mountains and real needs (food, water, warmth), told in a gentle voice; messages suggest rather than warn |
+| Tone | **Calm and real**: real mountains and real needs (food, water, warmth), told in a gentle voice; messages suggest rather than warn, and a stop's arrival message shows once a climb, not again on the way down |
 | Inventory | **Opening the bag (B) stops time on the trail**; Q/E/F/G are quick keys |
 | Gear | **Permanent**: no durability; coins go to upgrades and consumables |
 | Mountains | **Real route, camp names and heights, compressed** for fun platforming |
@@ -29,7 +29,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Walk | A / D or ← / → | Slower uphill, when tired, hurt, heavy-packed, on wet ground or in the dark |
 | Jump | W, ↑ or Space | Costs 8 stamina; shorter when tired or heavy-packed |
 | Sprint | Shift (hold) | Burns stamina fast |
-| Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 4 per game hour if not starving or parched (a hut rest heals far more) |
+| Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 4 per game hour if not starving or parched (a hut rest heals far more). A breathing guide floats above the seated hiker: a circle that grows for 4 s ("breathe in") and shrinks for 6 s ("breathe out"), 6 breaths a minute, the slow pace shown to calm the heart. It runs on real seconds, not game time (`src/game/breath.ts`) |
 | Bag | B (or click or tap the Bag card) | Opens everything you carry, each item with its own button (Eat, Drink, Use, Take); out on the trail time stops while it is open. B or Esc closes it |
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |

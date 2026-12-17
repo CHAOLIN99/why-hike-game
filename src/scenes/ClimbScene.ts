@@ -10,6 +10,7 @@ import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, nightPrice, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
+import { breath } from '../game/breath';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
 import type { RunResult } from '../game/run';
 import { save } from '../game/save';
@@ -80,6 +81,10 @@ export class ClimbScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Graphics[] = [];
   private peakGfx!: Phaser.GameObjects.Graphics;
   private hikerGfx!: Phaser.GameObjects.Graphics;
+  /** The breathing guide over a resting hiker, and real seconds of the rest so far. */
+  private breathGfx!: Phaser.GameObjects.Graphics;
+  private breathText!: Phaser.GameObjects.Text;
+  private restSec = 0;
   private life!: TrailLife;
   private hud!: Phaser.GameObjects.Graphics;
   private rainGfx!: Phaser.GameObjects.Graphics;
@@ -149,7 +154,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, room: undefined, bagUi: undefined });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined });
   }
 
   create(): void {
@@ -186,6 +191,8 @@ export class ClimbScene extends Phaser.Scene {
       greetings: this.m.greetings,
     });
     this.hikerGfx = this.add.graphics().setDepth(10);
+    this.breathGfx = this.add.graphics().setDepth(11);
+    this.breathText = text(this, 0, 0, '', 12, PAL.muted).setOrigin(0.5).setDepth(11);
 
     this.rainGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random() * this.scale.width, y: Math.random() * VIEW_H });
@@ -231,7 +238,19 @@ export class ClimbScene extends Phaser.Scene {
     if (this.paused || this.ended || !this.grounded) return;
     this.resting = !this.resting;
     sound.sfx('rustle');
-    this.toast(this.resting ? 'You sit down to rest. Walk or sit again to get up.' : 'You get up.');
+    this.toast(this.resting ? 'You sit down to rest. Breathe along with the circle; walk or sit again to get up.' : 'You get up.');
+  }
+
+  /** A slow-breathing pacer over the hiker while resting: follow the circle as it grows and shrinks. */
+  private drawBreath(sec: number): void {
+    const g = this.breathGfx.clear();
+    this.breathText.setVisible(sec > 0);
+    if (!sec) return;
+    const { full, inhale } = breath(sec);
+    const y = this.y - 118;
+    g.fillStyle(PAL.card, 0.55).fillCircle(this.x, y, 8 + 20 * full);
+    g.lineStyle(1.5, PAL.steel, 0.7).strokeCircle(this.x, y, 8 + 20 * full);
+    this.breathText.setText(inhale ? 'breathe in' : 'breathe out').setPosition(this.x, y + 40);
   }
 
   private toggleJacket(): void {
@@ -524,12 +543,12 @@ export class ClimbScene extends Phaser.Scene {
     this.tweens.add({ targets: this.toastText, alpha: 0, delay: 2200, duration: 600 });
   }
 
-  /** Shows a message the first time a condition becomes true. */
-  private once(key: string, when: boolean, msg: string): void {
+  /** Shows a message when a condition becomes true: again each time it turns true, or with `again` false only once a climb. */
+  private once(key: string, when: boolean, msg: string, again = true): void {
     if (when && !this.shown.has(key)) {
       this.shown.add(key);
       this.toast(msg);
-    } else if (!when) this.shown.delete(key);
+    } else if (!when && again) this.shown.delete(key);
   }
 
   private useItem(use: Use): void {
@@ -1028,8 +1047,8 @@ export class ClimbScene extends Phaser.Scene {
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
 
     const arrive = { hut: ' There is a hut here.', camp: ' Your crew has made camp here.', landmark: '' };
-    // A hut stops you at its door, well short of its middle, so its message reaches further.
-    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < (this.across(st) ? HUT_HALF + 40 : 100), `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`);
+    // A hut stops you at its door, well short of its middle, so its message reaches further. Once a climb is enough: repeats on the way down are noise.
+    for (const st of this.m.stops) this.once(`st-${st.name}`, Math.abs(this.x - st.x) < (this.across(st) ? HUT_HALF + 40 : 100), `${st.name} · ${st.m.toLocaleString('en-US')} m.${arrive[st.kind]}`, false);
     const door = this.doorHere();
     this.doorPrompt.setVisible(!!door);
     if (door) {
@@ -1072,6 +1091,7 @@ export class ClimbScene extends Phaser.Scene {
     sound.setEnvironment({ altitudeM: this.alt(this.x), rain, birds: !rain && !dark && this.alt(this.x) < 3200 });
     drawHiker(this.hikerGfx, this.def, { phase: this.phase, move: this.move, airborne: !this.grounded, vy: this.vy, sitting: resting });
     this.hikerGfx.setPosition(this.x, this.y).setScale(this.facing * this.def.scale, this.def.scale);
+    this.drawBreath(resting ? (this.restSec += deltaMs / 1000) : (this.restSec = 0));
 
     const cam = this.cameras.main;
     const lift = Math.max(0, this.camStartY - cam.scrollY);
