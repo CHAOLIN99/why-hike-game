@@ -8,11 +8,11 @@ import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
 import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
-import { altAt, descentStop, hutPrice, mountain, type Mountain, type MountainId, type Stop } from '../game/mountains';
+import { altAt, descentStop, hutPrice, mountain, nightPrice, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
 import type { RunResult } from '../game/run';
-import { persist, save } from '../game/save';
+import { save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
 import { button, card, coins, keyHint, meter, text } from '../ui/widgets';
 import { HutInterior, type Spot } from './HutInterior';
@@ -40,8 +40,6 @@ const PEAK_PARALLAX = 0.04;
 
 const DAY_START_MIN = 6 * 60;
 const isDark = (hour: number) => hour >= 18.5 || hour < 5;
-/** Base price of a night in a hut, with dinner and breakfast; scaled by hut altitude like everything else. */
-const NIGHT_PRICE = 60;
 /** A rest plays out in game time, fast enough that its half hour takes 5 s. */
 const REST_MIN_PER_SEC = 6;
 /** Seconds the hiker is shown asleep before morning. */
@@ -219,7 +217,10 @@ export class ClimbScene extends Phaser.Scene {
   private toggleSit(): void {
     if (this.stay) return this.toggleHut();
     // No time passes in a hut's room, so sitting there means the table's rest, or the bunks.
-    if (this.room) return this.hutUi ? undefined : this.useSpot(this.room.ui.spot() === 'beds' ? 'beds' : 'table');
+    if (this.room) {
+      const spot = this.room.ui.spot();
+      return !this.hutUi && (spot === 'table' || spot === 'beds') ? this.useSpot(spot) : undefined;
+    }
     if (this.paused || this.ended || !this.grounded) return;
     this.resting = !this.resting;
     sound.sfx('rustle');
@@ -593,7 +594,6 @@ export class ClimbScene extends Phaser.Scene {
       Object.assign(this, { body: trail.body, pack: trail.pack, minutes: trail.minutes });
       if (trail.coins !== save.coins) {
         save.coins = trail.coins;
-        persist();
         sound.sfx('coin');
       }
       if (trail.aheadPx) {
@@ -672,7 +672,7 @@ export class ClimbScene extends Phaser.Scene {
     if (spot === 'counter') return `${how} · Buy supplies`;
     if (spot === 'table') return `${how} · Sit down and rest · ${HUT_REST_MIN} min`;
     if (spot === 'beds') {
-      const night = hutPrice(NIGHT_PRICE, this.m, st.m);
+      const night = nightPrice(this.m, st.m);
       return `${how} · Stay the night · ${night}${!this.canSleep() ? ' (not after 05:00)' : save.coins < night ? ' (not enough coins)' : ''}`;
     }
     return `${how} · Leave`;
@@ -688,10 +688,9 @@ export class ClimbScene extends Phaser.Scene {
     if (spot === 'counter') return this.renderShop(st);
     if (spot === 'table') return this.startStay(st, false);
     if (spot === 'beds') {
-      const night = hutPrice(NIGHT_PRICE, this.m, st.m);
+      const night = nightPrice(this.m, st.m);
       if (!this.canSleep() || save.coins < night) return;
       save.coins -= night;
-      persist();
       return this.startStay(st, true);
     }
     if (spot) this.leaveRoom(spot === 'rightDoor');
@@ -775,7 +774,6 @@ export class ClimbScene extends Phaser.Scene {
       c.add(text(this, 770, y + 8, `${price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       c.add(button(this, 790, y + 2, 96, 32, 'Buy', () => {
         save.coins -= price;
-        persist();
         sound.sfx('coin');
         this.pack[id] = (this.pack[id] ?? 0) + 1;
         this.renderShop(st);
@@ -867,7 +865,6 @@ export class ClimbScene extends Phaser.Scene {
       }
     }
     save.pack = this.pack;
-    persist();
 
     const result: RunResult = {
       reachedM: Math.round(this.maxAltM),

@@ -57,17 +57,15 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('why-hike/save/v1', JSON.stringify({ coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [], muted: true })));
-
   await page.setViewportSize({ width: 390, height: 664 });
-  await page.reload();
+  await page.goto('/');
   await expect(page.getByText('Turn your phone sideways to play')).toBeVisible();
   await page.screenshot({ path: 'test-results/phone-0-upright.png' });
   await page.setViewportSize(iphone.viewport);
   await expect(page.getByText('Turn your phone sideways to play')).toBeHidden();
 
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await page.evaluate(() => Object.assign((window as any).__save, { coins: 300, pack: { riceBall: 2, water: 2 } }));
   // Turned sideways, the game widens to the phone's shape instead of leaving bars at the sides.
   await expect.poll(() => page.evaluate(() => Math.round((window as any).__game.canvas.getBoundingClientRect().width))).toBe(iphone.viewport.width);
   expect(await texts(page, 'Title')).not.toContain('(Enter)');

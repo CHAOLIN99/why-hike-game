@@ -23,7 +23,7 @@
 - Style is flat and minimal, Sage forest palette only, all colours from `src/art/palette.ts`. References give style only: never copy their shapes, characters or layouts.
 - Mountains are real famous peaks with real routes and heights (`src/art/peaks.ts`, `src/game/mountains.ts`). Check a figure before changing it.
 - A rule or number that changes in `src/game/` changes in `docs/GDD.md` too.
-- The save lives in localStorage under `why-hike/save/v1`. Bump the version if its shape changes incompatibly.
+- Nothing is stored on the player's device (no localStorage, cookies or network calls): `src/game/save.ts` is memory only, so every visit starts fresh with 150 coins. Tests reach it through the dev-only `window.__save`.
 
 ## How to work
 

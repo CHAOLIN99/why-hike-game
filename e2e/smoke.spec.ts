@@ -17,8 +17,6 @@ test('title → base camp → climb → turn back → result pays coins', async 
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await expect.poll(() => active(page)).toEqual(['Title']);
   await page.screenshot({ path: 'test-results/0-title.png' });
   await page.keyboard.press('Enter');
@@ -29,9 +27,9 @@ test('title → base camp → climb → turn back → result pays coins', async 
   await page.screenshot({ path: 'test-results/1b-shop-gear.png' });
   // Moss walks at normal speed; the default hiker's slower walk leaves the distance check no margin.
   await page.mouse.click(200, 414);
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1')!).hiker)).toBe(2);
+  await expect.poll(() => page.evaluate(() => (window as any).__save.hiker)).toBe(2);
   // The mountain picker shows one peak at a time; the next one is locked until Fuji is summited.
-  const picker = () => page.evaluate(() => [(window as any).__game.scene.getScene('BaseCamp').viewing, JSON.parse(localStorage.getItem('why-hike/save/v1')!).mountain]);
+  const picker = () => page.evaluate(() => [(window as any).__game.scene.getScene('BaseCamp').viewing, (window as any).__save.mountain]);
   await page.keyboard.press('ArrowRight');
   await expect.poll(picker).toEqual(['kilimanjaro', 'fuji']);
   await page.screenshot({ path: 'test-results/1c-locked-mountain.png' });
@@ -88,7 +86,8 @@ test('title → base camp → climb → turn back → result pays coins', async 
   await expect.poll(() => active(page)).toEqual(['Result']);
   await page.screenshot({ path: 'test-results/4-result.png' });
 
-  const coins = await page.evaluate(() => JSON.parse(localStorage.getItem('why-hike/save/v1') ?? '{}').coins);
-  expect(coins).toBeGreaterThan(100);
+  // Every visit starts with 150 coins, and the climb earned more.
+  const coins = await page.evaluate(() => (window as any).__save.coins);
+  expect(coins).toBeGreaterThan(150);
   expect(errors).toEqual([]);
 });

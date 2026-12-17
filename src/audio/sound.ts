@@ -7,7 +7,7 @@
  * key press or click.
  */
 
-import { persist, save } from '../game/save';
+import { save } from '../game/save';
 
 type Sfx = 'step' | 'click' | 'coin' | 'eat' | 'drink' | 'heal' | 'door' | 'rustle' | 'summit' | 'collapse';
 
@@ -259,9 +259,8 @@ class Sound {
 
 export const sound = new Sound();
 
-/** M, or the sound button at base camp: the choice is saved. */
+/** M, or the sound button at base camp: the choice holds for the visit. */
 export function toggleSound(): void {
   save.muted = !save.muted;
-  persist();
   sound.setMuted(save.muted);
 }
