@@ -172,7 +172,8 @@ test('a hiker with nothing to eat or drink slows down but never collapses', asyn
 });
 
 test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S enters a hut where buying costs coins', async ({ page }) => {
-  test.setTimeout(120_000);
+  // Walks a whole hut room in real key presses; CI's software rendering can take minutes.
+  test.setTimeout(240_000);
   const errors = await openGame(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2, meds: 1 }, gear: [] });
   // Phaser reads key-ups in its own loop, so this test leaves the real loop running.
   const settle = () => page.waitForTimeout(300);
