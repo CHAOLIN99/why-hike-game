@@ -134,7 +134,7 @@ export class ClimbScene extends Phaser.Scene {
   private summited = false;
   /** On-screen buttons on a touch screen: Sprint is held, Jump is one press. */
   private touchSprint = false;
-  private touchJump = false;
+  private jumpQueued = false;
 
   constructor() {
     super('Climb');
@@ -149,7 +149,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, touchJump: false, room: undefined, bagUi: undefined });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, room: undefined, bagUi: undefined });
   }
 
   create(): void {
@@ -201,6 +201,8 @@ export class ClimbScene extends Phaser.Scene {
     this.keys.L.on('down', () => this.toggleJacket());
     this.keys.B.on('down', () => this.toggleBag());
     // main.ts has already toggled the sound by the time Phaser reads the key: say which way it went.
+    // Queued from the key event: Phaser forgets a press that goes down and up within one slow frame.
+    for (const key of ['W', 'UP', 'SPACE']) kb.on(`keydown-${key}`, (e: KeyboardEvent) => { if (!e.repeat && !this.paused && !this.room) this.jumpQueued = true; });
     kb.on('keydown-M', () => this.toast(save.muted ? 'Sound off. M turns it back on.' : 'Sound on.'));
     // Even a quick tap on A or D gets the hiker up (key-down and key-up can fall between frames).
     for (const key of ['A', 'D', 'LEFT', 'RIGHT'] as const) this.keys[key].on('down', () => (this.resting = false));
@@ -478,7 +480,7 @@ export class ClimbScene extends Phaser.Scene {
       const [jx, jw] = move.jump;
       pad(sx, move.y, sw, move.h, () => (this.touchSprint = true), () => (this.touchSprint = false));
       label(sx + sw / 2, move.y + move.h / 2, 'Sprint (hold)');
-      pad(jx, move.y, jw, move.h, () => (this.touchJump = true));
+      pad(jx, move.y, jw, move.h, () => (this.jumpQueued = true));
       label(jx + jw / 2, move.y + move.h / 2, 'Jump');
       const hint = 'Hold left or right\nof your hiker to walk';
       if (phone) fixed(text(this, 40, 92, hint, 15, PAL.muted).setLineSpacing(2));
@@ -985,8 +987,8 @@ export class ClimbScene extends Phaser.Scene {
     const moved = nx - this.x;
     this.x = nx;
 
-    const jump = Phaser.Input.Keyboard.JustDown(k.W) || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.SPACE) || this.touchJump;
-    this.touchJump = false;
+    const jump = this.jumpQueued;
+    this.jumpQueued = false;
     if (this.resting && jump) this.resting = false; // W while sitting gets up rather than jumping
     else if (this.grounded && jump) {
       if (b.stamina >= JUMP_COST) {
