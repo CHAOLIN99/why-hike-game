@@ -37,6 +37,7 @@ export class BaseCampScene extends Phaser.Scene {
     this.input.keyboard!.on('keydown-ENTER', () => this.startClimb());
     this.input.keyboard!.on('keydown-LEFT', () => this.browse(-1));
     this.input.keyboard!.on('keydown-RIGHT', () => this.browse(1));
+    this.input.keyboard!.on('keydown-M', () => this.render()); // keep the Sound button's label true
     this.render();
   }
 
@@ -74,7 +75,10 @@ export class BaseCampScene extends Phaser.Scene {
     this.renderPack(add);
 
     this.renderPeaks(add);
-    add(button(this, VIEW_W - 190, 62, 150, 28, `Sound on / off${keyHint(' (M)')}`, toggleSound));
+    add(button(this, VIEW_W - 190, 62, 150, 28, `Sound ${save.muted ? 'off' : 'on'}${keyHint(' (M)')}`, () => {
+      toggleSound();
+      this.render();
+    }));
     const missing = missingGear(m, save.gear).map((id) => ITEMS[id].name.toLowerCase());
     const locked = this.viewing !== save.mountain;
     const label = locked ? 'Locked' : missing.length ? `You need ${missing.join(', ')}` : `Start the climb${keyHint('  (Enter)')}`;

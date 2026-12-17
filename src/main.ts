@@ -48,9 +48,16 @@ window.addEventListener('resize', () => {
 const startSound = () => sound.start();
 window.addEventListener('pointerdown', startSound, { once: true });
 window.addEventListener('keydown', startSound, { once: true });
-window.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() === 'm' && !e.repeat) toggleSound();
-});
+// Captured, so it runs before Phaser's own key handling, which shows the new sound state.
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key.toLowerCase() === 'm' && !e.repeat) toggleSound();
+  },
+  { capture: true },
+);
+// Hidden behind another tab or window, the game falls silent instead of playing on unseen.
+document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
 
 // Dev-only handle for inspecting and stepping the game from the browser console.
 if (import.meta.env.DEV) Object.assign(window, { __game: game, __sound: sound, __save: save });

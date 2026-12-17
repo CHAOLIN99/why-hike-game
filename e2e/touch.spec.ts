@@ -175,7 +175,7 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   // Base camp: hiker, sound, both shop tabs, item details, buying, and the mountain picker.
   await tap(page, 'BaseCamp', 'Moss');
   expect((await saved(page)).hiker).toBe(2);
-  await tap(page, 'BaseCamp', 'Sound on / off');
+  await tap(page, 'BaseCamp', 'Sound off');
   expect((await saved(page)).muted).toBe(false);
   await tap(page, 'BaseCamp', 'Gear');
   await tap(page, 'BaseCamp', 'Down jacket');
