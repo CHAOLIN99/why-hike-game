@@ -55,8 +55,10 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   expect((await climb(page)).grounded, 'landed').toBe(true);
 
   await page.evaluate(() => ((window as any).__game.scene.getScene('Climb').body.hunger = 40));
-  await page.touchscreen.tap(436, 662);
+  await tapClimb(page, 'Bag');
+  await tapClimb(page, 'Eat');
   expect((await climb(page)).hunger).toBeGreaterThan(70);
+  await tapClimb(page, 'Close');
 
   await page.touchscreen.tap(1014, 584);
   expect((await climb(page)).resting).toBe(true);
@@ -217,15 +219,17 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   expect(sprint.x - s.x, 'sprint is faster than walking').toBeGreaterThan(walked * 1.15);
   expect(sprint.stamina, 'sprinting tires').toBeLessThan(s.stamina);
 
-  // Each item card uses its item.
+  // The bag lists every item with its own button, and each one uses that item.
   await page.evaluate(() => Object.assign((window as any).__game.scene.getScene('Climb').body, { hunger: 40, thirst: 40, health: 50, ams: 0.6 }));
-  for (const [i, stat] of [[0, 'hunger'], [1, 'thirst'], [2, 'health']] as const) {
-    await page.touchscreen.tap(436 + i * 104, 662);
+  await tapClimb(page, 'Bag');
+  for (const [button, stat] of [['Eat', 'hunger'], ['Drink', 'thirst'], ['Use', 'health']] as const) {
+    await tapClimb(page, button);
     expect((await climbState(page))[stat], stat).toBeGreaterThan(stat === 'health' ? 50 : 40);
   }
-  await page.touchscreen.tap(436 + 3 * 104, 662);
+  await tapClimb(page, 'Take');
   expect((await climbState(page)).ams, 'medicine').toBeLessThan(0.6);
   expect((await climbState(page)).pack).toEqual({ riceBall: 0, water: 0, firstAid: 0, meds: 0 });
+  await tapClimb(page, 'Close');
 
   // Sit, then walking gets you up; the jacket goes on and off.
   await tapClimb(page, 'Sit');
@@ -271,8 +275,8 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   expect((await climbState(page)).staying, 'up again when the rest ends').toBe(false);
   await walkInHut(page, cdp, 'beds');
   await tapClimb(page, 'Tap here · Stay the night');
-  expect((await climbState(page)).staying, 'asleep for a moment').toBe(true);
-  await step(page, 80);
+  expect((await climbState(page)).staying, 'asleep while the clock runs to 06:00').toBe(true);
+  await step(page, 170);
   expect((await climbState(page)).minutes % 1440, 'woken at 06:00').toBe(6 * 60);
   await page.screenshot({ path: 'test-results/touch-7-hut.png' });
   await walkInHut(page, cdp, 'rightDoor');
@@ -318,7 +322,7 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   expect(cut.minutes).toBeGreaterThan(s.minutes);
   expect(cut.minutes).toBeLessThan(s.minutes + 30);
   await tapClimb(page, 'Sleep until 06:00');
-  await step(page, 80);
+  await step(page, 170);
   expect((await climbState(page)).minutes % 1440).toBe(6 * 60);
   await page.screenshot({ path: 'test-results/touch-8-camp.png' });
   await tapClimb(page, 'Leave');

@@ -195,6 +195,31 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   expect(c.ams).toBeLessThan(0.5);
   expect(c.pack).toMatchObject({ riceBall: 1, water: 1, meds: 0 });
 
+  // B opens the bag and stops time; each item has its own button; B closes it.
+  await page.keyboard.press('b');
+  await settle();
+  expect((await climb()).paused).toBe(true);
+  await page.evaluate(() => {
+    const bag = (window as any).__game.scene.getScene('Climb').bagUi;
+    bag.list.find((o: any) => o.list?.some((t: any) => t.text === 'Drink')).emit('pointerup');
+  });
+  await settle();
+  expect((await climb()).pack.water).toBe(0);
+  await page.keyboard.press('b');
+  await settle();
+  expect((await climb()).paused).toBe(false);
+
+  // The arrow keys walk and jump too.
+  const x = () => page.evaluate(() => (window as any).__game.scene.getScene('Climb').x);
+  const x0 = await x();
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction((x0) => (window as any).__game.scene.getScene('Climb').x > x0 + 10, x0);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').grounded)).toBe(false);
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').grounded);
+
   await page.keyboard.press('r');
   await settle();
   expect((await climb()).resting).toBe(true);

@@ -38,9 +38,11 @@ const label = (page: Page, scene: string, s: string) =>
       walk(sc.children.list);
       const t = all.find((o) => o.type === 'Text' && o.visible && o.text.startsWith(s));
       const b = t.getBounds();
-      // Signs in the world move with the camera; the HUD does not.
+      // Signs in the world move with the camera; the HUD does not. A Text in a menu follows its outermost container.
+      let top = t;
+      while (top.parentContainer) top = top.parentContainer;
       const cam = sc.cameras.main;
-      return { x: b.centerX - cam.scrollX * t.scrollFactorX, y: b.centerY - cam.scrollY * t.scrollFactorY };
+      return { x: b.centerX - cam.scrollX * top.scrollFactorX, y: b.centerY - cam.scrollY * top.scrollFactorY };
     },
     [scene, s],
   );
@@ -91,7 +93,7 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
       .children.list.filter((o: any) => o.type === 'Zone' && o.input)
       .map((z: any) => [Math.round(z.width / scale.displayScale.x), Math.round(z.height / scale.displayScale.y)]);
   });
-  expect(pads.length, 'four items, sit, jacket, pause, sprint, jump').toBe(9);
+  expect(pads.length, 'bag, sit, jacket, pause, sprint, jump').toBe(6);
   for (const [w, h] of pads) expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
   const climbText = await texts(page, 'Climb');
   expect(climbText).not.toMatch(/\b[QEFG] · /);
@@ -107,9 +109,16 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   await step(page, 40);
 
   await page.evaluate(() => ((window as any).__game.scene.getScene('Climb').body.hunger = 40));
+  // The bag opens with a tap and lists each item with its own button.
+  const bag = await label(page, 'Climb', 'Bag');
+  await tapAt(page, bag.x, bag.y);
+  await step(page, 1); // Phaser takes in newly drawn buttons on the next frame
   const eat = await label(page, 'Climb', 'Eat');
   await tapAt(page, eat.x, eat.y);
   expect((await state()).hunger).toBeGreaterThan(70);
+  await step(page, 1);
+  const close = await label(page, 'Climb', 'Close');
+  await tapAt(page, close.x, close.y);
 
   // Sit sits at the top of the screen, where a held finger would otherwise walk the hiker.
   const x0 = (await state()).x;
