@@ -53,8 +53,8 @@ export interface Mountain {
   greetings: { up: string[]; down: string[] };
   /** Streams cross the trail below this height (none on dry or glaciated routes). */
   streamBelowM?: number;
-  /** The bird or animal known for raiding hikers' food here. */
-  thief: string;
+  /** A bird or animal often met on this route. */
+  animal: string;
   /** [x, metres] waypoints; altitude eases between them. */
   profile: [number, number][];
   /** Huts, camps and landmarks along the route. */
@@ -91,7 +91,7 @@ const FUJI: Mountain = {
   land: { backdrop: 'foothills', tree: 'larch', plant: 'dwarfLarch', rock: 'scoria' },
   // Climbers on Fuji greet each other; those coming down cheer on those going up.
   greetings: { up: ['Konnichiwa!', 'Good morning!', 'Nice pace!'], down: ['Ganbatte!', 'Konnichiwa!', 'Enjoy the climb!'] },
-  thief: 'large-billed crow',
+  animal: 'large-billed crow',
   profile: [
     [0, 2305],
     [2200, 2390],
@@ -137,7 +137,7 @@ const KILIMANJARO: Mountain = {
   greetings: { up: ['Jambo!', 'Habari?', 'Jambo!'], down: ['Pole pole!', 'Jambo!', 'Pole pole!'] },
   // Karanga Camp (3,995 m) is the last water point on the Machame Route.
   streamBelowM: 4000,
-  thief: 'white-necked raven',
+  animal: 'white-necked raven',
   profile: [
     [0, 1640],
     [7000, 2835],
@@ -188,7 +188,7 @@ const MONT_BLANC: Mountain = {
   land: { backdrop: 'needles', tree: 'spruce', plant: 'meadow', rock: 'scree', ice: 'crevasses' },
   greetings: { up: ['Bonjour !', 'Salut !', 'Bonjour !'], down: ['Bon courage !', 'Bonjour !', 'Courage !'] },
   streamBelowM: 3200,
-  thief: 'alpine chough',
+  animal: 'alpine chough',
   profile: [
     [0, 2372],
     [8500, 3167],
@@ -238,7 +238,7 @@ const MATTERHORN: Mountain = {
   land: { backdrop: 'needles', tree: 'pine', plant: 'meadow', rock: 'scree' },
   // Swiss German hellos; climbers coming down wish you "Bergheil!", the old summit greeting.
   greetings: { up: ['Grüezi!', 'Hoi!', 'Grüezi!'], down: ['Bergheil!', 'Grüezi!', 'Hopp!'] },
-  thief: 'alpine chough',
+  animal: 'alpine chough',
   profile: [
     [0, 2583],
     [7000, 3260],
@@ -285,7 +285,7 @@ const ACONCAGUA: Mountain = {
   greetings: { up: ['¡Hola!', '¡Buen día!', '¡Hola!'], down: ['¡Vamos!', '¡Hola!', '¡Suerte!'] },
   // Glacier streams run past Confluencia and Plaza de Mulas.
   streamBelowM: 4400,
-  thief: 'Andean fox',
+  animal: 'Andean fox',
   profile: [
     [0, 2950],
     [4000, 3368],
@@ -335,7 +335,7 @@ const DENALI: Mountain = {
   // The Kahiltna Glacier: crevasses all the way, under the Alaska Range's great snow domes.
   land: { backdrop: 'domes', tree: 'none', plant: 'none', rock: 'scree', ice: 'crevasses' },
   greetings: { up: ['Hey!', 'Morning!', 'Climb on!'], down: ['Climb safe!', 'Good luck up there!', 'Hey!'] },
-  thief: 'raven',
+  animal: 'raven',
   profile: [
     [0, 2200],
     [3000, 2377],
@@ -385,7 +385,7 @@ const K2: Mountain = {
   land: { backdrop: 'needles', tree: 'none', plant: 'none', rock: 'moraine', ice: 'seracs' },
   // High-altitude porters from Baltistan; "Shabash!" is Urdu for "well done!".
   greetings: { up: ['Salaam!', 'Hello!', 'Salaam!'], down: ['Shabash!', 'Salaam!', 'Good luck!'] },
-  thief: 'yellow-billed chough',
+  animal: 'yellow-billed chough',
   profile: [
     [0, 5000],
     [3000, 5400],
@@ -440,7 +440,7 @@ const EVEREST: Mountain = {
   land: { backdrop: 'walls', tree: 'none', plant: 'none', rock: 'moraine', ice: 'seracs' },
   // Sherpa greetings; "Bistarai!" is Nepali for "slowly!".
   greetings: { up: ['Namaste!', 'Tashi delek!', 'Namaste!'], down: ['Bistarai!', 'Namaste!', 'Tashi delek!'] },
-  thief: 'yellow-billed chough',
+  animal: 'yellow-billed chough',
   profile: [
     [0, 5364],
     [5000, 5943],

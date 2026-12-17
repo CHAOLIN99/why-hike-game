@@ -65,7 +65,7 @@ interface Rise {
   h: number;
 }
 
-type Ending = 'summit' | 'collapse' | 'turnedBack';
+type Ending = 'summit' | 'turnedBack';
 
 export class ClimbScene extends Phaser.Scene {
   /** One forecast per day of the climb; day 1 is the one shown at base camp. */
@@ -627,7 +627,7 @@ export class ClimbScene extends Phaser.Scene {
     this.paused = true;
     this.resting = false;
     const now = (): Trail => ({ body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 });
-    const ev = trailEvent(id, now(), { thief: this.m.thief, bottles: this.bottles, filter: save.gear.includes('filter') });
+    const ev = trailEvent(id, now(), { animal: this.m.animal, bottles: this.bottles, filter: save.gear.includes('filter') });
     const c = this.panel();
     this.eventUi = c;
     c.add(card(this, 360, 200, 560, 120 + ev.choices.length * 50));
@@ -906,31 +906,16 @@ export class ClimbScene extends Phaser.Scene {
     this.pauseUi?.destroy();
     this.registry.remove('weather'); // the next climb is a new day
 
-    const lost: Pack = {};
-    if (how === 'collapse') {
-      for (const id of CONSUMABLES) {
-        let n = 0;
-        for (let k = 0; k < (this.pack[id] ?? 0); k++) if (Math.random() < 0.5) n++;
-        if (n) {
-          lost[id] = n;
-          this.pack[id] = (this.pack[id] ?? 0) - n;
-        }
-      }
-    }
     save.pack = this.pack;
 
     const result: RunResult = {
       reachedM: Math.round(this.maxAltM),
       summited: this.summited,
-      rescued: how === 'collapse',
       turnedBack: how === 'turnedBack',
       health: this.body.health,
       hours: (this.minutes - DAY_START_MIN) / 60,
-      lost,
     };
-    const msg = { summit: `Back at ${descentStop(this.m).name}. Summit and safe return!`, collapse: 'You collapsed. A rescue team carries you down.', turnedBack: 'You turn back and walk down safely.' }[how];
-    this.toast(msg);
-    if (how === 'collapse') sound.sfx(how);
+    this.toast({ summit: `Back at ${descentStop(this.m).name}. Summit and safe return!`, turnedBack: 'You turn back and walk down safely.' }[how]);
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
   }
 
@@ -1009,7 +994,7 @@ export class ClimbScene extends Phaser.Scene {
         this.grounded = false;
         this.airTop = this.y;
         b.stamina -= JUMP_COST;
-      } else this.once('noJump', true, 'Too tired to jump. Rest with R.');
+      } else this.once('noJump', true, 'Too tired to jump. Sit and rest a moment (R).');
     }
     const gy = this.groundY(this.x);
     if (this.grounded) {
@@ -1024,8 +1009,8 @@ export class ClimbScene extends Phaser.Scene {
       this.airTop = Math.min(this.airTop, this.y);
       if (this.y >= gy) {
         const landed = land(b, gy - this.airTop, gear('boots'));
-        if (landed.sprain && !b.sprain) this.toast('You sprained your ankle. Use a first-aid kit (F).');
-        else if (landed.health < b.health) this.toast('Ouch. That was a hard landing.');
+        if (landed.sprain && !b.sprain) this.toast('You turned your ankle. A first-aid kit (F) will help.');
+        else if (landed.health < b.health) this.toast('A bumpy landing. Steady now.');
         b = landed;
         this.y = gy;
         this.vy = 0;
@@ -1050,27 +1035,26 @@ export class ClimbScene extends Phaser.Scene {
       // The tap padding adds room below the text.
       this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : door.st.kind === 'hut' ? 112 : 88));
     }
-    this.once('rain', rain, gear('rainJacket') ? 'Rain. Your jacket keeps you dry.' : 'Rain. You are getting wet.');
-    this.once('snow', snow, gear('rainJacket') ? 'Snow. Fresh snow slows you; your jacket keeps it off.' : 'Snow. It melts into your clothes.');
-    this.once('wind', sky.wind, 'Wind. Leaning into it is slow, hard and cold work.');
-    this.once('fog', sky.fog, 'Fog. You pick out the trail slowly.');
-    this.once('whiteout', sky.whiteout, 'Whiteout. You can hardly see your feet. Shelter, or go very slowly.');
-    this.once('night', dark, gear('headlamp') ? 'Night. You switch on your headlamp.' : 'Night. It is hard to see the trail.');
-    this.once('hungry', this.body.hunger < 30, 'You are getting hungry.');
-    this.once('thirsty', this.body.thirst < 30, 'You are thirsty.');
-    this.once('hurt', this.body.health < 30, 'You are hurt. Rest, eat, or use first aid.');
-    this.once('headache', this.body.ams >= HEADACHE, 'A headache: the altitude. Slow down, or go lower.');
-    this.once('shiver', this.body.warmth < SHIVER, this.layers || !gear('downJacket') ? 'You are shivering. Keep moving, or get to shelter.' : 'You are shivering. Press L to put on your down jacket.');
-    this.once('hypothermia', this.body.warmth < HYPOTHERMIA, 'Hypothermia. Get warm now, or it will cost your health.');
-    this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'You are overheating. Press L to take off your jacket.' : 'You are overheating. Slow down and drink.');
-    this.once('blisters', this.body.blisters, 'Blisters. A first-aid kit (F) or a night\'s sleep fixes them; better boots prevent them.');
-    this.once('frostbite', this.body.frostbite > 0, 'Frostbite: you will not get that health back on this climb. Warm up now.');
-    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'HAPE / HACE: fluid on your lungs and brain. Go down now; medicine (G) buys time.');
-    this.once('sick', this.body.ams >= SICK, 'Altitude sickness. Go down, or sleep lower, before it gets worse.');
+    this.once('rain', rain, gear('rainJacket') ? 'Soft rain. Your jacket keeps you dry.' : 'Soft rain. A jacket would keep you dry.');
+    this.once('snow', snow, gear('rainJacket') ? 'Snow is falling. Your jacket keeps it off.' : 'Snow is falling, settling on your shoulders.');
+    this.once('wind', sky.wind, 'The wind picks up. Take it slowly.');
+    this.once('fog', sky.fog, 'Fog drifts in. The world goes quiet and soft.');
+    this.once('whiteout', sky.whiteout, 'Everything turns white. A hut is a cosy place to wait it out.');
+    this.once('night', dark, gear('headlamp') ? 'Night falls. Your headlamp lights the way.' : 'Night falls. The stars come out; go gently.');
+    this.once('hungry', this.body.hunger < 30, 'Your stomach rumbles. Time for a snack (Q).');
+    this.once('thirsty', this.body.thirst < 30, 'A sip of water would be nice (E).');
+    this.once('hurt', this.body.health < 30, 'You feel worn. Sit for a while (R), or rest in a hut.');
+    this.once('headache', this.body.ams >= HEADACHE, 'The air is thin up here. Slow steps help.');
+    this.once('shiver', this.body.warmth < SHIVER, this.layers || !gear('downJacket') ? 'A little chilly. Keep moving, or warm up in a hut.' : 'A little chilly. Your down jacket (L) would be cosy.');
+    this.once('hypothermia', this.body.warmth < HYPOTHERMIA, 'You are cold. A hut or your jacket will warm you up.');
+    this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'Warm work. Take the jacket off (L).' : 'Warm work. Slow down and have a drink.');
+    this.once('blisters', this.body.blisters, 'Your feet are sore. A night\'s sleep or a first-aid kit (F) will help.');
+    this.once('frostbite', this.body.frostbite > 0, 'Your fingers are numb. Time to warm up.');
+    this.once('severe', severeAms(this.body.ams, this.alt(this.x)), 'Your body is asking for lower ground. Head down a little, or take medicine (G).');
+    this.once('sick', this.body.ams >= SICK, 'You feel the height. Going lower, or a night in a hut, will ease it.');
 
     if (this.encounters.length && this.x >= this.encounters[0].x && this.grounded) this.openEvent(this.encounters.shift()!.id);
-    if (this.body.health <= 0) this.end('collapse');
-    else if (!this.summited && this.x >= this.m.summitX) {
+    if (!this.summited && this.x >= this.m.summitX) {
       this.summited = true;
       this.body = summitMeal(this.body);
       sound.sfx('summit');

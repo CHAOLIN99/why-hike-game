@@ -12,7 +12,7 @@ Works on a computer with a keyboard, and on phones and tablets by touch. On a ph
 
 1. **Base camp.** Pick one of four hikers, each with a strength and a weakness. Buy food, water and gear with your coins. Check the day's forecast, then choose a mountain.
 2. **The climb.** Walk and jump up the trail. Hunger, thirst, stamina, warmth and the thin air at altitude all wear you down. Rain soaks you, nights are cold and storms roll in. Rest in huts and camps on the way, sleep the night, and deal with what the trail throws at you.
-3. **The summit, and back down.** Reach the top, then get down to the highest hut or camp for your coins. Turn back early and you keep what you earned; collapse and you are rescued, but you lose some.
+3. **The summit, and back down.** Reach the top, then get down to the highest hut or camp for your coins. Turn back whenever you like and keep what you earned. Nothing can make you fail: tired or hurt only slows you down.
 
 ![Snow on the Southeast Ridge of Mount Everest](docs/img/everest-climb.png)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 import { ITEMS } from '../src/game/items';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
@@ -123,6 +123,16 @@ describe('fallDamage', () => {
     expect(fallDamage(150, false)).toBe(0);
     expect(fallDamage(250, false)).toBeCloseTo(12);
     expect(fallDamage(250, true)).toBeCloseTo(6);
+  });
+});
+
+describe('health floor', () => {
+  it('never lets health run out: starving, parched, freezing or a long fall leave you hurt, not collapsed', () => {
+    const worst = { ...freshBody(), health: 20, hunger: 0, thirst: 0, warmth: 0 };
+    let b = worst;
+    for (let h = 0; h < 10; h++) b = hour({ altitudeM: 5500, night: true, wind: true }, { ...b, hunger: 0, thirst: 0, ams: 1 });
+    expect(b.health).toBe(HEALTH_FLOOR);
+    expect(land(worst, 2000, false).health).toBe(HEALTH_FLOOR);
   });
 });
 

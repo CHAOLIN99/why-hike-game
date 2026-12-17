@@ -23,7 +23,7 @@ describe('Fuji route', () => {
 });
 
 describe('payout', () => {
-  const run = { reachedM: 3776, summited: true, rescued: false, turnedBack: false, health: 100, hours: 6, lost: {} };
+  const run = { reachedM: 3776, summited: true, turnedBack: false, health: 100, hours: 6 };
 
   it('pays height, summit, safe return and condition', () => {
     expect(payout(run, FUJI).total).toBe(120 + 80 + 30 + 30);
@@ -31,17 +31,6 @@ describe('payout', () => {
 
   it('turning back at the trailhead earns nothing', () => {
     expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }, FUJI).total).toBe(0);
-  });
-
-  it('a rescue keeps half of the height pay and skips the safe-return bonuses', () => {
-    const r = payout({ ...run, reachedM: 3040, summited: false, rescued: true, health: 0 }, FUJI);
-    expect(r.total).toBe(30);
-  });
-
-  it('a collapse on the way down from the summit loses the summit bonus', () => {
-    const r = payout({ ...run, rescued: true, health: 0 }, FUJI);
-    expect(r.lines.map(([l]) => l)).not.toContain('Summit bonus');
-    expect(r.total).toBe(60);
   });
 });
 

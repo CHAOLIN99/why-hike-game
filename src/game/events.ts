@@ -1,9 +1,9 @@
 import { mulberry32 } from '../art/noise';
-import { land, type Body } from './body';
+import type { Body } from './body';
 import { ITEMS, refillBottles, type ItemId, type Pack } from './items';
 import { altAt, type Mountain } from './mountains';
 
-export type EventId = 'trade' | 'injured' | 'rockfall' | 'shortcut' | 'lostItem' | 'thief' | 'stream';
+export type EventId = 'trade' | 'injured' | 'view' | 'shortcut' | 'lostItem' | 'wildlife' | 'stream';
 
 /** What an event can change. */
 export interface Trail {
@@ -38,6 +38,7 @@ const CLEAR_PX = 500;
 const food = (p: Pack): ItemId | undefined => (['energyBar', 'riceBall'] as const).find((id) => (p[id] ?? 0) > 0);
 const take = (p: Pack, id: ItemId, n = -1): Pack => ({ ...p, [id]: (p[id] ?? 0) + n });
 const tire = (b: Body, n: number): Body => ({ ...b, stamina: Math.max(0, b.stamina - n) });
+const rest = (b: Body, n: number): Body => ({ ...b, stamina: Math.min(100, b.stamina + n) });
 
 /**
  * Where events happen on this climb: about one every 3,000 px of trail, never near a stop
@@ -46,7 +47,7 @@ const tire = (b: Body, n: number): Body => ({ ...b, stamina: Math.max(0, b.stami
  */
 export function placeEvents(m: Mountain, seed: number, bottles: number): { x: number; id: EventId }[] {
   const rnd = mulberry32(seed);
-  const all: EventId[] = ['trade', 'injured', 'rockfall', 'shortcut', 'lostItem', 'thief', 'stream'];
+  const all: EventId[] = ['trade', 'injured', 'view', 'shortcut', 'lostItem', 'wildlife', 'stream'];
   let bag: EventId[] = [];
   const out: { x: number; id: EventId }[] = [];
   for (let x0 = 2500; x0 < m.summitX; x0 += EVERY_PX) {
@@ -61,7 +62,7 @@ export function placeEvents(m: Mountain, seed: number, bottles: number): { x: nu
   return out;
 }
 
-export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: number; filter: boolean }): TrailEvent {
+export function trailEvent(id: EventId, t: Trail, c: { animal: string; bottles: number; filter: boolean }): TrailEvent {
   const snack = food(t.pack);
   const on = (msg: string): Choice => ({ label: msg, enabled: true, pick: (tr) => ({ trail: tr, msg: '' }) });
   switch (id) {
@@ -81,19 +82,19 @@ export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: n
           on('Promise to send help from the next hut'),
         ],
       };
-    case 'rockfall':
+    case 'view':
       return {
-        text: 'Stones are clattering down the gully the trail crosses.',
+        text: 'The cloud parts, and the valley opens up far below you.',
         choices: [
-          { label: 'Run across · stamina −25', enabled: true, pick: (tr, roll) => (roll < 1 / 3 ? { trail: { ...tr, body: { ...tire(tr.body, 25), health: Math.max(0, tr.body.health - 25) } }, msg: 'A stone hits you as you run. Health −25.' } : { trail: { ...tr, body: tire(tr.body, 25) }, msg: 'You make it across, heart pounding.' }) },
-          { label: 'Wait for it to stop · 30 min', enabled: true, pick: (tr) => ({ trail: { ...tr, minutes: tr.minutes + 30 }, msg: 'The gully goes quiet. You cross safely.' }) },
+          { label: 'Stop and take it in · 15 min · stamina +25', enabled: true, pick: (tr) => ({ trail: { ...tr, minutes: tr.minutes + 15, body: rest(tr.body, 25) }, msg: 'You breathe slowly and let the view settle.' }) },
+          on('Keep walking'),
         ],
       };
     case 'shortcut':
       return {
         text: 'A steep scramble cuts off a long bend of the trail.',
         choices: [
-          { label: 'Take the scramble · stamina −30', enabled: true, pick: (tr, roll) => ({ trail: { ...tr, aheadPx: SHORTCUT_PX, body: roll < 0.25 ? land(tire(tr.body, 30), 230, false) : tire(tr.body, 30) }, msg: roll < 0.25 ? 'You slip on the loose rock and land hard.' : 'Hands and feet, and you are past the bend.' }) },
+          { label: 'Take the scramble · stamina −30', enabled: true, pick: (tr) => ({ trail: { ...tr, aheadPx: SHORTCUT_PX, body: tire(tr.body, 30) }, msg: 'Hands and feet, and you are past the bend.' }) },
           on('Stay on the trail'),
         ],
       };
@@ -102,12 +103,12 @@ export function trailEvent(id: EventId, t: Trail, c: { thief: string; bottles: n
         text: 'Someone has dropped an energy bar by the trail, still wrapped.',
         choices: [{ label: 'Pick it up', enabled: true, pick: (tr) => ({ trail: { ...tr, pack: take(tr.pack, 'energyBar', 1) }, msg: 'Finders keepers. An energy bar.' }) }, on('Leave it for its owner')],
       };
-    case 'thief':
+    case 'wildlife':
       return {
-        text: `${/^[aeiou]/i.test(c.thief) ? 'An' : 'A'} ${c.thief} is eyeing your pack.`,
+        text: `${/^[aeiou]/i.test(c.animal) ? 'An' : 'A'} ${c.animal} watches you from a rock nearby.`,
         choices: [
-          { label: 'Ignore it', enabled: true, pick: (tr, roll) => (snack && roll < 0.5 ? { trail: { ...tr, pack: take(tr.pack, snack) }, msg: `The ${c.thief} makes off with your ${ITEMS[snack].name.toLowerCase()}!` } : { trail: tr, msg: `The ${c.thief} loses interest.` }) },
-          { label: 'Shoo it away · stamina −10', enabled: true, pick: (tr) => ({ trail: { ...tr, body: tire(tr.body, 10) }, msg: `You flap your arms. The ${c.thief} hops off, offended.` }) },
+          { label: 'Sit still and watch it · 10 min · stamina +15', enabled: true, pick: (tr) => ({ trail: { ...tr, minutes: tr.minutes + 10, body: rest(tr.body, 15) }, msg: `The ${c.animal} hops a little closer, then away. A quiet moment.` }) },
+          on('Walk on quietly'),
         ],
       };
     case 'stream':

@@ -152,22 +152,22 @@ for (const plan of PLANS) for (const storms of [false, true]) {
   });
 }
 
-test('collapsing ends in a rescue that keeps the coins you had', async ({ page }) => {
+test('a hiker with nothing to eat or drink slows down but never collapses', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await openGame(page, { coins: 50, mountain: 'fuji', pack: {}, gear: [] });
-  await page.evaluate(() => {
+  const health = await page.evaluate(() => {
     const g = (window as any).__game;
     g.loop.sleep();
     const s = g.scene.getScene('Climb');
-    s.body = { ...s.body, hunger: 0, thirst: 0, health: 5 };
+    s.encounters = [];
+    s.body = { ...s.body, hunger: 0, thirst: 0, health: 15 };
     let t = performance.now();
     s.keys.D.isDown = true;
-    for (let i = 0; i < 3000 && !s.ended; i++) g.scene.update((t += 40), 40);
-    for (let i = 0; i < 80 && !g.scene.isActive('Result'); i++) g.scene.update((t += 50), 50);
-    g.step((t += 50), 50);
+    for (let i = 0; i < 3000; i++) g.scene.update((t += 40), 40);
+    return s.body.health;
   });
-  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Result'))).toBe(true);
-  expect((await savedGame(page)).coins).toBeGreaterThanOrEqual(50);
+  expect(health).toBe(10);
+  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -275,7 +275,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   expect(c.pack.riceBall).toBe(1);
 
   // An encounter is answered with a number key.
-  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('thief'));
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').openEvent('wildlife'));
   await settle();
   expect((await climb()).paused).toBe(true);
   await page.keyboard.press('1');
