@@ -72,6 +72,10 @@ class Sound {
     this.playChord();
   }
 
+  setHidden(hidden: boolean): void {
+    if (this.ctx) void (hidden ? this.ctx.suspend() : this.ctx.resume());
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : MASTER, this.ctx.currentTime, 0.1);
@@ -148,7 +152,8 @@ class Sound {
     // One or two bells at unhurried moments within the chord.
     const bells = 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < bells; i++) this.bell(t + 1.5 + Math.random() * (CHORD_S - 3), BELLS[Math.floor(Math.random() * BELLS.length)], 0.12, this.music);
-    setTimeout(() => this.playChord(), CHORD_S * 1000);
+    // Paced by the audio clock, so chords don't pile up while a hidden tab holds back timers.
+    setTimeout(() => this.playChord(), Math.max(0, (t + CHORD_S - ctx.currentTime) * 1000));
   }
 
   private pad(t: number, freq: number): void {

@@ -200,6 +200,8 @@ export class ClimbScene extends Phaser.Scene {
     this.keys.R.on('down', () => this.toggleSit());
     this.keys.L.on('down', () => this.toggleJacket());
     this.keys.B.on('down', () => this.toggleBag());
+    // main.ts has already toggled the sound by the time Phaser reads the key: say which way it went.
+    kb.on('keydown-M', () => this.toast(save.muted ? 'Sound off. M turns it back on.' : 'Sound on.'));
     // Even a quick tap on A or D gets the hiker up (key-down and key-up can fall between frames).
     for (const key of ['A', 'D', 'LEFT', 'RIGHT'] as const) this.keys[key].on('down', () => (this.resting = false));
     for (const u of USE_KEYS) this.keys[u.key].on('down', () => this.useItem(u.use));
@@ -530,7 +532,7 @@ export class ClimbScene extends Phaser.Scene {
 
   private useItem(use: Use): void {
     // A hut's room pauses the trail, but you can still eat and drink there, outside its menus.
-    const inRoom = this.room && !this.hutUi && !this.stay;
+    const inRoom = this.room && !this.hutUi && !this.stay && !this.bagUi;
     if ((this.paused && !inRoom) || this.ended) return;
     const id = pickItem(this.pack, use, this.missing(use));
     if (!id) {
@@ -541,6 +543,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private consume(id: ItemId): void {
+    if (!this.pack[id]) return;
     const item = ITEMS[id];
     this.body = applyEffect(this.body, item.effect ?? {}, this.def.trait);
     sound.sfx(item.use === 'meds' ? 'heal' : item.use!);
