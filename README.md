@@ -21,6 +21,7 @@ Works on a computer with a keyboard, and on phones and tablets by touch. On a ph
 
 - **A gentle voice.** Messages suggest rather than warn. Tired or hurt only slows your hiker down.
 - **It winds down by itself.** Over 15 minutes of play the screen slowly dims and the music slows and softens. Then the game says goodnight: **Goodnight** fades everything to a dark "Sleep well." screen, or **A few more minutes** asks again 5 minutes later.
+- **Something gentle to think about.** The goodnight screen shows simple things to picture, one every 8 seconds ("a lantern", "a cup of tea", "a fern"), then asks you to close your eyes and keep going on your own. This is cognitive shuffling, which quiets the busy thoughts that keep people awake. Each night in a hut or tent shows one such thing too.
 - **Nothing to keep track of.** Nothing is saved on your device: every visit starts fresh with 150 coins.
 
 ## The mountains
