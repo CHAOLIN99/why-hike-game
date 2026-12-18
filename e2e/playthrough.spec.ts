@@ -152,6 +152,36 @@ for (const plan of PLANS) for (const storms of [false, true]) {
   });
 }
 
+test('after 15 minutes the screen has dimmed and the game says goodnight, or waits five minutes more', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await openGame(page, { coins: 150, mountain: 'fuji' });
+  const run = (frames: number) =>
+    page.evaluate((frames) => {
+      const g = (window as any).__game;
+      g.loop.sleep();
+      let t = performance.now();
+      for (let i = 0; i < frames; i++) g.step((t += 50), 50);
+      const s = g.scene.getScene('Climb');
+      return { dim: s.dim.alpha, asked: !!s.eventUi, paused: s.paused, goodnight: g.scene.isActive('Goodnight'), title: g.scene.isActive('Title') };
+    }, frames);
+  await page.evaluate(() => (window as any).__game.registry.set('sessionSec', 14 * 60 + 58));
+  expect(await run(10)).toMatchObject({ asked: false });
+  const asked = await run(40);
+  expect(asked).toMatchObject({ asked: true, paused: true });
+  expect(asked.dim).toBeCloseTo(0.3, 2);
+  // A few more minutes: the card goes, and comes back five minutes later.
+  await page.evaluate(() => (window as any).__game.scene.getScene('Climb').eventUi.list.at(-1).emit('pointerup'));
+  expect(await run(2)).toMatchObject({ asked: false, paused: false });
+  await page.evaluate(() => (window as any).__game.registry.set('goodnightAt', (window as any).__game.registry.get('sessionSec') + 1));
+  expect(await run(30)).toMatchObject({ asked: true });
+  // Goodnight: the screen fades to the sleep-well screen, which a key wakes back to the title.
+  await page.keyboard.press('Enter');
+  expect(await run(120)).toMatchObject({ goodnight: true });
+  await page.keyboard.press('Space');
+  expect(await run(5)).toMatchObject({ title: true });
+  expect(errors).toEqual([]);
+});
+
 test('a hiker with nothing to eat or drink slows down but never collapses', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await openGame(page, { coins: 50, mountain: 'fuji', pack: {}, gear: [] });

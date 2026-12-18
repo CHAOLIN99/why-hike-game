@@ -11,6 +11,7 @@ import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_
 import { altAt, descentStop, hutPrice, mountain, nightPrice, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, fits, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { breath } from '../game/breath';
+import { dimAlpha, SNOOZE_MIN, windDown, WIND_DOWN_MIN } from '../game/winddown';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
 import type { RunResult } from '../game/run';
 import { save } from '../game/save';
@@ -83,6 +84,8 @@ export class ClimbScene extends Phaser.Scene {
   private hikerGfx!: Phaser.GameObjects.Graphics;
   /** The breathing guide over a resting hiker, and real seconds of the rest so far. */
   private breathGfx!: Phaser.GameObjects.Graphics;
+  /** Darkens the trail and meters as the session winds down; menus stay above it. */
+  private dim!: Phaser.GameObjects.Rectangle;
   private breathText!: Phaser.GameObjects.Text;
   private restSec = 0;
   private life!: TrailLife;
@@ -194,6 +197,7 @@ export class ClimbScene extends Phaser.Scene {
     });
     this.hikerGfx = this.add.graphics().setDepth(10);
     this.breathGfx = this.add.graphics().setDepth(11);
+    this.dim = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.deep).setOrigin(0).setScrollFactor(0).setDepth(150).setAlpha(0);
     this.breathText = text(this, 0, 0, '', 12, PAL.muted).setOrigin(0.5).setDepth(11);
 
     this.rainGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
@@ -642,6 +646,49 @@ export class ClimbScene extends Phaser.Scene {
     this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
   }
 
+  /** The session clock runs on real time across climbs (capped, so a hidden tab's long frame doesn't count). */
+  private windDown(deltaMs: number): void {
+    const sec = (this.registry.get('sessionSec') ?? 0) + Math.min(deltaMs, 100) / 1000;
+    this.registry.set('sessionSec', sec);
+    const k = windDown(sec);
+    this.dim.setAlpha(dimAlpha(k));
+    sound.setWindDown(k);
+    if (sec >= (this.registry.get('goodnightAt') ?? WIND_DOWN_MIN * 60) && !this.paused && !this.room && !this.ended) this.askGoodnight();
+  }
+
+  /** The end of the wind-down: a gentle nudge to put the screen away, which the player may put off. */
+  private askGoodnight(): void {
+    this.paused = true;
+    this.resting = false;
+    const c = this.panel();
+    this.eventUi = c; // like an encounter: it needs an answer before anything else
+    c.add(card(this, 360, 200, 560, 210));
+    c.add(text(this, 392, 228, `${WIND_DOWN_MIN} calm minutes on the trail.`, 18, PAL.deep, '600'));
+    c.add(text(this, 392, 262, 'Time to rest your eyes. The mountain will still be here tomorrow.', 14, PAL.muted).setWordWrapWidth(496));
+    const kb = this.input.keyboard!;
+    const onEnter = () => this.goodnight();
+    kb.once('keydown-ENTER', onEnter);
+    c.add(button(this, 392, 340, 240, 44, `Goodnight${keyHint('  (Enter)')}`, onEnter, { primary: true }));
+    c.add(button(this, 652, 340, 236, 44, 'A few more minutes', () => {
+      kb.off('keydown-ENTER', onEnter);
+      this.registry.set('goodnightAt', this.registry.get('sessionSec') + SNOOZE_MIN * 60);
+      c.destroy();
+      this.eventUi = undefined;
+      this.paused = false;
+    }));
+    c.setScrollFactor(0, 0, true);
+  }
+
+  private goodnight(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.registry.remove('weather');
+    sound.fadeOut();
+    const rgb = Phaser.Display.Color.IntegerToRGB(PAL.deep);
+    this.cameras.main.fadeOut(4000, rgb.r, rgb.g, rgb.b);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Goodnight'));
+  }
+
   /** The way back is walked, like the way down from the summit, so the safe-return pay is earned on foot. */
   private turnBack(): void {
     const st = turnBackStop(this.m, this.x);
@@ -973,6 +1020,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    this.windDown(deltaMs);
     if (this.stay || this.room) sound.quiet();
     if (this.stay) return this.tickStay(Math.min(deltaMs, 50) / 1000);
     if (this.room) return this.updateRoom(Math.min(deltaMs, 50) / 1000);
