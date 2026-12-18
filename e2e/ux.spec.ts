@@ -3,7 +3,7 @@ import { seed } from './seed';
 
 // Every mountain should look and read the same way: no text running off the screen or
 // out of its panel, no two labels on top of each other. For each mountain this walks
-// through base camp, the climb HUD (with the longest status line), a hut or camp, an
+// through base camp, the climb (with the longest need line), a hut or camp, an
 // encounter, the summit and the result screen, checking the text on screen and saving
 // a screenshot of each (CI uploads them).
 
@@ -95,14 +95,14 @@ for (const id of MOUNTAINS) {
     await page.keyboard.press('Escape');
     await step(page, 0);
 
-    // The longest status line there can be, in a storm.
+    // Everything wrong at once, in a storm: the need line shows only the worst.
     await page.evaluate(() => {
       const s = (window as any).__game.scene.getScene('Climb');
       s.skyNow = () => 'storm';
       s.body = { ...s.body, wet: 1, hunger: 10, thirst: 10, health: 10, ams: 0.95, warmth: 5, blisters: true, sprain: true, frostbite: 10, stomachBug: true };
     });
     await step(page, 1);
-    expect(await textProblems(page, 'Climb'), 'climb HUD, everything wrong').toEqual([]);
+    expect(await textProblems(page, 'Climb'), 'climb, everything wrong').toEqual([]);
     await shot('3-status');
 
     // The first hut or camp: its door prompt, then its panel.

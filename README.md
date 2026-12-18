@@ -1,6 +1,6 @@
 # Why Hike?
 
-A 2D survival hiking game in your browser. Guide a stick-figure hiker up eight of the world's famous mountains, on their real routes and at their real heights. Keep your hiker fed, watered, warm and breathing, earn coins, and buy better gear for the next, harder peak.
+A 2D survival hiking game in your browser. Guide a stick-figure hiker up eight of the world's famous mountains, on their real routes and at their real heights. No meters crowd the screen: one quiet line asks for care when your hiker needs it. Keep them fed, watered, warm and breathing, earn coins, and buy better gear for the next, harder peak.
 
 **▶ Play it now: https://chaolin99.github.io/why-hike-game/**
 
@@ -41,7 +41,8 @@ The huts, camps and landmarks along each route are the real ones, and each mount
 
 - Hold a finger left or right of your hiker to walk that way.
 - Tap **Jump**, hold **Sprint**.
-- Tap an item card to eat, drink, use first aid or take altitude medicine.
+- When your hiker needs something, one line appears at the bottom: tap it to eat, drink, use first aid, take medicine, put on the jacket or sit down.
+- **Bag** shows how you feel and everything you carry.
 - **Sit**, **Jacket** and **Pause** are buttons on screen.
 - Tap the sign over a hut or tent to go in.
 

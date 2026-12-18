@@ -7,10 +7,11 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, type Activity, type Body } from '../game/body';
 import { altAt, descentStop, hutPrice, mountain, nightPrice, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, fits, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { breath } from '../game/breath';
+import { topNeed, type NeedAct } from '../game/needs';
 import { dimAlpha, SNOOZE_MIN, windDown, WIND_DOWN_MIN } from '../game/winddown';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
 import type { RunResult } from '../game/run';
@@ -25,8 +26,6 @@ import { TrailLife } from './TrailLife';
 const VIEW_W = 1280;
 const VIEW_H = 720;
 const START_Y = 600;
-/** Top of the HUD strip; above it, a held finger or mouse walks the hiker. */
-const STRIP_Y = 532;
 
 // Movement tuning (px, px/s, px/s²).
 // A steady hiking pace: the full Fuji ascent takes about 7 in-game hours.
@@ -84,11 +83,12 @@ export class ClimbScene extends Phaser.Scene {
   private hikerGfx!: Phaser.GameObjects.Graphics;
   /** The breathing guide over a resting hiker, and real seconds of the rest so far. */
   private breathGfx!: Phaser.GameObjects.Graphics;
-  /** Darkens the trail and meters as the session winds down; menus stay above it. */
+  /** Darkens the trail as the session winds down; menus stay above it. */
   private dim!: Phaser.GameObjects.Rectangle;
   private breathText!: Phaser.GameObjects.Text;
   private restSec = 0;
   private life!: TrailLife;
+  /** The pill behind the need line. */
   private hud!: Phaser.GameObjects.Graphics;
   private rainGfx!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
@@ -96,10 +96,8 @@ export class ClimbScene extends Phaser.Scene {
   private sun!: Phaser.GameObjects.Arc;
   private clockText!: Phaser.GameObjects.Text;
   private altText!: Phaser.GameObjects.Text;
-  private statusText!: Phaser.GameObjects.Text;
-  /** Weather multipliers shown beside the Food, Water and Stamina meters. */
-  private effectTexts: Phaser.GameObjects.Text[] = [];
-  private bagText!: Phaser.GameObjects.Text;
+  /** The one need shown on the trail, only when something needs care; tapping it helps. */
+  private needText!: Phaser.GameObjects.Text;
   private bagUi?: Phaser.GameObjects.Container;
   private toastText!: Phaser.GameObjects.Text;
   private pauseUi?: Phaser.GameObjects.Container;
@@ -158,7 +156,7 @@ export class ClimbScene extends Phaser.Scene {
     this.bottles = save.pack.water ?? 0;
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
-    Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
+    Object.assign(this, { rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, backTo: undefined, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined });
   }
 
@@ -467,36 +465,32 @@ export class ClimbScene extends Phaser.Scene {
       o.setDepth(100);
       return o;
     };
-    fixed(text(this, 40, 30, `${this.m.name} · ${this.m.route}`, 17, PAL.deep, '600'));
-    this.clockText = fixed(text(this, 40, 56, '', 14, PAL.muted));
-    this.altText = fixed(text(this, this.scale.width - 40, 30, '', 20, PAL.deep, '600').setOrigin(1, 0));
-    fixed(text(this, this.scale.width - 40, 58, `Summit ${this.m.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
-
-    // The meters and keys sit on a pale strip: over the green ground, small text loses its contrast.
-    fixed(this.add.rectangle(0, STRIP_Y, this.scale.width, VIEW_H - STRIP_Y, PAL.card, 0.85).setOrigin(0));
-    this.hud = fixed(this.add.graphics());
-    // On a phone the whole game is drawn at about half size: controls grow to a thumb's width.
+    // On a phone the whole game is drawn at about half size: text and controls grow to stay readable.
     const touch = this.sys.game.device.input.touch;
     const phone = touch && Math.min(screen.width, screen.height) < 500;
-    const small = phone ? 16 : 12;
-    ['Health', 'Food', 'Water', 'Stamina', 'Warmth'].forEach((l, i) => fixed(text(this, 40, 568 + i * 26, l, small, PAL.muted).setOrigin(0, phone ? 0.15 : 0)));
-    for (let i = 1; i < 4; i++) this.effectTexts.push(fixed(text(this, 340, 568 + i * 26, '', small, PAL.deep, '600')));
-    this.statusText = fixed(text(this, 40, 542, '', 13, PAL.deep, '600'));
-    // A pressable card: the bag for everyone, and the action buttons on a touch screen.
+    fixed(text(this, 40, 26, `${this.m.name} · ${this.m.route}`, phone ? 24 : 17, PAL.deep, '600'));
+    this.clockText = fixed(text(this, 40, phone ? 60 : 56, '', phone ? 20 : 14, PAL.muted));
+    this.altText = fixed(text(this, this.scale.width - 40, 26, '', phone ? 28 : 20, PAL.deep, '600').setOrigin(1, 0));
+    if (!phone) fixed(text(this, this.scale.width - 40, 58, `Summit ${this.m.summitM.toLocaleString('en-US')} m`, 13, PAL.muted).setOrigin(1, 0));
+
+    // No meters on the trail: a calm walk stays clear, and one line asks for care when it is needed.
+    this.hud = fixed(this.add.graphics());
+    this.needText = fixed(text(this, 40, phone ? 656 : 662, '', phone ? 30 : touch ? 20 : 17, PAL.deep, '600').setOrigin(0, 0.5).setPadding(phone ? 26 : 18, phone ? 18 : 12).setWordWrapWidth(phone ? 740 : 560).setVisible(false).setInteractive({ cursor: 'pointer' }));
+    this.needText.on('pointerup', () => this.actOnNeed());
+    // A pressable card: the action buttons on a touch screen.
     const pad = (x: number, y: number, w: number, h: number, down: () => void, up?: () => void) => {
       fixed(card(this, x, y, w, h));
       const zone = fixed(this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ cursor: 'pointer' }));
       zone.on('pointerdown', down);
       if (up) zone.on('pointerup', up).on('pointerout', up);
     };
-    const bag = phone ? { x: 392, y: 606, w: 200, h: 100 } : { x: 388, y: 636, w: 200, h: 52 };
-    pad(bag.x, bag.y, bag.w, bag.h, () => this.toggleBag());
-    this.bagText = fixed(text(this, bag.x + bag.w / 2, bag.y + bag.h / 2, '', phone ? 15 : 12, PAL.deep).setOrigin(0.5).setAlign('center'));
+    // Shown for the first moments of a climb, then gone: the pause menu keeps the full list.
+    const hint = (t: Phaser.GameObjects.Text) => this.tweens.add({ targets: fixed(t), alpha: 0, delay: 9000, duration: 1500 });
     if (touch) {
       const dx = this.scale.width - VIEW_W; // the thumb buttons keep to the right edge
       const label = (x: number, y: number, s: string) => fixed(text(this, x, y, s, phone ? 18 : 14, PAL.deep, '600').setOrigin(0.5));
       const act = phone ? { x: 920 + dx, y: 88, w: 100, h: 92, gap: 108 } : { x: 972 + dx, y: 556, w: 84, h: 56, gap: 92 };
-      for (const [i, name, fn] of [[0, 'Sit', () => this.toggleSit()], [1, 'Jacket', () => this.toggleJacket()], [2, 'Pause', () => this.togglePause()]] as const) {
+      for (const [i, name, fn] of [[-1, 'Bag', () => this.toggleBag()], [0, 'Sit', () => this.toggleSit()], [1, 'Jacket', () => this.toggleJacket()], [2, 'Pause', () => this.togglePause()]] as const) {
         pad(act.x + i * act.gap, act.y, act.w, act.h, fn);
         label(act.x + i * act.gap + act.w / 2, act.y + act.h / 2, name);
       }
@@ -507,11 +501,9 @@ export class ClimbScene extends Phaser.Scene {
       label(sx + sw / 2, move.y + move.h / 2, 'Sprint (hold)');
       pad(jx, move.y, jw, move.h, () => (this.jumpQueued = true));
       label(jx + jw / 2, move.y + move.h / 2, 'Jump');
-      const hint = 'Hold left or right\nof your hiker to walk';
-      if (phone) fixed(text(this, 40, 92, hint, 15, PAL.muted).setLineSpacing(2));
-      else fixed(text(this, 950 + dx, 690, hint, 12, PAL.muted).setOrigin(1, 1).setAlign('right'));
-    } else fixed(text(this, this.scale.width - 40, 690, 'A D / ← → walk · W / ↑ jump · Shift sprint · R sit / stand · B bag · L jacket · M sound · Esc pause', 12, PAL.muted).setOrigin(1, 1));
-    this.toastText = fixed(text(this, this.scale.width / 2, phone ? 216 : 110, '', 16, PAL.deep, '600').setOrigin(0.5).setAlpha(0));
+      hint(text(this, 40, phone ? 112 : 92, 'Hold left or right\nof your hiker to walk', phone ? 22 : 15, PAL.muted).setLineSpacing(2));
+    } else hint(text(this, 40, 80, 'A D / ← → walk · W / ↑ jump · Shift sprint · R sit / stand · B bag · L jacket · M sound · Esc pause', 13, PAL.muted)); // on the pale sky, not the green ground
+    this.toastText = fixed(text(this, this.scale.width / 2, phone ? 216 : 110, '', phone ? 24 : 16, PAL.deep, '600').setOrigin(0.5).setAlign('center').setWordWrapWidth(phone ? 760 : 900).setAlpha(0));
     this.doorPrompt = text(this, 0, 0, '', phone ? 20 : 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false).setPadding(phone ? 24 : 10).setInteractive({ cursor: 'pointer' });
     this.doorPrompt.on('pointerup', () => this.toggleHut());
   }
@@ -521,30 +513,48 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private drawHud(): void {
-    const g = this.hud;
-    g.clear();
-    const b = this.body;
-    [b.health, b.hunger, b.thirst, b.stamina].forEach((v, i) => meter(g, 110, 572 + i * 26, 220, 9, v / 100, v < 30 ? PAL.deep : PAL.steel));
-    const cosy = b.warmth >= WARM_BAND[0] && b.warmth <= WARM_BAND[1];
-    meter(g, 110, 676, 220, 9, b.warmth / 100, cosy ? PAL.steel : PAL.deep);
-    g.fillStyle(PAL.deep, 1);
-    for (const t of WARM_BAND) g.fillRect(110 + 2.2 * t - 1, 673, 2, 15); // the comfort band
-    const carried = CONSUMABLES.reduce((n, c) => n + (this.pack[c] ?? 0), 0);
-    this.bagText.setText(`${keyHint('B · ')}Bag\n${carried ? `${carried} item${carried > 1 ? 's' : ''}` : 'empty'}`);
     const h = Math.floor(this.minutes / 60) % 24;
     const m = Math.floor(this.minutes % 60);
     const sky = this.sky();
     const names = [sky.hot ? 'Hot sun' : '', sky.rain ? 'Rain' : '', sky.snow ? 'Snow' : '', sky.wind ? 'Wind' : '', sky.fog ? 'Fog' : '', sky.whiteout ? 'Whiteout' : '', sky.cold ? 'Cold' : ''].filter(Boolean);
     this.clockText.setText(`Day ${Math.floor(this.minutes / 1440) + 1} · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${names.length ? names.join(' · ') : 'Clear'}`);
-    const w = weatherEffect({ ...sky, trait: this.def.trait });
-    [w.hunger, w.thirst, w.spend].forEach((v, i) => this.effectTexts[i].setText(Math.abs(v - 1) < 0.01 ? '' : `×${v.toFixed(2).replace(/0$/, '')}`));
     this.altText.setText(`${Math.round(this.alt(this.x)).toLocaleString('en-US')} m`);
-    const status = [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', severeAms(b.ams, this.alt(this.x)) ? 'HAPE / HACE' : b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : '', b.blisters ? 'Blisters' : '', b.sprain ? 'Sprained ankle' : '', b.frostbite > 0 ? 'Frostbite' : '', b.stomachBug ? 'Stomach bug' : ''].filter(Boolean);
-    this.statusText.setText(status.join(' · '));
+
+    const g = this.hud;
+    g.clear();
+    const need = this.need();
+    this.needText.setVisible(!!need);
+    if (!need) return;
+    const verb: Record<NeedAct, [string, string]> = { eat: ['Q', 'eat'], drink: ['E', 'drink'], heal: ['F', 'use first aid'], meds: ['G', 'take medicine'], jacketOn: ['L', 'put on your jacket'], jacketOff: ['L', 'take off your jacket'], sit: ['R', 'sit and rest'] };
+    const how = need.act ? (keyHint('k') ? `${verb[need.act][0]} · ${verb[need.act][1]}` : `tap to ${verb[need.act][1]}`) : need.advice;
+    this.needText.setText(`${need.title} · ${how}`);
+    const r = this.needText.getBounds();
+    g.fillStyle(PAL.card, 0.94);
+    g.fillRoundedRect(r.x, r.y, r.width, r.height, Math.min(r.height / 2, 28));
+    g.lineStyle(1.5, need.act ? PAL.steel : PAL.sky, 1);
+    g.strokeRoundedRect(r.x, r.y, r.width, r.height, Math.min(r.height / 2, 28));
+  }
+
+  private need() {
+    return topNeed(this.body, { has: (u) => !!pickItem(this.pack, u, this.missing(u)), ownsJacket: save.gear.includes('downJacket'), wearing: this.layers, resting: this.resting });
+  }
+
+  private actOnNeed(): void {
+    const act = this.need()?.act;
+    if (act === 'jacketOn' || act === 'jacketOff') this.toggleJacket();
+    else if (act === 'sit') this.toggleSit();
+    else if (act) this.useItem(act);
+  }
+
+  /** Everything the hiker feels, for the bag's list. */
+  private conditions(): string[] {
+    const b = this.body;
+    return [b.wet > 0.5 ? 'Wet' : '', b.hunger < 30 ? 'Hungry' : '', b.thirst < 30 ? 'Thirsty' : '', b.health < 30 ? 'Hurt' : '', severeAms(b.ams, this.alt(this.x)) ? 'HAPE / HACE' : b.ams >= SICK ? 'Altitude sick' : b.ams >= HEADACHE ? 'Headache' : '', b.warmth < HYPOTHERMIA ? 'Hypothermia' : b.warmth < SHIVER ? 'Shivering' : b.warmth > OVERHEAT ? 'Overheating' : '', b.blisters ? 'Blisters' : '', b.sprain ? 'Sprained ankle' : '', b.frostbite > 0 ? 'Frostbite' : '', b.stomachBug ? 'Stomach bug' : ''].filter(Boolean);
   }
 
   private toast(msg: string): void {
-    this.toastText.setText(msg).setAlpha(1);
+    // A key letter like "(E)" means nothing to a finger.
+    this.toastText.setText(keyHint('k') ? msg : msg.replace(/ \([A-Z]\)/g, '')).setAlpha(1);
     this.tweens.killTweensOf(this.toastText);
     this.tweens.add({ targets: this.toastText, alpha: 0, delay: 2200, duration: 600 });
   }
@@ -600,13 +610,29 @@ export class ClimbScene extends Phaser.Scene {
     this.bagUi?.destroy();
     const c = this.panel();
     this.bagUi = c;
+    const b = this.body;
     const ids = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0);
-    c.add(card(this, 360, 100, 560, 130 + Math.max(ids.length, 1) * 42));
-    c.add(text(this, 392, 126, 'Bag', 20, PAL.deep, '600'));
-    if (!ids.length) c.add(text(this, 392, 170, 'Nothing left. Huts sell food, water and first aid.', 14, PAL.muted));
+    const top = 56;
+    const y0 = top + 240;
+    c.add(card(this, 360, top, 560, y0 - top + Math.max(ids.length, 1) * 42 + 64));
+    c.add(text(this, 392, top + 24, 'Bag', 20, PAL.deep, '600'));
+    // The meters live here, out of sight until wanted.
+    const g = this.add.graphics();
+    c.add(g);
+    const rows: [string, number, boolean][] = [['Health', b.health, b.health < 30], ['Food', b.hunger, b.hunger < 30], ['Water', b.thirst, b.thirst < 30], ['Stamina', b.stamina, b.stamina < 15], ['Warmth', b.warmth, b.warmth < WARM_BAND[0] || b.warmth > WARM_BAND[1]]];
+    rows.forEach(([label, v, low], i) => {
+      const y = top + 66 + i * 24;
+      c.add(text(this, 392, y - 2, label, 14, PAL.muted));
+      meter(g, 480, y + 2, 260, 10, v / 100, low ? PAL.deep : PAL.steel);
+    });
+    g.fillStyle(PAL.deep, 1);
+    for (const t of WARM_BAND) g.fillRect(480 + 2.6 * t - 1, top + 66 + 4 * 24 - 1, 2, 16); // the comfort band
+    const cond = this.conditions();
+    c.add(text(this, 392, top + 190, cond.length ? cond.join(' · ') : 'You feel fine.', 14, PAL.deep, '600').setWordWrapWidth(496));
+    if (!ids.length) c.add(text(this, 392, y0 + 4, 'Nothing left. Huts sell food, water and first aid.', 14, PAL.muted));
     ids.forEach((id, i) => {
       const item = ITEMS[id];
-      const y = 166 + i * 42;
+      const y = y0 + i * 42;
       const icon = this.add.graphics();
       drawItemIcon(icon, id, 392, y + 2);
       c.add(icon);
@@ -617,7 +643,7 @@ export class ClimbScene extends Phaser.Scene {
         this.renderBag();
       }));
     });
-    c.add(button(this, 392, 174 + Math.max(ids.length, 1) * 42, 160, 38, `Close${keyHint('  (B)')}`, () => this.toggleBag()));
+    c.add(button(this, 392, y0 + 8 + Math.max(ids.length, 1) * 42, 160, 38, `Close${keyHint('  (B)')}`, () => this.toggleBag()));
     c.setScrollFactor(0, 0, true);
   }
 
@@ -639,7 +665,7 @@ export class ClimbScene extends Phaser.Scene {
     c.add(card(this, 440, 170, 400, 380));
     c.add(text(this, 470, 196, 'Paused', 20, PAL.deep, '600'));
     const gear = save.gear.map((id) => ITEMS[id].short);
-    c.add(text(this, 470, 236, [gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', '', 'Food, water and first aid are in your bag (B).'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
+    c.add(text(this, 470, 236, [gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', '', keyHint('Food, water, first aid and how you feel are in your bag (B).\n\nA D / ← → walk · W / ↑ jump · Shift sprint · R sit · L jacket · M sound') || 'Food, water, first aid and how you feel are in your bag.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
     c.add(button(this, 470, 486, 160, 40, `Resume${keyHint('  (Esc)')}`, () => this.togglePause(), { primary: true }));
     // Leave the climb for the title screen without reloading the page; the climb is not counted.
     c.add(button(this, 470, 436, 160, 40, 'Exit to title', () => this.scene.start('Title')));
@@ -859,9 +885,9 @@ export class ClimbScene extends Phaser.Scene {
     return (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
   }
 
-  /** A finger or mouse held above the HUD walks towards it; one on a button or the prompt presses it instead. */
+  /** A finger or mouse held on the trail walks towards it; one on a button or the prompt presses it instead. */
   private pointerDir(hikerScreenX: number): number {
-    const held = this.input.manager.pointers.find((p) => p.isDown && p.y < STRIP_Y && !this.input.hitTestPointer(p).length);
+    const held = this.input.manager.pointers.find((p) => p.isDown && !this.input.hitTestPointer(p).length);
     const towards = held ? held.x - hikerScreenX : 0;
     return Math.abs(towards) > 20 ? Math.sign(towards) : 0;
   }
