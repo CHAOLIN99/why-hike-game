@@ -11,6 +11,7 @@ import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_
 import { altAt, descentStop, hutPrice, mountain, nightPrice, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { CONSUMABLES, fits, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { breath } from '../game/breath';
+import { fade, shuffleThings } from '../game/shuffle';
 import { topNeed, type NeedAct } from '../game/needs';
 import { dimAlpha, SNOOZE_MIN, windDown, WIND_DOWN_MIN } from '../game/winddown';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
@@ -103,7 +104,10 @@ export class ClimbScene extends Phaser.Scene {
   private pauseUi?: Phaser.GameObjects.Container;
   private hutUi?: Phaser.GameObjects.Container;
   /** A rest or a night under way at a hut or camp: the panel is closed while it plays out, so it can't be stacked. */
-  private stay?: { st: Stop; from: Body; fromMin: number; elapsed: number; night: boolean; ui: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text };
+  private stay?: { st: Stop; from: Body; fromMin: number; elapsed: number; night: boolean; ui: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text; dream?: Phaser.GameObjects.Text };
+  /** One simple thing to picture each night in a bunk or tent (cognitive shuffling), never the same twice in a row. */
+  private dreams = shuffleThings(Math.random);
+  private nights = 0;
   private eventUi?: Phaser.GameObjects.Container;
   /** Encounters still ahead on this climb, nearest first. */
   private encounters: { x: number; id: EventId }[] = [];
@@ -952,12 +956,14 @@ export class ClimbScene extends Phaser.Scene {
     this.hutUi?.destroy();
     this.hutUi = undefined;
     const ui = this.panel(false);
-    ui.add(card(this, 440, 150, 400, night ? 76 : 126));
+    ui.add(card(this, 440, 150, 400, night ? 112 : 126));
     const label = text(this, 470, 174, '', 16, PAL.deep, '600');
     ui.add(label);
+    const dream = night ? text(this, 470, 208, `Picture ${this.dreams[this.nights++ % this.dreams.length]}…`, 18, PAL.muted).setAlpha(0) : undefined;
+    if (dream) ui.add(dream);
     if (!night) ui.add(button(this, 470, 218, 220, 38, `Stop resting${keyHint('  (S)')}`, () => this.endStay(), { primary: true }));
     ui.setScrollFactor(0, 0, true);
-    this.stay = { st, from: this.body, fromMin: this.minutes, elapsed: 0, night, ui, label };
+    this.stay = { st, from: this.body, fromMin: this.minutes, elapsed: 0, night, ui, label, dream };
     if (this.room) this.room.ui.sit(night);
     else {
       const doorX = this.doorHere()?.x ?? this.x;
@@ -982,6 +988,7 @@ export class ClimbScene extends Phaser.Scene {
       // A clock running to 06:00, so the night is seen to pass rather than seeming to end at once.
       const wake = (Math.floor((s.fromMin - WAKE_HOUR * 60) / 1440) + 1) * 1440 + WAKE_HOUR * 60;
       const t = s.fromMin + (wake - s.fromMin) * Math.min(1, s.elapsed / NIGHT_SEC);
+      s.dream?.setAlpha(fade(s.elapsed, NIGHT_SEC));
       s.label.setText(`Asleep at ${s.st.name} · ${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`);
       if (s.elapsed >= NIGHT_SEC) this.endStay();
       return;
