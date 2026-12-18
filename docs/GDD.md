@@ -150,6 +150,8 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 - **Hotbar ✅:** 4 quick-use slots: Q food, E drink, F first aid, G altitude medicine.
 - Food is light vs heavy (energy bar 0.1 kg/+10 hunger vs canned stew 0.5 kg/+35 hunger and warmth). Water is heavy (1 L = 1 kg), so filters and stoves pay off.
 
+**The real mountain ✅:** after a summit, the result screen links to the real mountain's official page, in the country's own language where the page has one: Fuji, the Ministry of the Environment's Fuji-Hakone-Izu National Park (Japanese); Kilimanjaro, TANAPA (English, the only language its site offers); Mont Blanc, the FFCAM's Goûter hut on the normal route (French); the Matterhorn, Zermatt (German); Aconcagua, Mendoza's Parque Provincial Aconcagua (Spanish); Denali, the US National Park Service; K2, Central Karakoram National Park; Everest, Sagarmatha National Park's Nepali site. The link opens in a new tab only when tapped; the game itself still makes no network calls.
+
 ## 12. Economy 🟡
 **Every visit starts fresh:** 150 coins, a rice ball and 1 L of water, no gear, Fuji. Nothing is stored on the player's device, so coins, gear and unlocked peaks last only until the page is closed or reloaded.
 

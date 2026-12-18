@@ -55,6 +55,8 @@ export interface Mountain {
   streamBelowM?: number;
   /** A bird or animal often met on this route. */
   animal: string;
+  /** The real mountain's official page (its park, or the hut on its route), in the country's own language where the page has one. */
+  link: { url: string; label: string };
   /** [x, metres] waypoints; altitude eases between them. */
   profile: [number, number][];
   /** Huts, camps and landmarks along the route. */
@@ -92,6 +94,7 @@ const FUJI: Mountain = {
   // Climbers on Fuji greet each other; those coming down cheer on those going up.
   greetings: { up: ['Konnichiwa!', 'Good morning!', 'Nice pace!'], down: ['Ganbatte!', 'Konnichiwa!', 'Enjoy the climb!'] },
   animal: 'large-billed crow',
+  link: { url: 'https://www.env.go.jp/park/fujihakone/', label: '環境省 · 富士箱根伊豆国立公園' },
   profile: [
     [0, 2305],
     [2200, 2390],
@@ -138,6 +141,7 @@ const KILIMANJARO: Mountain = {
   // Karanga Camp (3,995 m) is the last water point on the Machame Route.
   streamBelowM: 4000,
   animal: 'white-necked raven',
+  link: { url: 'https://tanzaniaparks.go.tz/nationalparks/kilimanjaro', label: 'Hifadhi ya Taifa ya Kilimanjaro · TANAPA' },
   profile: [
     [0, 1640],
     [7000, 2835],
@@ -189,6 +193,7 @@ const MONT_BLANC: Mountain = {
   greetings: { up: ['Bonjour !', 'Salut !', 'Bonjour !'], down: ['Bon courage !', 'Bonjour !', 'Courage !'] },
   streamBelowM: 3200,
   animal: 'alpine chough',
+  link: { url: 'https://montblanc.ffcam.fr/refuge-home-1.html', label: 'Refuge du Goûter · voie normale du Mont Blanc' },
   profile: [
     [0, 2372],
     [8500, 3167],
@@ -239,6 +244,7 @@ const MATTERHORN: Mountain = {
   // Swiss German hellos; climbers coming down wish you "Bergheil!", the old summit greeting.
   greetings: { up: ['Grüezi!', 'Hoi!', 'Grüezi!'], down: ['Bergheil!', 'Grüezi!', 'Hopp!'] },
   animal: 'alpine chough',
+  link: { url: 'https://www.zermatt.ch/Media/Attraktionen/Matterhorn', label: 'Zermatt · Matterhorn' },
   profile: [
     [0, 2583],
     [7000, 3260],
@@ -286,6 +292,7 @@ const ACONCAGUA: Mountain = {
   // Glacier streams run past Confluencia and Plaza de Mulas.
   streamBelowM: 4400,
   animal: 'Andean fox',
+  link: { url: 'https://sitios.mendoza.gob.ar/energiayambiente/aconcagua/', label: 'Parque Provincial Aconcagua · Gobierno de Mendoza' },
   profile: [
     [0, 2950],
     [4000, 3368],
@@ -336,6 +343,7 @@ const DENALI: Mountain = {
   land: { backdrop: 'domes', tree: 'none', plant: 'none', rock: 'scree', ice: 'crevasses' },
   greetings: { up: ['Hey!', 'Morning!', 'Climb on!'], down: ['Climb safe!', 'Good luck up there!', 'Hey!'] },
   animal: 'raven',
+  link: { url: 'https://www.nps.gov/dena/index.htm', label: 'Denali National Park and Preserve · NPS' },
   profile: [
     [0, 2200],
     [3000, 2377],
@@ -386,6 +394,7 @@ const K2: Mountain = {
   // High-altitude porters from Baltistan; "Shabash!" is Urdu for "well done!".
   greetings: { up: ['Salaam!', 'Hello!', 'Salaam!'], down: ['Shabash!', 'Salaam!', 'Good luck!'] },
   animal: 'yellow-billed chough',
+  link: { url: 'https://www.cknp.org/', label: 'Central Karakoram National Park' },
   profile: [
     [0, 5000],
     [3000, 5400],
@@ -441,6 +450,7 @@ const EVEREST: Mountain = {
   // Sherpa greetings; "Bistarai!" is Nepali for "slowly!".
   greetings: { up: ['Namaste!', 'Tashi delek!', 'Namaste!'], down: ['Bistarai!', 'Namaste!', 'Tashi delek!'] },
   animal: 'yellow-billed chough',
+  link: { url: 'https://nepali.snp.gov.np/', label: 'सगरमाथा राष्ट्रिय निकुञ्ज' },
   profile: [
     [0, 5364],
     [5000, 5943],
