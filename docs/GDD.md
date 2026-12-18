@@ -51,6 +51,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 - **Hiking pace:** walk 110 px/s, sprint 175 px/s, slower uphill. The Fuji ascent takes about 7 in-game hours (real: 5–7 h). Without eating, it costs about 70 food and 110 water, so plan on a meal or two and 2 L of water. At the summit you eat and drink what you saved for the top: food and water refill, so the way down starts full.
 - **Day:** 06:00–18:00. **Night:** 18:00–06:00. Climbing at night needs a headlamp, is darker and colder, and makes falls more likely.
 - **Camping** skips to morning in a short sequence (cook → sleep → wake-up report).
+- **Wind-down ✅:** a session is meant to end before sleep, not stretch on. A real-time clock runs while you are on the trail, across climbs (`src/game/winddown.ts`). Over **15 minutes** the screen dims (a deep-green layer over the trail and meters, alpha 0.3 × k², so hardly at first and most near the end; menus stay clear) and the music slows from 8 s to 12 s chords and grows 40% softer. At 15 minutes a card says goodnight: **Goodnight** fades the screen and sound out over 4 s to a dark "Sleep well." screen (the page around the game goes dark too) that asks for nothing; **A few more minutes** asks again 5 minutes later. A tap or key wakes the game back to the title. The run is not paid out: it is bedtime, and coins last only until the page closes anyway.
 - **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
 
 ## 5. Survival stats ✅ (as built)
@@ -207,7 +208,7 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 **Item icons:** each shop item has a small flat icon drawn in code in the palette (rice ball with nori, wrapped bar, water bottle, can, first-aid box, a blister pack of pills, jacket, boot, a backpack (taller for the expedition pack), headlamp, filter pouch, puffy down jacket, ice axe over crampon spikes, oxygen bottle with hose and mask), shown in the base-camp shop and hut shops.
 
 **Sound:** all generated in code with Web Audio (no audio files, nothing to license).
-- Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each), with one or two soft pentatonic bells per chord and a light reverb.
+- Music: calm ambient pads moving slowly through Dmaj9 → Bm7 → Gmaj7 → Asus (8 s each, slowing to 12 s and softening as the session winds down, §4), with one or two soft pentatonic bells per chord and a light reverb.
 - Ambience: wind that rises with altitude and gusts; rain while it rains; birdsong in daylight below 3,200 m.
 - Effects: footsteps, sitting down, eating, drinking, first aid, hut doors, buying, button clicks and the summit.
 - M toggles all sound for the visit. Audio starts on the first key press or click (a browser rule).

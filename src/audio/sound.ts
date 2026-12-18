@@ -14,7 +14,7 @@ type Sfx = 'step' | 'click' | 'coin' | 'eat' | 'drink' | 'heal' | 'door' | 'rust
 const MASTER = 0.8;
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
-// D major, slow: Dmaj9 → Bm7 → Gmaj7 → Asus. Each chord lasts CHORD_S seconds.
+// D major, slow: Dmaj9 → Bm7 → Gmaj7 → Asus. Each chord lasts CHORD_S seconds, longer as a session winds down.
 const CHORDS = [
   [50, 57, 64, 66],
   [47, 54, 57, 62],
@@ -34,6 +34,8 @@ class Sound {
   private rain!: GainNode;
   private noise!: AudioBuffer;
   private chord = 0;
+  /** Seconds per chord: the music slows as the session winds down. */
+  private chordS = CHORD_S;
   muted = false;
 
   start(): void {
@@ -70,6 +72,20 @@ class Sound {
     // Rain as a soft low hush with scattered drops: high-passed noise sounds like a shower.
     [this.rain] = this.noiseLoop('lowpass', 700, 0.3);
     this.playChord();
+  }
+
+  /** Wind-down `k` (0..1): chords stretch from 8 to 12 s and the music grows softer. */
+  setWindDown(k: number): void {
+    this.chordS = CHORD_S * (1 + 0.5 * k);
+    if (this.ctx) this.music.gain.setTargetAtTime(0.2 * (1 - 0.4 * k), this.ctx.currentTime, 2);
+  }
+
+  /** Goodnight: everything fades to silence over several seconds, then the audio sleeps. */
+  fadeOut(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.master.gain.setTargetAtTime(0, ctx.currentTime, 2);
+    setTimeout(() => void ctx.suspend(), 10_000);
   }
 
   setHidden(hidden: boolean): void {
@@ -148,9 +164,9 @@ class Sound {
     this.chord = (this.chord + 1) % CHORDS.length;
     // One or two bells at unhurried moments within the chord.
     const bells = 1 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < bells; i++) this.bell(t + 1.5 + Math.random() * (CHORD_S - 3), BELLS[Math.floor(Math.random() * BELLS.length)], 0.12, this.music);
+    for (let i = 0; i < bells; i++) this.bell(t + 1.5 + Math.random() * (this.chordS - 3), BELLS[Math.floor(Math.random() * BELLS.length)], 0.12, this.music);
     // Paced by the audio clock, so chords don't pile up while a hidden tab holds back timers.
-    setTimeout(() => this.playChord(), Math.max(0, (t + CHORD_S - ctx.currentTime) * 1000));
+    setTimeout(() => this.playChord(), Math.max(0, (t + this.chordS - ctx.currentTime) * 1000));
   }
 
   private pad(t: number, freq: number): void {
@@ -161,8 +177,8 @@ class Sound {
     lp.frequency.value = 1100;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(0.12, t + 2.5);
-    g.gain.setValueAtTime(0.12, t + CHORD_S - 1);
-    g.gain.linearRampToValueAtTime(0, t + CHORD_S + 2);
+    g.gain.setValueAtTime(0.12, t + this.chordS - 1);
+    g.gain.linearRampToValueAtTime(0, t + this.chordS + 2);
     for (const detune of [-6, 6]) {
       const o = ctx.createOscillator();
       o.type = 'triangle';
@@ -170,7 +186,7 @@ class Sound {
       o.detune.value = detune;
       o.connect(lp);
       o.start(t);
-      o.stop(t + CHORD_S + 2.1);
+      o.stop(t + this.chordS + 2.1);
     }
     lp.connect(g).connect(this.music);
   }

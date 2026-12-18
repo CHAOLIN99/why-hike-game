@@ -4,6 +4,7 @@ import { sound, toggleSound } from './audio/sound';
 import { save } from './game/save';
 import { BaseCampScene } from './scenes/BaseCampScene';
 import { ClimbScene } from './scenes/ClimbScene';
+import { GoodnightScene } from './scenes/GoodnightScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
 
@@ -19,7 +20,7 @@ const game = new Phaser.Game({
   backgroundColor: css(PAL.bg),
   antialias: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [TitleScene, BaseCampScene, ClimbScene, ResultScene],
+  scene: [TitleScene, BaseCampScene, ClimbScene, ResultScene, GoodnightScene],
   // A thumb walking while another taps Jump.
   input: { activePointers: 3 },
 });
