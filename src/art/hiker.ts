@@ -41,14 +41,14 @@ interface P {
 
 const OUTLINE = 1.6;
 
-/** Round tufts around an ellipse's edge, of uneven sizes, so the outline is fluffy and a little choppy. */
+/** Round tufts around an ellipse's edge, of slightly uneven sizes, so the outline is fluffy and soft. */
 function tufts(b: { c: P; rx: number; ry: number }): { x: number; y: number; r: number }[] {
   const n = Math.max(5, Math.round((Math.PI * (b.rx + b.ry)) / 5));
-  const base = Math.min(4, Math.max(2.2, Math.min(b.rx, b.ry) * 0.4));
+  const base = Math.min(5, Math.max(2.6, Math.min(b.rx, b.ry) * 0.45));
   const out = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    out.push({ x: b.c.x + Math.cos(a) * b.rx * 0.92, y: b.c.y + Math.sin(a) * b.ry * 0.92, r: base * (0.75 + 0.15 * ((i * 7) % 5)) });
+    out.push({ x: b.c.x + Math.cos(a) * b.rx * 0.92, y: b.c.y + Math.sin(a) * b.ry * 0.92, r: base * (0.85 + 0.08 * ((i * 7) % 5)) });
   }
   return out;
 }
@@ -145,28 +145,29 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   };
 
   // Back limbs in the darker shade for a little depth.
-  limb(g, leg(1), 4.2, shade, true);
-  limb(g, arm(1), 3.6, shade, false);
+  limb(g, leg(1), 5.6, shade, true);
+  limb(g, arm(1), 4.6, shade, false);
 
   // Backpack: worn, or set down on the ground beside the hiker when sitting.
-  const pack = sit ? { x: -32, y: -20 } : { x: hip.x - 20, y: neck.y + 2 };
+  const pack = sit ? { x: -36, y: -20 } : { x: hip.x - 25, y: neck.y + 2 };
   g.fillStyle(PAL.card, 1).fillRoundedRect(pack.x, pack.y, 12, 19, 4);
   g.lineStyle(OUTLINE, ink, 1).strokeRoundedRect(pack.x, pack.y, 12, 19, 4);
 
-  // A round, fluffy body, broadest at the shoulders, and the head low in front of them.
+  // A chubby, round body with a belly pushed forward, broad shoulders, and a big round head low in front of them.
   const body: P = { x: (hip.x + neck.x) / 2, y: (hip.y + neck.y) / 2 - 1 };
-  const bh = Math.abs(hip.y - neck.y) / 2 + 7;
-  fluff(g, [{ c: body, rx: 13, ry: bh }, { c: { x: neck.x - 1, y: neck.y + 3 }, rx: 11, ry: 8 }, { c: head, rx: 10, ry: 9.5 }], fur);
+  const bh = Math.abs(hip.y - neck.y) / 2 + 9;
+  const belly = { c: { x: body.x + 4, y: body.y + 4 }, rx: 13, ry: 13 };
+  fluff(g, [{ c: body, rx: 17, ry: bh }, belly, { c: { x: neck.x - 1, y: neck.y + 3 }, rx: 14, ry: 10 }, { c: head, rx: 11.5, ry: 11.5 }], fur);
   marks(g, body, [[-6, -4], [2, -7], [5, 1], [-3, 4], [-7, 10], [3, 10]], shade);
 
-  limb(g, leg(0), 4.6, fur, true);
+  limb(g, leg(0), 6, fur, true);
 
   // An ape's face: a small ear behind, a brow, a heart-shaped mask with a muzzle pushed forward.
   g.fillStyle(PAL.card, 1).lineStyle(OUTLINE, ink, 1);
-  g.fillCircle(head.x - 6, head.y - 1, 2.8).strokeCircle(head.x - 6, head.y - 1, 2.8);
-  const face: P = { x: head.x + 3, y: head.y };
-  g.fillEllipse(face.x, face.y - 1.5, 12, 8);
-  g.fillEllipse(face.x + 3, face.y + 2.8, 10, 7);
+  g.fillCircle(head.x - 7, head.y - 1, 3.2).strokeCircle(head.x - 7, head.y - 1, 3.2);
+  const face: P = { x: head.x + 4, y: head.y + 1 };
+  g.fillEllipse(face.x, face.y - 1.5, 13, 9);
+  g.fillEllipse(face.x + 3, face.y + 3, 11, 8);
   stroke(g, [{ x: face.x - 4.5, y: face.y - 4.2 }, { x: face.x + 4.5, y: face.y - 4.2 }], 1.6, ink);
   g.fillStyle(ink, 1);
   if (pose.asleep) {
@@ -190,7 +191,7 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   g.lineStyle(2, PAL.steel, 1);
   if (sit) g.lineBetween(-12, -1, 30, -1); // pole laid on the ground
   else g.lineBetween(hand.x, hand.y - 4, hand.x + 6, pose.airborne ? hand.y + 22 : 0);
-  limb(g, a, 3.8, fur, false);
+  limb(g, a, 4.8, fur, false);
 }
 
 /** A round-capped polyline. */
