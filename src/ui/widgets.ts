@@ -33,9 +33,9 @@ export function button(
   h: number,
   label: string,
   onClick: () => void,
-  opts: { primary?: boolean; enabled?: boolean } = {},
+  opts: { primary?: boolean; enabled?: boolean; size?: number } = {},
 ): Phaser.GameObjects.Container {
-  const { primary = false, enabled = true } = opts;
+  const { primary = false, enabled = true, size = 14 } = opts;
   const g = scene.add.graphics();
   const draw = (hover: boolean) => {
     g.clear();
@@ -45,7 +45,7 @@ export function button(
     g.strokeRoundedRect(0, 0, w, h, h / 2);
   };
   draw(false);
-  const t = text(scene, w / 2, h / 2, label, 14, primary ? PAL.card : PAL.deep, '600').setOrigin(0.5);
+  const t = text(scene, w / 2, h / 2, label, size, primary ? PAL.card : PAL.deep, '600').setOrigin(0.5);
   const c = scene.add.container(x, y, [g, t]).setSize(w, h).setAlpha(enabled ? 1 : 0.4);
   if (enabled) {
     // A container's tap area is measured from its centre, so shift it by half to cover what is drawn.

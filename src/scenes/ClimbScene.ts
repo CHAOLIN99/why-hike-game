@@ -100,6 +100,8 @@ export class ClimbScene extends Phaser.Scene {
   /** The one need shown on the trail, only when something needs care; tapping it helps. */
   private needText!: Phaser.GameObjects.Text;
   private bagUi?: Phaser.GameObjects.Container;
+  /** On a phone the bag shows one part at a time, so its words can be large. */
+  private bagTab: 'items' | 'feel' | 'gear' = 'items';
   private toastText!: Phaser.GameObjects.Text;
   private pauseUi?: Phaser.GameObjects.Container;
   private hutUi?: Phaser.GameObjects.Container;
@@ -608,13 +610,20 @@ export class ClimbScene extends Phaser.Scene {
     }
     if (this.ended || this.stay || this.hutUi || this.eventUi || (this.paused && !this.room)) return;
     if (!this.room) this.paused = true;
+    this.bagTab = 'items';
     this.renderBag();
+  }
+
+  /** The whole game is drawn at about half size on a phone, so its menus need larger words. */
+  private get phone(): boolean {
+    return this.sys.game.device.input.touch && Math.min(screen.width, screen.height) < 500;
   }
 
   private renderBag(): void {
     this.bagUi?.destroy();
     const c = this.panel();
     this.bagUi = c;
+    if (this.phone) return this.renderPhoneBag(c);
     const b = this.body;
     const ids = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0);
     const top = 56;
@@ -668,6 +677,64 @@ export class ClimbScene extends Phaser.Scene {
       });
     }
     c.add(button(this, 392 + dx, y0 + 8 + Math.max(ids.length, 1) * 42, 160, 38, `Close${keyHint('  (B)')}`, () => this.toggleBag()));
+    c.setScrollFactor(0, 0, true);
+  }
+
+  /** The bag on a phone: one part at a time (food and water, how you feel, gear), in words a thumb can use. */
+  private renderPhoneBag(c: Phaser.GameObjects.Container): void {
+    const b = this.body;
+    const gear = save.gear;
+    c.add(card(this, 160, 24, 960, 672));
+    const tabs: [ClimbScene['bagTab'], string][] = [['items', 'Food & water'], ['feel', 'How you feel'], ...(gear.length ? [['gear', 'Gear'] as [ClimbScene['bagTab'], string]] : [])];
+    tabs.forEach(([tab, name], i) =>
+      c.add(button(this, 190 + i * 245, 44, 230, 64, name, () => {
+        this.bagTab = tab;
+        this.renderBag();
+      }, { primary: this.bagTab === tab, size: 24 })));
+    c.add(button(this, 930, 44, 160, 64, 'Close', () => this.toggleBag(), { size: 24 }));
+    const icon = (id: ItemId, x: number, y: number) => {
+      const g = this.add.graphics({ x, y }).setScale(1.5);
+      drawItemIcon(g, id, 0, 0);
+      c.add(g);
+    };
+    if (this.bagTab === 'feel') {
+      const g = this.add.graphics();
+      c.add(g);
+      const rows: [string, number, boolean][] = [['Health', b.health, b.health < 30], ['Food', b.hunger, b.hunger < 30], ['Water', b.thirst, b.thirst < 30], ['Stamina', b.stamina, b.stamina < 15], ['Warmth', b.warmth, b.warmth < WARM_BAND[0] || b.warmth > WARM_BAND[1]]];
+      rows.forEach(([label, v, low], i) => {
+        const y = 150 + i * 72;
+        c.add(text(this, 200, y, label, 28, PAL.muted));
+        meter(g, 400, y + 10, 640, 20, v / 100, low ? PAL.deep : PAL.steel);
+      });
+      g.fillStyle(PAL.deep, 1);
+      for (const t of WARM_BAND) g.fillRect(400 + 6.4 * t - 2, 150 + 4 * 72 + 4, 4, 32); // the comfort band
+      const cond = this.conditions();
+      c.add(text(this, 200, 530, cond.length ? cond.join(' · ') : 'You feel fine.', 30, PAL.deep, '600').setWordWrapWidth(880));
+    } else if (this.bagTab === 'gear') {
+      gear.forEach((id, i) => {
+        const [x, y] = [200 + Math.floor(i / 5) * 460, 140 + (i % 5) * 104];
+        icon(id, x, y);
+        c.add(text(this, x + 70, y, ITEMS[id].name, 28, PAL.deep, '600'));
+        if (id !== 'downJacket') return void c.add(text(this, x + 70, y + 40, ITEMS[id].desc, 20, PAL.muted).setWordWrapWidth(370));
+        c.add(button(this, x + 70, y + 40, 180, 56, this.layers ? 'Take off' : 'Put on', () => {
+          this.toggleJacket();
+          this.renderBag();
+        }, { size: 24 }));
+      });
+    } else {
+      const ids = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0);
+      if (!ids.length) c.add(text(this, 200, 150, 'Nothing left. Huts sell food,\nwater and first aid.', 28, PAL.muted));
+      ids.forEach((id, i) => {
+        const y = 140 + i * 86;
+        icon(id, 200, y);
+        c.add(text(this, 270, y - 2, `${ITEMS[id].name} × ${this.pack[id]}`, 30, PAL.deep, '600'));
+        c.add(text(this, 270, y + 38, ITEMS[id].desc, 22, PAL.muted));
+        c.add(button(this, 930, y + 6, 160, 64, { eat: 'Eat', drink: 'Drink', heal: 'Use', meds: 'Take' }[ITEMS[id].use!], () => {
+          this.consume(id);
+          this.renderBag();
+        }, { size: 26 }));
+      });
+    }
     c.setScrollFactor(0, 0, true);
   }
 
