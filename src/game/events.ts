@@ -1,5 +1,5 @@
 import { mulberry32 } from '../art/noise';
-import type { Body } from './body';
+import { stopFor, type Body, type Trait } from './body';
 import { ITEMS, refillBottles, type ItemId, type Pack } from './items';
 import { altAt, type Mountain } from './mountains';
 
@@ -62,15 +62,26 @@ export function placeEvents(m: Mountain, seed: number, bottles: number): { x: nu
   return out;
 }
 
-export function trailEvent(id: EventId, t: Trail, c: { animal: string; bottles: number; filter: boolean }): TrailEvent {
+/** `fits` says whether one more of an item fits in the pack; `trait` and `altitudeM` set how fast time stopped drains you. */
+interface Context {
+  animal: string;
+  bottles: number;
+  filter: boolean;
+  trait: Trait;
+  altitudeM: number;
+  fits: (id: ItemId) => boolean;
+}
+
+export function trailEvent(id: EventId, t: Trail, c: Context): TrailEvent {
   const snack = food(t.pack);
+  const wait = (tr: Trail, min: number, stamina = 0): Trail => ({ ...tr, minutes: tr.minutes + min, body: rest(stopFor(tr.body, min, c.trait, c.altitudeM), stamina) });
   const on = (msg: string): Choice => ({ label: msg, enabled: true, pick: (tr) => ({ trail: tr, msg: '' }) });
   switch (id) {
     case 'trade':
       return {
         text: 'A hiker coming down has spare water but has run out of food. Trade a snack for a litre?',
         choices: [
-          { label: snack ? `Trade: ${ITEMS[snack].name.toLowerCase()} for 1 L water` : 'You have no snack to trade', enabled: !!snack, pick: (tr) => ({ trail: { ...tr, pack: take(take(tr.pack, snack!), 'water', 1) }, msg: 'A fair trade. You both walk on happier.' }) },
+          { label: !snack ? 'You have no snack to trade' : c.fits('water') ? `Trade: ${ITEMS[snack].name.toLowerCase()} for 1 L water` : 'No room in your pack for a litre', enabled: !!snack && c.fits('water'), pick: (tr) => ({ trail: { ...tr, pack: take(take(tr.pack, snack!), 'water', 1) }, msg: 'A fair trade. You both walk on happier.' }) },
           on('No thanks'),
         ],
       };
@@ -78,7 +89,7 @@ export function trailEvent(id: EventId, t: Trail, c: { animal: string; bottles: 
       return {
         text: 'A hiker sits by the trail with a badly twisted knee.',
         choices: [
-          { label: `Patch them up · first-aid kit, 1 hour · +${HELP_COINS} coins`, enabled: (t.pack.firstAid ?? 0) > 0, pick: (tr) => ({ trail: { ...tr, pack: take(tr.pack, 'firstAid'), minutes: tr.minutes + 60, coins: tr.coins + HELP_COINS }, msg: `You strap the knee and help them to their feet. Their thanks: ${HELP_COINS} coins.` }) },
+          { label: `Patch them up · first-aid kit, 1 hour · +${HELP_COINS} coins`, enabled: (t.pack.firstAid ?? 0) > 0, pick: (tr) => ({ trail: { ...wait(tr, 60), pack: take(tr.pack, 'firstAid'), coins: tr.coins + HELP_COINS }, msg: `You strap the knee and help them to their feet. Their thanks: ${HELP_COINS} coins.` }) },
           on('Promise to send help from the next hut'),
         ],
       };
@@ -86,7 +97,7 @@ export function trailEvent(id: EventId, t: Trail, c: { animal: string; bottles: 
       return {
         text: 'The cloud parts, and the valley opens up far below you.',
         choices: [
-          { label: 'Stop and take it in · 15 min · stamina +25', enabled: true, pick: (tr) => ({ trail: { ...tr, minutes: tr.minutes + 15, body: rest(tr.body, 25) }, msg: 'You breathe slowly and let the view settle.' }) },
+          { label: 'Stop and take it in · 15 min · stamina +25', enabled: true, pick: (tr) => ({ trail: wait(tr, 15, 25), msg: 'You breathe slowly and let the view settle.' }) },
           on('Keep walking'),
         ],
       };
@@ -101,13 +112,13 @@ export function trailEvent(id: EventId, t: Trail, c: { animal: string; bottles: 
     case 'lostItem':
       return {
         text: 'Someone has dropped an energy bar by the trail, still wrapped.',
-        choices: [{ label: 'Pick it up', enabled: true, pick: (tr) => ({ trail: { ...tr, pack: take(tr.pack, 'energyBar', 1) }, msg: 'Finders keepers. An energy bar.' }) }, on('Leave it for its owner')],
+        choices: [{ label: c.fits('energyBar') ? 'Pick it up' : 'No room in your pack', enabled: c.fits('energyBar'), pick: (tr) => ({ trail: { ...tr, pack: take(tr.pack, 'energyBar', 1) }, msg: 'Finders keepers. An energy bar.' }) }, on('Leave it for its owner')],
       };
     case 'wildlife':
       return {
         text: `${/^[aeiou]/i.test(c.animal) ? 'An' : 'A'} ${c.animal} watches you from a rock nearby.`,
         choices: [
-          { label: 'Sit still and watch it · 10 min · stamina +15', enabled: true, pick: (tr) => ({ trail: { ...tr, minutes: tr.minutes + 10, body: rest(tr.body, 15) }, msg: `The ${c.animal} hops a little closer, then away. A quiet moment.` }) },
+          { label: 'Sit still and watch it · 10 min · stamina +15', enabled: true, pick: (tr) => ({ trail: wait(tr, 10, 15), msg: `The ${c.animal} hops a little closer, then away. A quiet moment.` }) },
           on('Walk on quietly'),
         ],
       };

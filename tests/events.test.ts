@@ -5,7 +5,7 @@ import { altAt, MOUNTAINS, mountain } from '../src/game/mountains';
 
 const ALL: EventId[] = ['trade', 'injured', 'view', 'shortcut', 'lostItem', 'wildlife', 'stream'];
 const trail: Trail = { body: freshBody(), pack: { riceBall: 2, water: 1, firstAid: 1 }, minutes: 600, coins: 100, aheadPx: 0 };
-const ctx = { animal: 'raven', bottles: 3, filter: false };
+const ctx = { animal: 'raven', bottles: 3, filter: false, trait: 'medic' as const, altitudeM: 2500, fits: () => true };
 const pick = (id: EventId, i: number, roll = 0.99, t = trail, c = ctx) => trailEvent(id, t, c).choices[i].pick(t, roll).trail;
 
 describe('placing events', () => {
@@ -48,6 +48,23 @@ describe('event choices', () => {
     const t = pick('injured', 0);
     expect(t).toMatchObject({ coins: 100 + HELP_COINS, minutes: 660, pack: { firstAid: 0 } });
     expect(trailEvent('injured', { ...trail, pack: {} }, ctx).choices[0].enabled).toBe(false);
+  });
+
+  it('time spent stopped still uses food and water; walking on costs none', () => {
+    for (const [id, min] of [['injured', 60], ['view', 15], ['wildlife', 10]] as const) {
+      const t = pick(id, 0);
+      expect(t.minutes, id).toBe(600 + min);
+      expect(t.body.hunger, id).toBeLessThan(100);
+      expect(t.body.thirst, id).toBeLessThan(100);
+      expect(pick(id, 1).body, id).toEqual(trail.body);
+    }
+    expect(pick('injured', 0).body.thirst).toBeLessThan(pick('view', 0).body.thirst);
+  });
+
+  it('a full pack has no room for the traded litre or the dropped bar', () => {
+    const full = { ...ctx, fits: () => false };
+    expect(trailEvent('trade', trail, full).choices[0]).toMatchObject({ enabled: false, label: 'No room in your pack for a litre' });
+    expect(trailEvent('lostItem', trail, full).choices[0]).toMatchObject({ enabled: false, label: 'No room in your pack' });
   });
 
   it('a view is worth stopping for: a quarter hour that refills some stamina', () => {

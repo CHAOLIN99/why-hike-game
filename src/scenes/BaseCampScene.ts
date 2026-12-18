@@ -5,7 +5,7 @@ import { PAL } from '../art/palette';
 import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { drawPeak, PEAKS } from '../art/peaks';
-import { CONSUMABLES, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
+import { CONSUMABLES, fits, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
 import { save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
 import { button, card, centre, coins, keyHint, meter, text } from '../ui/widgets';
@@ -48,7 +48,7 @@ export class BaseCampScene extends Phaser.Scene {
 
   private buy(id: ItemId): void {
     const item = ITEMS[id];
-    if (save.coins < item.price) return;
+    if (save.coins < item.price || !fits(save.pack, save.gear, HIKERS[save.hiker].trait, id)) return;
     save.coins -= item.price;
     if (item.kind === 'gear') save.gear = wear(save.gear, id);
     else save.pack[id] = (save.pack[id] ?? 0) + 1;
@@ -168,7 +168,8 @@ export class BaseCampScene extends Phaser.Scene {
       add(this.add.zone(tx, ty, 130, 116).setOrigin(0).setInteractive()).on('pointerover', show).on('pointerup', show);
       drawItemIcon(add(this.add.graphics()).setPosition(tx + 49, ty + 6), id, 0, 0);
       add(text(this, tx + 65, ty + 46, item.name, 13, PAL.deep, '600').setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(118));
-      add(button(this, tx + 15, ty + 84, 100, 28, `Buy · ${item.price}`, () => this.buy(id), { enabled: save.coins >= item.price }));
+      const room = fits(save.pack, save.gear, HIKERS[save.hiker].trait, id);
+      add(button(this, tx + 15, ty + 84, 100, 28, room ? `Buy · ${item.price}` : 'Pack full', () => this.buy(id), { enabled: room && save.coins >= item.price }));
     });
   }
 
