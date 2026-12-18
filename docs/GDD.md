@@ -31,14 +31,14 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Sprint | Shift (hold) | Burns stamina fast |
 | Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 4 per game hour if not starving or parched (a hut rest heals far more). A breathing guide floats above the seated hiker: a circle that grows for 4 s ("breathe in") and shrinks for 6 s ("breathe out"), 6 breaths a minute, the slow pace shown to calm the heart. It runs on real seconds, not game time (`src/game/breath.ts`) |
 | Bag | B (or click or tap the Bag card) | Opens everything you carry, each item with its own button (Eat, Drink, Use, Take); out on the trail time stops while it is open. B or Esc closes it |
-| Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar) |
+| Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar). An item that would change nothing stays in the bag ("You are not thirsty right now."): no drinking at full water, no first aid when unhurt, no medicine without altitude sickness |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |
 | Altitude medicine | G | Eases altitude sickness by 0.4 for a while (§6) |
 | Down jacket | L | Puts the down jacket on or takes it off (if you own one) |
 | Enter hut | S at a station hut door | Inside: walk the room; S at the counter (shop), the table (rest 30 min) or the bunks (stay the night) |
 | Answer an encounter | 1 / 2 / 3 | Picks that choice (or click or tap it) |
-| Pause / pack / turn back | Esc or Tab | Pauses the game |
+| Pause / turn back | Esc or Tab | Pauses the game and lists worn gear (food and water are in the bag). **Turn back** sends you walking down to the nearest hut or camp below, or the trailhead; the climb ends when you get there |
 
 **Touch screens ✅:** hold a finger left or right of the hiker to walk that way (a held mouse button does the same). Buttons at the bottom right: Sit, Jacket, Pause, Sprint (hold) and Jump. Tap an item card to use it, and the "Tap here · Enter the hut" prompt to go in. Base camp has a sound button. Every other screen is already buttons. Labels drop their keyboard letters on a touch screen.
 
@@ -129,7 +129,7 @@ On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill �
 - **Summit and descent ✅ (built):** reaching the top does not end the climb, because many real accidents happen on the way down. You walk back (A) to the **highest hut or camp** on the route, where real summit days end: Fuji's 9th Station, Barafu Camp, the Goûter hut, the Hörnli hut, Berlín, high camp, Camp 4 on K2's Shoulder, the South Col. Everything still counts on the way down: food, water, cold, weather, altitude sickness until you are below your ceiling. Once past the summit there is no "turn back" in the pause menu; the only way is down. The summit counts for unlocking the next mountain as soon as you stand on it, but its coin bonus waits for the safe return (§12). The summit photo album is not built.
 
 ## 10. Events ✅ (as built)
-Short pop-up encounters on the trail that pause the climb until you choose (`src/game/events.ts`). About one every 3,000 px, placed at random for each climb but never within 900 px of a hut, camp or landmark (so the shortcut never skips one) or near the summit. They come in a shuffled order with no repeats until all seven have come up. None is a danger: they are small moments on the trail, and the last choice always just walks on.
+Short pop-up encounters on the trail that pause the climb until you choose (`src/game/events.ts`). About one every 3,000 px, placed at random for each climb but never within 900 px of a hut, camp or landmark (so the shortcut never skips one) or near the summit. They come in a shuffled order with no repeats until all seven have come up. Time spent stopped (helping a hiker, a view, watching wildlife) still uses food and water, at the resting rate. None is a danger: they are small moments on the trail, and the last choice always just walks on.
 
 | Event | Choices |
 |---|---|
@@ -143,6 +143,7 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 
 ## 11. Inventory & weight 🟡
 - Backpacks have a **weight capacity** ✅: day pack 8 kg (everyone starts with one) · **trekking pack** 15 kg (70 coins, weighs 1.5 kg) · **expedition pack** 25 kg (160 coins, 2.5 kg; you trade in the trekking pack for it, so the shop shows one backpack row: the next one you do not have). The warm hiker carries 20% more in any of them.
+- **A full pack takes nothing more** ✅: the base-camp and hut shops show "Pack full" for anything that would go over capacity (a bigger backpack always fits, since it makes its own room), and on the trail there is no room for a traded litre or a dropped energy bar.
 - **Load above 70%** ✅: you walk at 85% and jump 10% weaker.
 - **Worn gear** (boots, layers, gloves, crampons) goes in equipment slots and counts toward weight.
 - **Hotbar ✅:** 4 quick-use slots: Q food, E drink, F first aid, G altitude medicine.

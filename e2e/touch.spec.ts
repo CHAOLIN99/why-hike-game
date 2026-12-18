@@ -287,11 +287,13 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   expect(out.paused).toBe(false);
   expect(out.x, 'out of the far door').toBeGreaterThan(inside.x);
 
-  // Pause, then turn back: the result screen, and back to base camp.
+  // Pause, then turn back: walk down to the hut just passed, the result screen, and back to base camp.
   await tapClimb(page, 'Pause');
   expect((await climbState(page)).paused).toBe(true);
   await tapClimb(page, 'Turn back');
-  await step(page, 20); // the short goodbye toast before the result screen
+  expect((await climbState(page)).paused).toBe(false);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').ended)); i++) await hold(page, cdp, [{ x: 40, y: 300 }], 5);
+  await step(page, 50); // the short goodbye toast before the result screen
   await page.evaluate(() => (window as any).__game.loop.wake());
   await expect.poll(() => active(page, 'Result')).toBe(true);
   await page.screenshot({ path: 'test-results/touch-7-result.png' });

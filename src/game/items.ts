@@ -97,6 +97,13 @@ export function refillBottles(pack: Pack, bottles: number): Pack {
   return { ...pack, water: Math.max(pack.water ?? 0, bottles) };
 }
 
+/** Whether one more `id` still fits in the pack (a bigger backpack makes its own room). */
+export function fits(pack: Pack, gear: ItemId[], trait: Trait, id: ItemId): boolean {
+  const gearAfter = ITEMS[id].kind === 'gear' ? wear(gear, id) : gear;
+  const packAfter = ITEMS[id].kind === 'gear' ? pack : { ...pack, [id]: (pack[id] ?? 0) + 1 };
+  return packWeight(packAfter, gearAfter) <= packCapacity(trait, gearAfter);
+}
+
 export function packWeight(pack: Pack, gear: ItemId[]): number {
   let kg = 0;
   for (const id of CONSUMABLES) kg += (pack[id] ?? 0) * ITEMS[id].weight;

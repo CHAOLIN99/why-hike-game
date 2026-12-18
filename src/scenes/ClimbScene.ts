@@ -7,9 +7,9 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
-import { altAt, descentStop, hutPrice, mountain, nightPrice, type Mountain, type MountainId, type Stop } from '../game/mountains';
-import { CONSUMABLES, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
+import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, weatherEffect, type Activity, type Body } from '../game/body';
+import { altAt, descentStop, hutPrice, mountain, nightPrice, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
+import { CONSUMABLES, fits, ITEMS, packCapacity, packWeight, pickItem, refillBottles, type ItemId, type Pack, type Use } from '../game/items';
 import { breath } from '../game/breath';
 import { placeEvents, trailEvent, type EventId, type Trail } from '../game/events';
 import type { RunResult } from '../game/run';
@@ -137,6 +137,8 @@ export class ClimbScene extends Phaser.Scene {
   private ended = false;
   /** Reached the top: now the way down to the highest hut or camp. */
   private summited = false;
+  /** Turning back: the x where the walk down ends. */
+  private backTo?: number;
   /** On-screen buttons on a touch screen: Sprint is held, Jump is one press. */
   private touchSprint = false;
   private jumpQueued = false;
@@ -154,7 +156,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { effectTexts: [], rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, backTo: undefined, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined });
   }
 
   create(): void {
@@ -566,6 +568,10 @@ export class ClimbScene extends Phaser.Scene {
   private consume(id: ItemId): void {
     if (!this.pack[id]) return;
     const item = ITEMS[id];
+    if (!helps(this.body, item.effect ?? {}, this.def.trait)) {
+      this.toast({ eat: 'You are not hungry right now.', drink: 'You are not thirsty right now.', heal: 'You feel fine. Save the kit for later.', meds: 'No altitude sickness to ease.' }[item.use!]);
+      return;
+    }
     this.body = applyEffect(this.body, item.effect ?? {}, this.def.trait);
     sound.sfx(item.use === 'meds' ? 'heal' : item.use!);
     this.pack[id] = (this.pack[id] ?? 1) - 1;
@@ -628,13 +634,20 @@ export class ClimbScene extends Phaser.Scene {
     const c = this.panel();
     c.add(card(this, 440, 170, 400, 380));
     c.add(text(this, 470, 196, 'Paused', 20, PAL.deep, '600'));
-    const items = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${this.pack[id]}`);
     const gear = save.gear.map((id) => ITEMS[id].short);
-    c.add(text(this, 470, 236, [...(items.length ? items : ['Nothing left to eat or drink.']), '', gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
+    c.add(text(this, 470, 236, [gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', '', 'Food, water and first aid are in your bag (B).'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
     c.add(button(this, 470, 486, 160, 40, `Resume${keyHint('  (Esc)')}`, () => this.togglePause(), { primary: true }));
     // After the summit there is no turning back: the only way is down.
-    if (!this.summited) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.end('turnedBack')));
+    if (!this.summited && this.backTo === undefined) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.turnBack()));
     this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
+  }
+
+  /** The way back is walked, like the way down from the summit, so the safe-return pay is earned on foot. */
+  private turnBack(): void {
+    const st = turnBackStop(this.m, this.x);
+    this.backTo = st ? this.doors(st).at(-1)! : 160;
+    this.togglePause();
+    this.toast(`You turn back. Walk down to ${st?.name ?? 'the trailhead'}${keyHint(' (A)')}.`);
   }
 
   /** A menu centred on the screen, dimming it unless the scene behind has to stay in view. */
@@ -648,7 +661,7 @@ export class ClimbScene extends Phaser.Scene {
     this.paused = true;
     this.resting = false;
     const now = (): Trail => ({ body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 });
-    const ev = trailEvent(id, now(), { animal: this.m.animal, bottles: this.bottles, filter: save.gear.includes('filter') });
+    const ev = trailEvent(id, now(), { animal: this.m.animal, bottles: this.bottles, filter: save.gear.includes('filter'), trait: this.def.trait, altitudeM: feltAltitude(this.alt(this.x), save.gear.includes('oxygen')), fits: (item) => fits(this.pack, save.gear, this.def.trait, item) });
     const c = this.panel();
     this.eventUi = c;
     c.add(card(this, 360, 200, 560, 120 + ev.choices.length * 50));
@@ -843,12 +856,13 @@ export class ClimbScene extends Phaser.Scene {
       c.add(text(this, 436, y, item.name, 15, PAL.deep, '600'));
       c.add(text(this, 436, y + 20, `${item.desc} · you carry ${this.pack[id] ?? 0}`, 12, PAL.muted));
       c.add(text(this, 770, y + 8, `${price}`, 15, PAL.deep, '600').setOrigin(1, 0));
-      c.add(button(this, 790, y + 2, 96, 32, 'Buy', () => {
+      const room = fits(this.pack, save.gear, this.def.trait, id);
+      c.add(button(this, 790, y + 2, 96, 32, room ? 'Buy' : 'Pack full', () => {
         save.coins -= price;
         sound.sfx('coin');
         this.pack[id] = (this.pack[id] ?? 0) + 1;
         this.renderShop(st);
-      }, { enabled: save.coins >= price }));
+      }, { enabled: room && save.coins >= price }));
     });
     c.add(button(this, 392, 214 + CONSUMABLES.length * 42, 200, 38, `Back to the room${keyHint('  (S)')}`, () => this.toggleHut()));
     c.setScrollFactor(0, 0, true);
@@ -936,7 +950,7 @@ export class ClimbScene extends Phaser.Scene {
       health: this.body.health,
       hours: (this.minutes - DAY_START_MIN) / 60,
     };
-    this.toast({ summit: `Back at ${descentStop(this.m).name}. Summit and safe return!`, turnedBack: 'You turn back and walk down safely.' }[how]);
+    this.toast({ summit: `Back at ${descentStop(this.m).name}. Summit and safe return!`, turnedBack: 'Back down safely.' }[how]);
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
   }
 
@@ -1081,6 +1095,7 @@ export class ClimbScene extends Phaser.Scene {
       sound.sfx('summit');
       this.toast(`${this.m.summitName}! ${this.m.summitM.toLocaleString('en-US')} m. You eat and drink at the top. Now down to ${descentStop(this.m).name}${keyHint(' (A)')}.`);
     } else if (this.summited && this.x <= this.descentEndX()) this.end('summit');
+    else if (this.backTo !== undefined && this.x <= this.backTo) this.end('turnedBack');
 
     const targetMove = moved !== 0 ? 1 : 0;
     this.move += (targetMove - this.move) * Math.min(1, dt * 10);

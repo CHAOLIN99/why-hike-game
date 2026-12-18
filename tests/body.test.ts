@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, helps, stopFor, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 import { ITEMS } from '../src/game/items';
 
 const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
@@ -123,6 +123,29 @@ describe('fallDamage', () => {
     expect(fallDamage(150, false)).toBe(0);
     expect(fallDamage(250, false)).toBeCloseTo(12);
     expect(fallDamage(250, true)).toBeCloseTo(6);
+  });
+});
+
+describe('helps', () => {
+  it('says when an item would be wasted', () => {
+    const full = freshBody();
+    expect(helps(full, { thirst: 45 }, 'fast')).toBe(false);
+    expect(helps(full, { ams: 0.4 }, 'fast')).toBe(false);
+    expect(helps(full, { health: 40 }, 'fast')).toBe(false);
+    expect(helps({ ...full, thirst: 98 }, { thirst: 45 }, 'fast')).toBe(false);
+    expect(helps({ ...full, ams: 0.1 }, { ams: 0.4 }, 'fast')).toBe(true);
+    expect(helps({ ...full, thirst: 90 }, { thirst: 45 }, 'fast')).toBe(true);
+    expect(helps({ ...full, stamina: 50 }, { hunger: 15, stamina: 10 }, 'fast')).toBe(true);
+    expect(helps({ ...full, blisters: true }, { health: 40 }, 'fast')).toBe(true);
+  });
+});
+
+describe('stopFor', () => {
+  it('drains food and water at the resting rate, and nothing else', () => {
+    const b = { ...freshBody(), stamina: 40, health: 70, warmth: 30 };
+    const an = stopFor(b, 60, 'medic', 2500);
+    expect(an).toMatchObject({ stamina: 40, health: 70, warmth: 30, hunger: 100 - 5 * 0.7, thirst: 100 - 8 * 0.7 });
+    expect(stopFor(b, 60, 'medic', 3500).thirst).toBeLessThan(an.thirst);
   });
 });
 

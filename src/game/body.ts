@@ -218,6 +218,13 @@ export function tickBody(b: Body, c: Conditions): Body {
   return { ...b, health, hunger, thirst, stamina, wet, ams, warmth, dayWalkH, frostbite, blisters: b.blisters || (!c.boots && dayWalkH > BLISTER_H) };
 }
 
+/** Whether an item is worth using now: it gains 5 points somewhere (altitude sickness counts per cent) or cures something. Not drinking at full water. */
+export function helps(b: Body, e: Effect, trait: Trait): boolean {
+  const after = applyEffect(b, e, trait);
+  const gain = (k: 'hunger' | 'thirst' | 'stamina' | 'health' | 'ams') => Math.abs(after[k] - b[k]) * (k === 'ams' ? 100 : 1);
+  return (['hunger', 'thirst', 'stamina', 'health', 'ams'] as const).some((k) => gain(k) >= 5) || after.blisters !== b.blisters || after.sprain !== b.sprain || after.stomachBug !== b.stomachBug;
+}
+
 export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
   const heal = (e.health ?? 0) * (trait === 'medic' ? 1.5 : 1);
   return {
@@ -266,6 +273,12 @@ export function restInHut(b: Body, trait: Trait, altitudeM: number, minutes = HU
     stamina: after.stamina + (top - after.stamina) * share,
     health: clamp(after.health + heal, maxHealth(after)),
   };
+}
+
+/** Time stopped on the trail (helping someone, taking in a view): food and water still drain, at the resting rate. */
+export function stopFor(b: Body, minutes: number, trait: Trait, altitudeM: number): Body {
+  const after = tickBody(b, { dtSec: minutes / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
+  return { ...b, hunger: after.hunger, thirst: after.thirst };
 }
 
 /** When a night's sleep ends. */

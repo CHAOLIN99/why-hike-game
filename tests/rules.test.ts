@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, descentStop, hutPrice, nightPrice, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
+import { altAt, descentStop, hutPrice, turnBackStop, nightPrice, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
 import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
-import { packCapacity, packWeight, pickItem, refillBottles, shopItems, wear } from '../src/game/items';
+import { fits, packCapacity, packWeight, pickItem, refillBottles, shopItems, wear } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather, weatherHere, weatherSpeed, type Sky } from '../src/game/weather';
 
@@ -31,6 +31,17 @@ describe('payout', () => {
 
   it('turning back at the trailhead earns nothing', () => {
     expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }, FUJI).total).toBe(0);
+  });
+});
+
+describe('turning back', () => {
+  it('walks down to the nearest hut or camp below, or the trailhead', () => {
+    expect(turnBackStop(FUJI, 100)).toBeUndefined();
+    for (const m of MOUNTAINS) {
+      const stops = m.stops.filter((st) => st.kind !== 'landmark');
+      expect(turnBackStop(m, stops[0].x - 1), m.id).toBeUndefined();
+      stops.forEach((st, i) => expect(turnBackStop(m, (stops[i + 1]?.x ?? m.summitX) - 1)?.name, m.id).toBe(st.name));
+    }
   });
 });
 
@@ -108,6 +119,15 @@ describe('packWeight', () => {
 });
 
 describe('backpacks', () => {
+  it('take nothing more once full, though a bigger backpack makes its own room', () => {
+    const eight = { water: 7, riceBall: 4 }; // 7.8 kg in an 8 kg day pack
+    expect(fits(eight, [], 'fast', 'riceBall')).toBe(true);
+    expect(fits({ ...eight, riceBall: 5 }, [], 'fast', 'riceBall')).toBe(false);
+    expect(fits({ ...eight, riceBall: 5 }, [], 'warm', 'water')).toBe(true);
+    expect(fits({ ...eight, riceBall: 5 }, [], 'fast', 'trekkingPack')).toBe(true);
+    expect(fits({ water: 8 }, [], 'fast', 'oxygen')).toBe(false);
+  });
+
   it('carry 8 kg, 15 in a trekking pack and 25 in an expedition pack; the warm hiker 20% more', () => {
     expect(packCapacity('fast', [])).toBe(8);
     expect(packCapacity('warm', [])).toBe(9.6);

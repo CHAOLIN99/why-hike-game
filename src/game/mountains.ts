@@ -473,6 +473,11 @@ export function descentStop(m: Mountain): Stop {
   return m.stops.filter((st) => st.kind !== 'landmark').reduce((a, b) => (b.x > a.x ? b : a));
 }
 
+/** Where turning back at `x` ends: the nearest hut or camp below, or the trailhead (undefined). */
+export function turnBackStop(m: Mountain, x: number): Stop | undefined {
+  return m.stops.filter((st) => st.kind !== 'landmark' && st.x < x).at(-1);
+}
+
 export function mountain(id: MountainId): Mountain {
   return MOUNTAINS.find((m) => m.id === id) ?? FUJI;
 }
