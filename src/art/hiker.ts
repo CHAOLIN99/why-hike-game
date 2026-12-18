@@ -39,48 +39,68 @@ interface P {
   y: number;
 }
 
-const LIMB = 7;
 const OUTLINE = 1.6;
 
-/** A round-capped polyline. */
-function stroke(g: Phaser.GameObjects.Graphics, pts: P[], w: number, color: number): void {
-  g.lineStyle(w, color, 1);
-  for (let i = 0; i < pts.length - 1; i++) g.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
-  g.fillStyle(color, 1);
-  for (const p of pts) g.fillCircle(p.x, p.y, w / 2);
-}
-
-/** A furry limb: a thin ink edge around the fur colour, ending in a big foot or a hand. */
-function limb(g: Phaser.GameObjects.Graphics, pts: P[], w: number, fur: number, foot: boolean): void {
-  stroke(g, pts, w + OUTLINE * 2, PAL.deep);
-  stroke(g, pts, w, fur);
-  const end = pts[pts.length - 1];
-  if (!foot) return;
-  g.fillStyle(fur, 1).fillEllipse(end.x + 4, end.y - 2.5, 16, 7);
-  g.lineStyle(OUTLINE, PAL.deep, 1).strokeEllipse(end.x + 4, end.y - 2.5, 16, 7);
-}
-
-/** A shaggy blob: an ellipse whose edge is ragged with tufts of fur, filled and inked. */
-function shaggy(g: Phaser.GameObjects.Graphics, c: P, rx: number, ry: number, fur: number): void {
-  const n = 26;
-  const pts: P[] = [];
+/** Round tufts around an ellipse's edge, of uneven sizes, so the outline is fluffy and a little choppy. */
+function tufts(b: { c: P; rx: number; ry: number }): { x: number; y: number; r: number }[] {
+  const n = Math.max(5, Math.round((Math.PI * (b.rx + b.ry)) / 5));
+  const base = Math.min(4, Math.max(2.2, Math.min(b.rx, b.ry) * 0.4));
+  const out = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    const r = i % 2 ? 1.13 : 0.97;
-    pts.push({ x: c.x + Math.cos(a) * rx * r, y: c.y + Math.sin(a) * ry * r });
+    out.push({ x: b.c.x + Math.cos(a) * b.rx * 0.92, y: b.c.y + Math.sin(a) * b.ry * 0.92, r: base * (0.75 + 0.15 * ((i * 7) % 5)) });
   }
-  g.fillStyle(fur, 1).fillPoints(pts, true);
-  g.lineStyle(OUTLINE, PAL.deep, 1).strokePoints(pts, true, true);
+  return out;
 }
 
-/** Short curved strokes of fur, a few here and there, in the darker shade. */
-function tufts(g: Phaser.GameObjects.Graphics, c: P, spots: [number, number][], shade: number): void {
+/** Fluffy shapes drawn as one silhouette: every ink edge first, then every fill, so they merge without seams. */
+function fluff(g: Phaser.GameObjects.Graphics, blobs: { c: P; rx: number; ry: number }[], fur: number, edge = true): void {
+  for (const [color, grow] of [[PAL.deep, OUTLINE], [fur, 0]]) {
+    g.fillStyle(color, 1);
+    for (const b of blobs) {
+      // A round puff as one arc: an ellipse becomes a 32-point polygon, far more to draw each frame.
+      if (b.rx === b.ry) g.fillCircle(b.c.x, b.c.y, b.rx + grow);
+      else g.fillEllipse(b.c.x, b.c.y, (b.rx + grow) * 2, (b.ry + grow) * 2);
+      if (edge) for (const t of tufts(b)) g.fillCircle(t.x, t.y, t.r + grow);
+    }
+  }
+}
+
+/** Puffs of fur strung along a limb, of uneven sizes, so it reads fluffy without a tuft ring on each (that many shapes is slow to draw every frame). */
+function along(pts: P[], r: number): { c: P; rx: number; ry: number }[] {
+  const out: { c: P; rx: number; ry: number }[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const steps = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+    for (let k = 0; k <= steps; k++) {
+      const rr = r * (1 + 0.18 * (((i * 3 + k) * 7) % 3 - 1));
+      out.push({ c: { x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps }, rx: rr, ry: rr });
+    }
+  }
+  return out;
+}
+
+/** A shaggy leg ending in a big bare foot, or an arm ending in a pale hand. */
+function limb(g: Phaser.GameObjects.Graphics, pts: P[], r: number, fur: number, foot: boolean): void {
+  fluff(g, along(pts, r), fur, false);
+  const end = pts[pts.length - 1];
+  g.fillStyle(PAL.card, 1).lineStyle(OUTLINE, PAL.deep, 1);
+  if (foot) {
+    g.fillEllipse(end.x + 4, end.y - 2, 16, 6.5).strokeEllipse(end.x + 4, end.y - 2, 16, 6.5);
+  } else {
+    g.fillCircle(end.x + 1, end.y + 1, 3).strokeCircle(end.x + 1, end.y + 1, 3);
+  }
+}
+
+/** A few short strokes of fur in the darker shade. */
+function marks(g: Phaser.GameObjects.Graphics, c: P, spots: [number, number][], shade: number): void {
   g.lineStyle(1.3, shade, 1);
   for (const [dx, dy] of spots) {
     g.beginPath();
-    g.moveTo(c.x + dx - 1.5, c.y + dy - 2);
-    g.lineTo(c.x + dx, c.y + dy + 1.5);
-    g.lineTo(c.x + dx + 1.5, c.y + dy - 2);
+    g.moveTo(c.x + dx - 1.8, c.y + dy - 2);
+    g.lineTo(c.x + dx, c.y + dy + 1.8);
+    g.lineTo(c.x + dx + 1.8, c.y + dy - 2);
     g.strokePath();
   }
 }
@@ -91,75 +111,78 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   const m = pose.move;
   const ink = PAL.deep;
   const fur = PAL.fur[def.fur];
-  const shade = Phaser.Display.Color.ObjectToColor(Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(fur), Phaser.Display.Color.ValueToColor(ink), 100, 35)).color;
+  const C = Phaser.Display.Color;
+  const shade = C.ObjectToColor(C.Interpolate.ColorWithColor(C.ValueToColor(fur), C.ValueToColor(ink), 100, 35)).color;
   const bob = pose.airborne ? 0 : -Math.abs(Math.sin(pose.phase)) * 2 * m;
   const lean = 3 * m;
 
   const sit = pose.sitting ?? false;
-  const hip: P = sit ? { x: -2, y: -9 } : { x: 0, y: -24 + bob };
-  const neck: P = sit ? { x: -4, y: -30 } : { x: lean + 1, y: -45 + bob };
-  // No neck to speak of: the head sits low on the shoulders.
-  const head: P = sit ? (pose.asleep ? { x: 1, y: -30 } : { x: -2, y: -35 }) : { x: lean + 3, y: -48 + bob };
+  // Short legs and a hunch: the shoulders sit forward of the hips, ape-fashion.
+  const hip: P = sit ? { x: -2, y: -9 } : { x: 0, y: -20 + bob };
+  const neck: P = sit ? { x: -2, y: -29 } : { x: lean + 5, y: -42 + bob };
+  const head: P = sit ? (pose.asleep ? { x: 3, y: -28 } : { x: 2, y: -35 }) : { x: lean + 10, y: -45 + bob };
 
   const leg = (k: number): P[] => {
-    if (sit) return [hip, { x: k ? 6 : 9, y: k ? -17 : -19 }, { x: k ? 13 : 17, y: -2 }];
+    if (sit) return [hip, { x: k ? 6 : 9, y: k ? -16 : -18 }, { x: k ? 13 : 17, y: -2 }];
     if (pose.airborne) {
       const up = pose.vy < 0 ? 1 : 0.5;
-      const foot = { x: hip.x + (k ? -6 : 8) * up, y: hip.y + 22 - 8 * up };
-      return [hip, { x: hip.x + (k ? 2 : 10) * up + 2, y: hip.y + 11 }, foot];
+      const foot = { x: hip.x + (k ? -6 : 8) * up, y: hip.y + 18 - 7 * up };
+      return [hip, { x: hip.x + (k ? 2 : 10) * up + 2, y: hip.y + 9 }, foot];
     }
     const ph = pose.phase + k * Math.PI;
-    const foot = { x: Math.sin(ph) * 11 * m, y: -Math.max(0, Math.cos(ph)) * 6 * m };
+    const foot = { x: Math.sin(ph) * 10 * m, y: -Math.max(0, Math.cos(ph)) * 5 * m };
     const knee = { x: (hip.x + foot.x) / 2 + 3, y: (hip.y + foot.y) / 2 - 1 };
     return [hip, knee, foot];
   };
   const shoulder: P = { x: neck.x, y: neck.y + 4 };
-  // Long arms that swing down past the hips.
+  // Long arms: the hands hang down by the knees.
   const arm = (k: number): P[] => {
-    if (sit) return [shoulder, { x: shoulder.x + 7, y: shoulder.y + 8 }, { x: k ? 7 : 10, y: k ? -15 : -17 }];
-    if (pose.airborne) return [shoulder, { x: shoulder.x + (k ? -10 : 14), y: shoulder.y - (k ? 12 : 3) }];
+    if (sit) return [shoulder, { x: shoulder.x + 8, y: shoulder.y + 8 }, { x: k ? 8 : 11, y: k ? -14 : -16 }];
+    if (pose.airborne) return [shoulder, { x: shoulder.x + (k ? -10 : 15), y: shoulder.y - (k ? 13 : 2) }];
     const ph = pose.phase + k * Math.PI;
-    const hand = { x: shoulder.x + 6 - Math.sin(ph) * 10 * m, y: shoulder.y + 21 };
-    return [shoulder, { x: (shoulder.x + hand.x) / 2 + 3, y: shoulder.y + 11 }, hand];
+    const hand = { x: shoulder.x + 5 - Math.sin(ph) * 10 * m, y: shoulder.y + 27 };
+    return [shoulder, { x: (shoulder.x + hand.x) / 2 + 4, y: shoulder.y + 13 }, hand];
   };
 
   // Back limbs in the darker shade for a little depth.
-  limb(g, leg(1), LIMB, shade, true);
-  limb(g, arm(1), LIMB - 1, shade, false);
+  limb(g, leg(1), 4.2, shade, true);
+  limb(g, arm(1), 3.6, shade, false);
 
   // Backpack: worn, or set down on the ground beside the hiker when sitting.
-  const pack = sit ? { x: -30, y: -20 } : { x: neck.x - 21, y: neck.y + 3 };
+  const pack = sit ? { x: -32, y: -20 } : { x: hip.x - 20, y: neck.y + 2 };
   g.fillStyle(PAL.card, 1).fillRoundedRect(pack.x, pack.y, 12, 19, 4);
   g.lineStyle(OUTLINE, ink, 1).strokeRoundedRect(pack.x, pack.y, 12, 19, 4);
 
-  // A round shaggy body from hips to shoulders.
-  const body: P = { x: (hip.x + neck.x) / 2, y: (hip.y + neck.y) / 2 };
-  // A barrel chest: broad at the shoulders, the head sunk into them.
-  body.y -= 2;
-  shaggy(g, body, 14, Math.abs(hip.y - neck.y) / 2 + 8, fur);
-  tufts(g, body, [[-6, -6], [2, -8], [5, -1], [-3, 2], [-6, 8], [4, 8]], shade);
+  // A round, fluffy body, broadest at the shoulders, and the head low in front of them.
+  const body: P = { x: (hip.x + neck.x) / 2, y: (hip.y + neck.y) / 2 - 1 };
+  const bh = Math.abs(hip.y - neck.y) / 2 + 7;
+  fluff(g, [{ c: body, rx: 13, ry: bh }, { c: { x: neck.x - 1, y: neck.y + 3 }, rx: 11, ry: 8 }, { c: head, rx: 10, ry: 9.5 }], fur);
+  marks(g, body, [[-6, -4], [2, -7], [5, 1], [-3, 4], [-7, 10], [3, 10]], shade);
 
-  limb(g, leg(0), LIMB, fur, true);
+  limb(g, leg(0), 4.6, fur, true);
 
-  // Head: fur all round, a pale face, dot eyes, a small smile and a tuft on top.
-  shaggy(g, head, 10, 9.5, fur);
-  stroke(g, [{ x: head.x - 2, y: head.y - 10 }, { x: head.x, y: head.y - 14 }], 1.6, ink);
-  stroke(g, [{ x: head.x + 1, y: head.y - 10 }, { x: head.x + 4, y: head.y - 13 }], 1.6, ink);
-  const face: P = { x: head.x + 2.5, y: head.y + 1 };
-  g.fillStyle(PAL.card, 1).fillEllipse(face.x, face.y, 12, 10.5);
+  // An ape's face: a small ear behind, a brow, a heart-shaped mask with a muzzle pushed forward.
+  g.fillStyle(PAL.card, 1).lineStyle(OUTLINE, ink, 1);
+  g.fillCircle(head.x - 6, head.y - 1, 2.8).strokeCircle(head.x - 6, head.y - 1, 2.8);
+  const face: P = { x: head.x + 3, y: head.y };
+  g.fillEllipse(face.x, face.y - 1.5, 12, 8);
+  g.fillEllipse(face.x + 3, face.y + 2.8, 10, 7);
+  stroke(g, [{ x: face.x - 4.5, y: face.y - 4.2 }, { x: face.x + 4.5, y: face.y - 4.2 }], 1.6, ink);
   g.fillStyle(ink, 1);
   if (pose.asleep) {
-    stroke(g, [{ x: face.x - 3, y: face.y - 1 }, { x: face.x - 1, y: face.y - 1 }], 1.2, ink);
-    stroke(g, [{ x: face.x + 2, y: face.y - 1 }, { x: face.x + 4, y: face.y - 1 }], 1.2, ink);
-    stroke(g, [{ x: 9, y: -50 }, { x: 15, y: -50 }, { x: 9, y: -44 }, { x: 15, y: -44 }], 1.4, ink);
+    stroke(g, [{ x: face.x - 3, y: face.y - 1.5 }, { x: face.x - 0.5, y: face.y - 1.5 }], 1.2, ink);
+    stroke(g, [{ x: face.x + 1.5, y: face.y - 1.5 }, { x: face.x + 4, y: face.y - 1.5 }], 1.2, ink);
+    stroke(g, [{ x: 10, y: -46 }, { x: 16, y: -46 }, { x: 10, y: -40 }, { x: 16, y: -40 }], 1.4, ink);
   } else {
-    g.fillCircle(face.x - 2, face.y - 1.5, 1.3);
-    g.fillCircle(face.x + 3, face.y - 1.5, 1.3);
-    g.lineStyle(1.1, ink, 1);
-    g.beginPath();
-    g.arc(face.x + 0.5, face.y + 1.5, 2.2, 0.3, Math.PI - 0.3);
-    g.strokePath();
+    g.fillCircle(face.x - 1.8, face.y - 1.6, 1.2);
+    g.fillCircle(face.x + 2.6, face.y - 1.6, 1.2);
+    g.fillCircle(face.x + 4.4, face.y + 1.6, 0.6);
+    g.fillCircle(face.x + 5.8, face.y + 1.6, 0.6);
   }
+  g.lineStyle(1.1, ink, 1);
+  g.beginPath();
+  g.arc(face.x + 3.2, face.y + 3, 2.2, 0.3, Math.PI - 0.3);
+  g.strokePath();
 
   // Front arm and trekking pole.
   const a = arm(0);
@@ -167,5 +190,13 @@ export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: P
   g.lineStyle(2, PAL.steel, 1);
   if (sit) g.lineBetween(-12, -1, 30, -1); // pole laid on the ground
   else g.lineBetween(hand.x, hand.y - 4, hand.x + 6, pose.airborne ? hand.y + 22 : 0);
-  limb(g, a, LIMB - 1, fur, false);
+  limb(g, a, 3.8, fur, false);
+}
+
+/** A round-capped polyline. */
+function stroke(g: Phaser.GameObjects.Graphics, pts: P[], w: number, color: number): void {
+  g.lineStyle(w, color, 1);
+  for (let i = 0; i < pts.length - 1; i++) g.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+  g.fillStyle(color, 1);
+  for (const p of pts) g.fillCircle(p.x, p.y, w / 2);
 }
