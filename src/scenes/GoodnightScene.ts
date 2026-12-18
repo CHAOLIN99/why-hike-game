@@ -24,15 +24,18 @@ export class GoodnightScene extends Phaser.Scene {
     document.body.style.background = css(PAL.deep);
     const rgb = Phaser.Display.Color.IntegerToRGB(PAL.deep);
     this.cameras.main.setBackgroundColor(PAL.deep).fadeIn(3000, rgb.r, rgb.g, rgb.b);
-    this.add.circle(640, 240, 44, PAL.sky, 0.45);
-    text(this, 640, 340, 'Sleep well.', 34, PAL.bg, '600').setOrigin(0.5);
-    text(this, 640, 392, 'Picture each thing as it comes, slowly, then let it go.', 18, PAL.bg).setOrigin(0.5);
+    // On a phone the whole game is drawn at about half size: the words grow to stay readable in the dark.
+    const touch = this.sys.game.device.input.touch;
+    const phone = touch && Math.min(screen.width, screen.height) < 500;
+    this.add.circle(640, phone ? 190 : 240, 44, PAL.sky, 0.45);
+    text(this, 640, phone ? 300 : 340, 'Sleep well.', phone ? 52 : 34, PAL.bg, '600').setOrigin(0.5);
+    text(this, 640, phone ? 375 : 392, 'Picture each thing as it comes, slowly, then let it go.', phone ? 30 : 18, PAL.bg).setOrigin(0.5);
     this.order = shuffleThings(Math.random).slice(0, SHUFFLE_COUNT);
     // Starts once the screen has faded in.
     this.sec = -4;
-    this.thing = text(this, 640, 490, '', 32, PAL.sky, '600').setOrigin(0.5).setAlpha(0);
-    this.hint = text(this, 640, 560, '', 18, PAL.bg).setOrigin(0.5).setAlpha(0);
-    text(this, 640, 650, 'Tap or press a key to wake the game', 13, PAL.bg).setOrigin(0.5).setAlpha(0.6);
+    this.thing = text(this, 640, phone ? 480 : 490, '', phone ? 54 : 32, PAL.sky, '600').setOrigin(0.5).setAlpha(0);
+    this.hint = text(this, 640, phone ? 570 : 560, '', phone ? 28 : 18, PAL.bg).setOrigin(0.5).setAlpha(0);
+    text(this, 640, phone ? 660 : 650, touch ? 'Tap to wake the game' : 'Tap or press a key to wake the game', phone ? 22 : 13, PAL.bg).setOrigin(0.5).setAlpha(0.6);
     // Waiting a moment keeps the tap or key that said goodnight from waking it straight away.
     this.time.delayedCall(1500, () => {
       const wake = () => {

@@ -50,7 +50,7 @@ The huts, camps and landmarks along each route are the real ones, and each mount
 - Hold a finger left or right of your hiker to walk that way.
 - Tap **Jump**, hold **Sprint**.
 - When your hiker needs something, one line appears at the bottom: tap it to eat, drink, use first aid, take medicine, put on the jacket or sit down.
-- **Bag** shows how you feel and everything you carry.
+- **Bag** shows how you feel, everything you carry and the gear you bought; the down jacket goes on and off there too.
 - **Bag**, **Sit**, **Jacket** and **Pause** are buttons at the top right.
 - Tap the sign over a hut or tent to go in.
 
@@ -66,7 +66,7 @@ The huts, camps and landmarks along each route are the real ones, and each mount
 | F / G | First aid / altitude medicine |
 | L | Down jacket on or off |
 | S | Enter a hut or tent (inside: shop at the counter, sleep in the bunks; R rests at the table) |
-| B | Bag: how you feel and everything you carry |
+| B | Bag: how you feel, everything you carry and your gear |
 | 1 / 2 / 3 | Answer an encounter |
 | M | Sound on or off |
 | Esc | Pause, or turn back |

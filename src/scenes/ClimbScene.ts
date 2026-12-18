@@ -262,7 +262,8 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private toggleJacket(): void {
-    if (this.paused || this.ended) return;
+    // The bag stops time, but the jacket can still go on or off from it.
+    if ((this.paused && !this.bagUi) || this.ended) return;
     if (!save.gear.includes('downJacket')) return this.toast('No down jacket. Buy one at base camp.');
     this.layers = !this.layers;
     sound.sfx('rustle');
@@ -618,36 +619,55 @@ export class ClimbScene extends Phaser.Scene {
     const ids = CONSUMABLES.filter((id) => (this.pack[id] ?? 0) > 0);
     const top = 56;
     const y0 = top + 240;
-    c.add(card(this, 360, top, 560, y0 - top + Math.max(ids.length, 1) * 42 + 64));
-    c.add(text(this, 392, top + 24, 'Bag', 20, PAL.deep, '600'));
+    // Gear bought at base camp gets its own column, so you can see it is with you.
+    const gear = save.gear;
+    const x0 = gear.length ? 140 : 360;
+    const dx = x0 - 360;
+    c.add(card(this, x0, top, gear.length ? 1000 : 560, Math.max(y0 - top + Math.max(ids.length, 1) * 42 + 64, 100 + gear.length * 42)));
+    c.add(text(this, 392 + dx, top + 24, 'Bag', 20, PAL.deep, '600'));
     // The meters live here, out of sight until wanted.
     const g = this.add.graphics();
     c.add(g);
     const rows: [string, number, boolean][] = [['Health', b.health, b.health < 30], ['Food', b.hunger, b.hunger < 30], ['Water', b.thirst, b.thirst < 30], ['Stamina', b.stamina, b.stamina < 15], ['Warmth', b.warmth, b.warmth < WARM_BAND[0] || b.warmth > WARM_BAND[1]]];
     rows.forEach(([label, v, low], i) => {
       const y = top + 66 + i * 24;
-      c.add(text(this, 392, y - 2, label, 14, PAL.muted));
-      meter(g, 480, y + 2, 260, 10, v / 100, low ? PAL.deep : PAL.steel);
+      c.add(text(this, 392 + dx, y - 2, label, 14, PAL.muted));
+      meter(g, 480 + dx, y + 2, 260, 10, v / 100, low ? PAL.deep : PAL.steel);
     });
     g.fillStyle(PAL.deep, 1);
-    for (const t of WARM_BAND) g.fillRect(480 + 2.6 * t - 1, top + 66 + 4 * 24 - 1, 2, 16); // the comfort band
+    for (const t of WARM_BAND) g.fillRect(480 + dx + 2.6 * t - 1, top + 66 + 4 * 24 - 1, 2, 16); // the comfort band
     const cond = this.conditions();
-    c.add(text(this, 392, top + 190, cond.length ? cond.join(' · ') : 'You feel fine.', 14, PAL.deep, '600').setWordWrapWidth(496));
-    if (!ids.length) c.add(text(this, 392, y0 + 4, 'Nothing left. Huts sell food, water and first aid.', 14, PAL.muted));
-    ids.forEach((id, i) => {
-      const item = ITEMS[id];
-      const y = y0 + i * 42;
+    c.add(text(this, 392 + dx, top + 190, cond.length ? cond.join(' · ') : 'You feel fine.', 14, PAL.deep, '600').setWordWrapWidth(496));
+    if (!ids.length) c.add(text(this, 392 + dx, y0 + 4, 'Nothing left. Huts sell food, water and first aid.', 14, PAL.muted));
+    const row = (id: ItemId, x: number, y: number, name: string) => {
       const icon = this.add.graphics();
-      drawItemIcon(icon, id, 392, y + 2);
+      drawItemIcon(icon, id, x, y + 2);
       c.add(icon);
-      c.add(text(this, 436, y, `${item.name} × ${this.pack[id]}`, 15, PAL.deep, '600'));
-      c.add(text(this, 436, y + 20, item.desc, 12, PAL.muted));
-      c.add(button(this, 790, y + 2, 96, 32, { eat: 'Eat', drink: 'Drink', heal: 'Use', meds: 'Take' }[item.use!], () => {
+      c.add(text(this, x + 44, y, name, 15, PAL.deep, '600'));
+      c.add(text(this, x + 44, y + 20, ITEMS[id].desc, 12, PAL.muted));
+    };
+    ids.forEach((id, i) => {
+      const y = y0 + i * 42;
+      row(id, 392 + dx, y, `${ITEMS[id].name} × ${this.pack[id]}`);
+      c.add(button(this, 790 + dx, y + 2, 96, 32, { eat: 'Eat', drink: 'Drink', heal: 'Use', meds: 'Take' }[ITEMS[id].use!], () => {
         this.consume(id);
         this.renderBag();
       }));
     });
-    c.add(button(this, 392, y0 + 8 + Math.max(ids.length, 1) * 42, 160, 38, `Close${keyHint('  (B)')}`, () => this.toggleBag()));
+    if (gear.length) {
+      const gx = x0 + 600;
+      c.add(text(this, gx, top + 24, 'Gear', 20, PAL.deep, '600'));
+      c.add(text(this, gx, top + 52, 'Always with you. It works by itself.', 13, PAL.muted));
+      gear.forEach((id, i) => {
+        const y = top + 84 + i * 42;
+        row(id, gx, y, ITEMS[id].name);
+        if (id === 'downJacket') c.add(button(this, gx + 270, y + 2, 110, 32, this.layers ? 'Take off' : 'Put on', () => {
+          this.toggleJacket();
+          this.renderBag();
+        }));
+      });
+    }
+    c.add(button(this, 392 + dx, y0 + 8 + Math.max(ids.length, 1) * 42, 160, 38, `Close${keyHint('  (B)')}`, () => this.toggleBag()));
     c.setScrollFactor(0, 0, true);
   }
 
