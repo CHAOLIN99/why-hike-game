@@ -15,7 +15,7 @@ const DOOR_W = 44;
 const DOOR_H = 124;
 /** How close to a door, the counter, the table or the beds the hiker has to stand to use it. */
 const REACH = 40;
-const WALK = 110;
+const WALK = 85;
 const SEAT = 24;
 const LOWER_DECK = 40;
 const UPPER_DECK = 150;
@@ -30,7 +30,7 @@ const SPOTS: Record<Spot, number> = { leftDoor: 90, counter: 222, table: TABLE_X
 /**
  * Inside a hut: a tall timber room the hiker walks through with A/D. Fuji's station
  * huts have a door at each end; an Alpine refuge has one. The counter, the table and
- * the bunks are used by standing at them and pressing S (or tapping the prompt).
+ * the bunks are used by standing at them and pressing S, or R at the table (or tapping the prompt).
  */
 export class HutInterior {
   x: number;
@@ -65,8 +65,8 @@ export class HutInterior {
       drawHiker(g, def, { phase: 0, move: 0, airborne: false, vy: 0, ...pose });
       this.c.add(g.setPosition(x, y).setScale(flip * def.scale, def.scale));
     };
-    // The keeper goes in before the counter, so stands behind it.
-    person(HIKERS[3], COUNTER_X - 40, FLOOR, -1, {});
+    // The keeper goes in before the counter, so stands behind it, on a step: shown from the chest up, feet out of sight.
+    person(HIKERS[3], COUNTER_X - 40, FLOOR - 16, -1, {});
     const front = scene.add.graphics();
     drawCounter(front, COUNTER_X, FLOOR);
     drawTable(front, TABLE_X, FLOOR);

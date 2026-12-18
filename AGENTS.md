@@ -35,7 +35,7 @@
 
 ## Gotchas
 
-- Climb controls: A/D or ←/→ walk, W or ↑ jump, Shift sprint, R sits down or gets up (A/D/W also get up), Q eat, E drink, F first aid, G altitude medicine, L down jacket on/off, S enter a station hut, B bag, M sound on/off, Esc pause, 1/2/3 answer an encounter.
+- Climb controls: A/D or ←/→ walk, W or ↑ jump, Shift sprint, R sits down or gets up (A/D/W also get up), Q eat, E drink, F first aid, G altitude medicine, L down jacket on/off, S enter a station hut (inside: S shop, bunks, doors; R the table), B bag, M sound on/off, Esc pause, 1/2/3 answer an encounter.
 - Static art is drawn once in `create()`; to change it, restart the scene.
 - A hidden browser tab throttles `requestAnimationFrame`. In dev, drive the loop by hand with `window.__game.step(time, delta)`.
 - TypeScript is 7.x (native). Some lint plugins don't support it yet.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, freshBody, tickBody, type Conditions } from '../src/game/body';
+import { applyEffect, freshBody, GAME_MIN_PER_SEC, tickBody, type Conditions } from '../src/game/body';
 import { HELP_COINS, placeEvents, SHORTCUT_PX, trailEvent, type EventId, type Trail } from '../src/game/events';
 import { altAt, MOUNTAINS, mountain } from '../src/game/mountains';
 
@@ -92,7 +92,7 @@ describe('event choices', () => {
   });
 
   it('a stomach bug doubles food and water drain until a first-aid kit treats it', () => {
-    const c: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2000, trait: 'fast' };
+    const c: Conditions = { dtSec: 60 / GAME_MIN_PER_SEC, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2000, trait: 'fast' };
     const sick = { ...freshBody(), stomachBug: true };
     expect(100 - tickBody(sick, c).thirst).toBeCloseTo(2 * (100 - tickBody(freshBody(), c).thirst));
     expect(applyEffect(sick, { health: 40 }, 'fast').stomachBug).toBe(false);

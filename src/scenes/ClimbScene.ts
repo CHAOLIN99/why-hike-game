@@ -30,8 +30,8 @@ const STRIP_Y = 532;
 
 // Movement tuning (px, px/s, px/s²).
 // A steady hiking pace: the full Fuji ascent takes about 7 in-game hours.
-const WALK = 110;
-const SPRINT = 175;
+const WALK = 85;
+const SPRINT = 135;
 const JUMP_V = 540;
 const GRAVITY = 1500;
 const JUMP_COST = 8;
@@ -236,10 +236,10 @@ export class ClimbScene extends Phaser.Scene {
   private toggleSit(): void {
     if (this.bagUi) return;
     if (this.stay) return this.toggleHut();
-    // No time passes in a hut's room, so sitting there means the table's rest, or the bunks.
+    // No time passes in a hut's room, so sitting there means the table's rest (S is for the bunks).
     if (this.room) {
       const spot = this.room.ui.spot();
-      return !this.hutUi && (spot === 'table' || spot === 'beds') ? this.useSpot(spot) : undefined;
+      return !this.hutUi && spot === 'table' ? this.useSpot(spot) : undefined;
     }
     if (this.paused || this.ended || !this.grounded) return;
     this.resting = !this.resting;
@@ -641,6 +641,8 @@ export class ClimbScene extends Phaser.Scene {
     const gear = save.gear.map((id) => ITEMS[id].short);
     c.add(text(this, 470, 236, [gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', '', 'Food, water and first aid are in your bag (B).'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
     c.add(button(this, 470, 486, 160, 40, `Resume${keyHint('  (Esc)')}`, () => this.togglePause(), { primary: true }));
+    // Leave the climb for the title screen without reloading the page; the climb is not counted.
+    c.add(button(this, 470, 436, 160, 40, 'Exit to title', () => this.scene.start('Title')));
     // After the summit there is no turning back: the only way is down.
     if (!this.summited && this.backTo === undefined) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.turnBack()));
     this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
@@ -754,7 +756,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   /** S: at a door, go in; in a hut, use what you stand at; in a menu, close it; resting, get up. */
-  private toggleHut(): void {
+  private toggleHut(tap = false): void {
     if (this.ended || this.bagUi) return;
     // A rest can be cut short; a night can't.
     if (this.stay) {
@@ -769,7 +771,11 @@ export class ClimbScene extends Phaser.Scene {
       sound.sfx('door');
       return;
     }
-    if (this.room) return this.useSpot(this.room.ui.spot());
+    if (this.room) {
+      const spot = this.room.ui.spot();
+      // R sits at the table and S sleeps in the bunks; a tap on the prompt does either.
+      return spot === 'table' && !tap ? undefined : this.useSpot(spot);
+    }
     const door = this.doorHere();
     if (!door || this.paused) return;
     sound.sfx('door');
@@ -783,7 +789,7 @@ export class ClimbScene extends Phaser.Scene {
       fromRight: this.across(door.st) && door.x === this.hutDoors(door.st)[1],
       width: this.scale.width,
       phone: touch && Math.min(screen.width, screen.height) < 500,
-      onUse: () => this.toggleHut(),
+      onUse: () => this.toggleHut(true),
     });
     this.room = { st: door.st, ui };
     // "There is a hut here" and other trail news don't belong inside.
@@ -796,7 +802,7 @@ export class ClimbScene extends Phaser.Scene {
     const st = this.room!.st;
     const how = this.sys.game.device.input.touch ? 'Tap here' : 'S';
     if (spot === 'counter') return `${how} · Buy supplies`;
-    if (spot === 'table') return `${how} · Sit down and rest · ${HUT_REST_MIN} min`;
+    if (spot === 'table') return `${this.sys.game.device.input.touch ? 'Tap here' : 'R'} · Sit down and rest · ${HUT_REST_MIN} min`;
     if (spot === 'beds') {
       const night = nightPrice(this.m, st.m);
       return `${how} · Stay the night · ${night}${!this.canSleep() ? ' (not after 05:00)' : save.coins < night ? ' (not enough coins)' : ''}`;
