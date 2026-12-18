@@ -18,6 +18,8 @@ test('title → base camp → climb → turn back → result pays coins', async 
 
   await page.goto('/');
   await expect.poll(() => active(page)).toEqual(['Title']);
+  // A clear day: rain, wind or a storm slow the walk, and the distance check below would fail on them.
+  await page.evaluate(() => (window as any).__game.registry.set('weather', { blocks: Array(9).fill('sun'), forecast: Array(9).fill(0), outlook: Array(9).fill('sun') }));
   await page.screenshot({ path: 'test-results/0-title.png' });
   await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['BaseCamp']);
