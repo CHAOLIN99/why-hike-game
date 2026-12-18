@@ -1,6 +1,6 @@
 # Why Hike?
 
-A 2D survival hiking game in your browser. Guide a stick-figure hiker up eight of the world's famous mountains, on their real routes and at their real heights. No meters crowd the screen: one quiet line asks for care when your hiker needs it. Keep them fed, watered, warm and breathing, earn coins, and buy better gear for the next, harder peak.
+A calm 2D hiking game in your browser, made to wind down with before sleep. Guide a round, furry hiker up eight of the world's famous mountains, on their real routes and at their real heights. Nothing can make you fail, and no meters crowd the screen: one quiet line asks for care only when your hiker needs it. Keep them fed, watered and warm, earn coins, and buy better gear for the next, higher peak.
 
 **▶ Play it now: https://chaolin99.github.io/why-hike-game/**
 
@@ -11,10 +11,17 @@ Works on a computer with a keyboard, and on phones and tablets by touch. On a ph
 ## How it plays
 
 1. **Base camp.** Pick one of four hikers, each with a strength and a weakness. Buy food, water and gear with your coins. Check the day's forecast, then choose a mountain.
-2. **The climb.** Walk and jump up the trail. Hunger, thirst, stamina, warmth and the thin air at altitude all wear you down. Rain soaks you, nights are cold and storms roll in. Rest in huts and camps on the way, sleep the night, and deal with what the trail throws at you.
-3. **The summit, and back down.** Reach the top, then get down to the highest hut or camp for your coins. Turn back whenever you like: walk down to the last hut you passed and keep what you earned. Nothing can make you fail: tired or hurt only slows you down.
+2. **The climb.** Walk and jump up the trail. Hunger, thirst, stamina, warmth and the thin air at altitude slowly wear on you; rain soaks you and nights are cold. When your hiker needs something, one line appears at the bottom, such as "Thirsty · E · drink": click or tap it to do it. Open the bag to see all five meters and how you feel. Small, peaceful encounters happen on the way: a view, wildlife, another hiker.
+3. **Huts and camps.** Walk inside a hut: buy supplies at the counter, rest at the table, or sleep the night in the bunks. When you sit down anywhere, a slow breathing guide appears above your hiker: breathe in for 4 seconds, out for 6.
+4. **The summit, and back down.** Reach the top, then get down to the highest hut or camp for your coins. Turn back whenever you like: walk down to the last hut you passed and keep what you earned. Nothing can make you fail: tired or hurt only slows you down.
 
-![Snow on the Southeast Ridge of Mount Everest](docs/img/everest-climb.png)
+![Snow on the Southeast Ridge of Mount Everest, with the one need line at the bottom left](docs/img/everest-climb.png)
+
+## Made for bedtime
+
+- **A gentle voice.** Messages suggest rather than warn. Tired or hurt only slows your hiker down.
+- **It winds down by itself.** Over 15 minutes of play the screen slowly dims and the music slows and softens. Then the game says goodnight: **Goodnight** fades everything to a dark "Sleep well." screen, or **A few more minutes** asks again 5 minutes later.
+- **Nothing to keep track of.** Nothing is saved on your device: every visit starts fresh with 150 coins.
 
 ## The mountains
 
@@ -43,25 +50,27 @@ The huts, camps and landmarks along each route are the real ones, and each mount
 - Tap **Jump**, hold **Sprint**.
 - When your hiker needs something, one line appears at the bottom: tap it to eat, drink, use first aid, take medicine, put on the jacket or sit down.
 - **Bag** shows how you feel and everything you carry.
-- **Sit**, **Jacket** and **Pause** are buttons on screen.
+- **Bag**, **Sit**, **Jacket** and **Pause** are buttons at the top right.
 - Tap the sign over a hut or tent to go in.
 
 **Keyboard**
 
 | Key | Action |
 |---|---|
-| A / D | Walk |
-| W | Jump |
+| A / D or ← / → | Walk |
+| W or ↑ | Jump |
 | Shift (hold) | Sprint |
 | R | Sit down or get up |
 | Q / E | Eat / drink |
 | F / G | First aid / altitude medicine |
 | L | Down jacket on or off |
-| S | Enter a hut or tent |
+| S | Enter a hut or tent (inside: shop at the counter, sleep in the bunks; R rests at the table) |
+| B | Bag: how you feel and everything you carry |
+| 1 / 2 / 3 | Answer an encounter |
 | M | Sound on or off |
 | Esc | Pause, or turn back |
 
-Nothing is stored on your device: every visit starts fresh with 150 coins.
+The key list shows for the first moments of a climb; the pause menu always has it.
 
 ## Run it yourself
 
