@@ -34,6 +34,16 @@ describe('payout', () => {
   });
 });
 
+describe('real mountain links', () => {
+  it('every mountain links to its own official page over https', () => {
+    for (const m of MOUNTAINS) {
+      expect(new URL(m.link.url).protocol, m.id).toBe('https:');
+      expect(m.link.label.length, m.id).toBeGreaterThan(0);
+    }
+    expect(new Set(MOUNTAINS.map((m) => m.link.url)).size).toBe(MOUNTAINS.length);
+  });
+});
+
 describe('turning back', () => {
   it('walks down to the nearest hut or camp below, or the trailhead', () => {
     expect(turnBackStop(FUJI, 100)).toBeUndefined();

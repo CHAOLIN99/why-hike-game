@@ -50,5 +50,12 @@ export class ResultScene extends Phaser.Scene {
 
     button(this, 380, 544, 240, 40, `Back to base camp${keyHint('  (Enter)')}`, () => this.scene.start('BaseCamp'), { primary: true });
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('BaseCamp'));
+    // Found the top: point to the real mountain, its own official page, opened only if the player taps it.
+    if (r.summited) {
+      text(this, 380, 462, 'Visit the real mountain ↗', 13, PAL.muted);
+      text(this, 380, 480, m.link.label, 14, PAL.deep, '600')
+        .setInteractive({ useHandCursor: true })
+        .on('pointerup', () => window.open(m.link.url, '_blank', 'noopener'));
+    }
   }
 }
