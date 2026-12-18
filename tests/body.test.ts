@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, helps, stopFor, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, GAME_MIN_PER_SEC, helps, stopFor, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 import { ITEMS } from '../src/game/items';
 
-const base: Conditions = { dtSec: 30, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
+/** Real seconds in one game hour. */
+const HOUR = 60 / GAME_MIN_PER_SEC;
+const base: Conditions = { dtSec: HOUR, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
 
 describe('tickBody', () => {

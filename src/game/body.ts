@@ -55,8 +55,8 @@ export interface Conditions {
   trait: Trait;
 }
 
-/** One real second is two game minutes, so a game hour lasts 30 s. */
-export const GAME_MIN_PER_SEC = 2;
+/** One real second is 1.5 game minutes, so a game hour lasts 40 s (slowed with the walk, so a climb takes the same game hours). */
+export const GAME_MIN_PER_SEC = 1.5;
 
 /** `ceilingM`: what the body is used to at the start; most climbs start used to 3,000 m. */
 export const freshBody = (ceilingM = 3000): Body => ({ health: 100, hunger: 100, thirst: 100, stamina: 100, wet: 0, ceilingM, ams: 0, warmth: 50, dayWalkH: 0, blisters: false, sprain: false, frostbite: 0, stomachBug: false });

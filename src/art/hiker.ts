@@ -83,11 +83,12 @@ function along(pts: P[], r: number): { c: P; rx: number; ry: number }[] {
 
 /** A shaggy leg ending in a big bare foot, or an arm ending in a pale hand. */
 function limb(g: Phaser.GameObjects.Graphics, pts: P[], r: number, fur: number, foot: boolean): void {
-  fluff(g, along(pts, r), fur, false);
   const end = pts[pts.length - 1];
+  // A leg's fur stops at the ankle, so nothing pokes below the sole (through a floor or under a hut's counter).
+  fluff(g, along(foot ? [...pts.slice(0, -1), { x: end.x, y: end.y - r }] : pts, r), fur, false);
   g.fillStyle(PAL.card, 1).lineStyle(OUTLINE, PAL.deep, 1);
   if (foot) {
-    g.fillEllipse(end.x + 4, end.y - 2, 16, 6.5).strokeEllipse(end.x + 4, end.y - 2, 16, 6.5);
+    g.fillEllipse(end.x + 4, end.y - 4, 16, 6.5).strokeEllipse(end.x + 4, end.y - 4, 16, 6.5);
   } else {
     g.fillCircle(end.x + 1, end.y + 1, 3).strokeCircle(end.x + 1, end.y + 1, 3);
   }

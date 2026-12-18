@@ -284,7 +284,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
     s.hutUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Buy')).emit('pointerup');
   });
   expect((await savedGame(page)).coins).toBeLessThan(300);
-  // S closes the shop. R does nothing at the counter; at the table's chair it sits down to rest, and R again gets up.
+  // S closes the shop. R does nothing at the counter; at the table's chair S does nothing (S is for the bunks), R sits down to rest, and R again gets up.
   await page.keyboard.press('s');
   await settle();
   const stay = () => page.evaluate(() => (window as any).__game.scene.getScene('Climb').stay?.night);
@@ -294,6 +294,9 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.down('d');
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').room.ui.spot() === 'table');
   await page.keyboard.up('d');
+  await page.keyboard.press('s');
+  await settle();
+  expect(await stay()).toBeUndefined();
   await page.keyboard.press('r');
   await settle();
   expect(await stay()).toBe(false);
@@ -319,5 +322,14 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await settle();
   expect(await page.evaluate(() => !!(window as any).__game.scene.getScene('Climb').eventUi), 'encounter answered').toBe(false);
   expect((await climb()).paused).toBe(false);
+
+  // Esc pauses, and the pause menu's Exit to title leaves the climb without a reload.
+  await page.keyboard.press('Escape');
+  await settle();
+  await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.pauseUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Exit to title')).emit('pointerup');
+  });
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
   expect(errors).toEqual([]);
 });

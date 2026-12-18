@@ -35,6 +35,7 @@ export class BaseCampScene extends Phaser.Scene {
     this.registry.set('weather', this.weather);
     this.viewing = save.mountain;
     this.input.keyboard!.on('keydown-ENTER', () => this.startClimb());
+    this.input.keyboard!.on('keydown-ESC', () => this.scene.start('Title'));
     this.input.keyboard!.on('keydown-LEFT', () => this.browse(-1));
     this.input.keyboard!.on('keydown-RIGHT', () => this.browse(1));
     this.input.keyboard!.on('keydown-M', () => this.render()); // keep the Sound button's label true
@@ -75,6 +76,7 @@ export class BaseCampScene extends Phaser.Scene {
     this.renderPack(add);
 
     this.renderPeaks(add);
+    add(button(this, VIEW_W - 350, 62, 150, 28, `Title${keyHint(' (Esc)')}`, () => this.scene.start('Title')));
     add(button(this, VIEW_W - 190, 62, 150, 28, `Sound ${save.muted ? 'off' : 'on'}${keyHint(' (M)')}`, () => {
       toggleSound();
       this.render();
