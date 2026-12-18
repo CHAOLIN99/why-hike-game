@@ -1,7 +1,7 @@
 // Sage forest palette. Roles: bg = sky/background, deep = ink (hiker, title),
 // muted = secondary text, steel = ground edge + back limbs, sky = soft fills
 // (ridges, ground layers, peaks), accent = flags, sun = the sun disc,
-// packs = one backpack colour per hiker.
+// fur = one coat colour per hiker, the one place outside the Sage palette (the owner chose these four).
 export const PAL = {
   bg: 0xebebd8,
   deep: 0x455230,
@@ -14,7 +14,7 @@ export const PAL = {
   accent: 0xebebd8,
   sun: 0x9ba685,
   sunAlpha: 0.45,
-  packs: [0xebebd8, 0x9ba685, 0x637545, 0xebebd8],
+  fur: [0xffeeb3, 0xb4d7cd, 0x8ea8c3, 0xf47321],
 } as const;
 
 export const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;

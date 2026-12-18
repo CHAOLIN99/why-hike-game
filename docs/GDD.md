@@ -4,7 +4,7 @@ _Title: Why Hike? · Last updated: 2026-12-14_
 _Status legend: ✅ locked · 🟡 proposed (open to discussion) · ❓ open question_
 
 ## 1. Pitch
-A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker up the world's most famous mountains on multi-day expeditions, managing hunger, thirst, stamina, body temperature, illness and weather. Reaching the summit (or retreating safely) earns **Hiking Coins** to spend on gear, food and supplies for the next, harder peak.
+A 2D side-scrolling survival platformer. You guide a shaggy, big-footed hiker up the world's most famous mountains on multi-day expeditions, managing hunger, thirst, stamina, body temperature, illness and weather. Reaching the summit (or retreating safely) earns **Hiking Coins** to spend on gear, food and supplies for the next, harder peak.
 
 ## 2. Locked decisions ✅
 | Area | Decision |
@@ -12,7 +12,7 @@ A 2D side-scrolling survival platformer. You guide a simple stick-figure hiker u
 | Platform / tech | Web: **Phaser 3 + TypeScript + Vite** (can be wrapped for mobile later) |
 | View | **2D side-scroller**: the hiker moves left→right up a sloped mountain profile |
 | Run structure | **Multi-day expedition**: camps, day/night cycle, acclimatization |
-| Art | **Flat and minimal** (style of the owner's GitHub tide chart): soft translucent layered shapes, a simple stick figure, small system-font text, slow gentle motion. Palette **Sage forest**: #EBEBD8 · #9BA685 · #637545 · #455230. Small text uses #56663B, a step darker than #637545, so it keeps 4.5:1 contrast; the climb's meters and keys sit on a pale strip for the same reason. Style only: no copied shapes, characters or titles from other works |
+| Art | **Flat and minimal** (style of the owner's GitHub tide chart): soft translucent layered shapes, small system-font text, slow gentle motion. Palette **Sage forest**: #EBEBD8 · #9BA685 · #637545 · #455230. **Hikers** are furry, Bigfoot-style characters (the owner's references gave the style only: a shaggy coat with a ragged edge, a barrel chest, the head sunk into the shoulders, long arms, big feet, a pale face with dot eyes and a small smile), each in one of four fur colours the owner chose, the only colours outside the Sage palette: #F47321 · #FFEEB3 · #B4D7CD · #8EA8C3. Small text uses #56663B, a step darker than #637545, so it keeps 4.5:1 contrast; the climb's meters and keys sit on a pale strip for the same reason. Style only: no copied shapes, characters or titles from other works |
 | Controls | **Direct control**: walk, jump, scramble |
 | Fail state | **None.** The game is for winding down before sleep: hurt, tired or sick slows you, but health never runs out (floor 10), and nothing is lost |
 | Hiker | **One hiker, chosen from 4 characters**, each with a perk |
@@ -168,10 +168,10 @@ Every hiker has a perk and a drawback, shown on their base-camp card.
 
 | Hiker | Archetype | Perk | Drawback |
 |---|---|---|---|
-| Boulder (light pack, beanie, tallest) | Big, sturdy one | Wet clothes do not chill them; out of the sun they run 10 warmer; cold burns less food; carries 9.6 kg instead of 8 | Walks at 93%, jumps 10% weaker |
-| Zippy (sage pack, cap) | Hyper sprinter | Walks at 115%; sprinting costs 40% less stamina | Gets hungry 20% faster |
-| Moss (olive pack, smallest) | Calm, efficient | Food and water last 20% longer | Weaker in the heat: strong sun warms them by 25 instead of 15, so they overheat sooner |
-| Patch (light pack, headband) | The "medic" | First aid heals 50% more | 10 less stamina at most (90, or 75 when hungry) |
+| Boulder (orange fur #F47321, tallest) | Big, sturdy one | Wet clothes do not chill them; out of the sun they run 10 warmer; cold burns less food; carries 9.6 kg instead of 8 | Walks at 93%, jumps 10% weaker |
+| Zippy (pale yellow fur #FFEEB3) | Hyper sprinter | Walks at 115%; sprinting costs 40% less stamina | Gets hungry 20% faster |
+| Moss (sea-green fur #B4D7CD, smallest) | Calm, efficient | Food and water last 20% longer | Weaker in the heat: strong sun warms them by 25 instead of 15, so they overheat sooner |
+| Patch (slate-blue fur #8EA8C3) | The "medic" | First aid heals 50% more | 10 less stamina at most (90, or 75 when hungry) |
 
 Every hiker can climb every mountain; the perks and drawbacks only change your strategy.
 

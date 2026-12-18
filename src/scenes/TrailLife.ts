@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { drawHiker, type Hat, type HikerDef } from '../art/hiker';
+import { drawHiker, type HikerDef } from '../art/hiker';
 import { drawBird, drawIce, drawPlant, drawRock, drawTree } from '../art/nature';
 import { mulberry32 } from '../art/noise';
 import { PAL } from '../art/palette';
@@ -7,7 +7,6 @@ import type { Land } from '../game/mountains';
 import { text } from '../ui/widgets';
 
 const CHUNK = 1000;
-const HATS: Hat[] = ['beanie', 'cap', 'band', 'none'];
 
 /** What the trail life needs to know about a mountain. */
 export interface TrailWorld {
@@ -116,8 +115,7 @@ export class TrailLife {
       trait: 'warm',
       perk: '',
       drawback: '',
-      pack: Math.floor(Math.random() * 4) as HikerDef['pack'],
-      hat: HATS[Math.floor(Math.random() * HATS.length)],
+      fur: Math.floor(Math.random() * 4) as HikerDef['fur'],
       scale: 0.9 + Math.random() * 0.16,
     };
     return {
