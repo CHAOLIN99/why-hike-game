@@ -30,7 +30,7 @@ A 2D side-scrolling survival platformer. You guide a shaggy, big-footed hiker up
 | Jump | W, ↑ or Space | Costs 8 stamina; shorter when tired or heavy-packed |
 | Sprint | Shift (hold) | Burns stamina fast |
 | Rest | R (press to sit, again to stand; A/D/W also stand up) | The hiker sits with the pack set aside; stamina recovers 14/s and health 4 per game hour if not starving or parched (a hut rest heals far more). A breathing guide floats above the seated hiker: a circle that grows for 4 s ("breathe in") and shrinks for 6 s ("breathe out"), 6 breaths a minute, the slow pace shown to calm the heart. It runs on real seconds, not game time (`src/game/breath.ts`) |
-| Bag | B (or the Bag button on a touch screen) | Opens how you feel (the five meters and every condition) and everything you carry, each item with its own button (Eat, Drink, Use, Take); out on the trail time stops while it is open. B or Esc closes it |
+| Bag | B (or the Bag button on a touch screen) | Opens how you feel (the five meters and every condition) and everything you carry, each item with its own button (Eat, Drink, Use, Take), and, beside them, a **Gear** column listing every piece of gear bought at base camp (it works by itself), with **Put on / Take off** for the down jacket; out on the trail time stops while it is open. B or Esc closes it |
 | Eat | Q | Uses the food that best fits your hunger (rice ball or energy bar). An item that would change nothing stays in the bag ("You are not thirsty right now."): no drinking at full water, no first aid when unhurt, no medicine without altitude sickness |
 | Drink | E | Uses the drink that best fits your thirst (water or sports drink) |
 | First aid | F | Uses a first-aid kit |

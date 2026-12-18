@@ -333,3 +333,26 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
   expect(errors).toEqual([]);
 });
+
+test('the bag lists the gear you bought, and the down jacket goes on and off from it', async ({ page }) => {
+  const errors = await openGame(page, { coins: 150, mountain: 'fuji', pack: { water: 1 }, gear: ['boots', 'headlamp', 'downJacket'] });
+  await page.keyboard.press('b');
+  await page.waitForTimeout(300);
+  const bag = () =>
+    page.evaluate(() => {
+      const s = (window as any).__game.scene.getScene('Climb');
+      const texts = (o: any): string[] => (o.list ? o.list.flatMap(texts) : o.text ? [o.text] : []);
+      return { layers: s.layers, texts: texts(s.bagUi) };
+    });
+  const before = await bag();
+  expect(before.texts).toEqual(expect.arrayContaining(['Gear', 'Better boots', 'Headlamp', 'Down jacket', 'Put on']));
+  expect(before.layers).toBe(false);
+  await page.evaluate(() => {
+    const bag = (window as any).__game.scene.getScene('Climb').bagUi;
+    bag.list.find((o: any) => o.list?.some((t: any) => t.text === 'Put on')).emit('pointerup');
+  });
+  const after = await bag();
+  expect(after.layers).toBe(true);
+  expect(after.texts).toContain('Take off');
+  expect(errors).toEqual([]);
+});
