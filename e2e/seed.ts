@@ -28,3 +28,12 @@ export const step = (page: Page, frames = 1) =>
     for (let i = 0; i < frames; i++) g.scene.update(((window as any).__t += 40), 40);
     g.step(((window as any).__t += 40), 40);
   }, frames);
+
+/** Inside a hut, with a key or finger already held: run the game until the hiker stands at `spot`, and say where they got to. Nothing is drawn: CI draws each frame slowly. */
+export const walkUntil = (page: Page, spot: string): Promise<string> =>
+  page.evaluate((spot) => {
+    const g = (window as any).__game;
+    const { ui } = g.scene.getScene('Climb').room;
+    for (let i = 0; i < 800 && ui.spot() !== spot; i++) g.scene.update(((window as any).__t += 40), 40);
+    return ui.spot();
+  }, spot);
