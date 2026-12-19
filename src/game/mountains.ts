@@ -469,11 +469,6 @@ const EVEREST: Mountain = {
 /** In climbing order. */
 export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI, K2, EVEREST];
 
-/** Where the descent ends: the highest hut or camp, as real summit days end there. */
-export function descentStop(m: Mountain): Stop {
-  return m.stops.filter((st) => st.kind !== 'landmark').reduce((a, b) => (b.x > a.x ? b : a));
-}
-
 /** Where turning back at `x` ends: the nearest hut or camp below, or the trailhead (undefined). */
 export function turnBackStop(m: Mountain, x: number): Stop | undefined {
   return m.stops.filter((st) => st.kind !== 'landmark' && st.x < x).at(-1);
@@ -500,10 +495,8 @@ export function hutPrice(basePrice: number, m: Mountain, hutM: number): number {
   return Math.round(basePrice * (1 + (hutM - m.startM) / 650));
 }
 
-/** A night in a hut, with dinner and breakfast: 30 coins at the trailhead, rising to 45 at the summit. */
-export function nightPrice(m: Mountain, hutM: number): number {
-  return Math.round(30 + (15 * (hutM - m.startM)) / (m.summitM - m.startM));
-}
+/** Coins for a night in any hut, with dinner and breakfast. */
+export const NIGHT_PRICE = 5;
 
 /** Trail altitude (m) at x. Cosine easing leaves a flat shelf at each waypoint. */
 export function altAt(m: Mountain, x: number): number {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, descentStop, hutPrice, turnBackStop, nightPrice, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
+import { altAt, hutPrice, turnBackStop, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
 import { freshBody, sleepAtStop } from '../src/game/body';
 
 const FUJI = mountain('fuji');
@@ -25,7 +25,7 @@ describe('Fuji route', () => {
 describe('payout', () => {
   const run = { reachedM: 3776, summited: true, health: 100, hours: 6 };
 
-  it('pays height, summit, safe return and condition', () => {
+  it('pays height, summit, safe finish and condition', () => {
     expect(payout(run, FUJI).total).toBe(120 + 80 + 30 + 30);
   });
 
@@ -51,17 +51,6 @@ describe('turning back', () => {
       const stops = m.stops.filter((st) => st.kind !== 'landmark');
       expect(turnBackStop(m, stops[0].x - 1), m.id).toBeUndefined();
       stops.forEach((st, i) => expect(turnBackStop(m, (stops[i + 1]?.x ?? m.summitX) - 1)?.name, m.id).toBe(st.name));
-    }
-  });
-});
-
-describe('the descent', () => {
-  it('ends at the highest hut or camp below each summit', () => {
-    const ends = Object.fromEntries(MOUNTAINS.map((m) => [m.id, descentStop(m).name]));
-    expect(ends).toMatchObject({ kilimanjaro: 'Barafu Camp', montBlanc: 'Goûter', matterhorn: 'Hörnli', k2: 'Camp 4, the Shoulder', everest: 'South Col' });
-    for (const m of MOUNTAINS) {
-      expect(descentStop(m).kind, m.id).not.toBe('landmark');
-      expect(descentStop(m).x, m.id).toBeLessThan(m.summitX);
     }
   });
 });
@@ -179,17 +168,6 @@ describe('pickItem', () => {
 
   it('G takes altitude medicine whenever there is some', () => {
     expect(pickItem({ meds: 1 }, 'meds', 0.2)).toBe('meds');
-  });
-});
-
-describe('nightPrice', () => {
-  it('stays between 30 and 45 coins, dearer higher up', () => {
-    expect(nightPrice(FUJI, 2390)).toBe(31);
-    expect(nightPrice(FUJI, 3600)).toBe(43);
-    for (const m of MOUNTAINS) for (const st of m.stops) {
-      expect(nightPrice(m, st.m)).toBeGreaterThanOrEqual(30);
-      expect(nightPrice(m, st.m)).toBeLessThanOrEqual(45);
-    }
   });
 });
 

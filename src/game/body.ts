@@ -251,9 +251,6 @@ const restFor = (b: Body, minutes: number, trait: Trait, altitudeM: number): Bod
 export const HUT_REST_MIN = 30;
 const HUT_HEAL = 20;
 
-/** The summit: you eat and drink what you saved for the top, so the way down starts full. */
-export const summitMeal = (b: Body): Body => ({ ...b, hunger: 100, thirst: 100 });
-
 /**
  * No game time passes in a hut's room, so its warmth works on the real clock: you come
  * in from the cold and warm up over some seconds (or cool down, if overheated).

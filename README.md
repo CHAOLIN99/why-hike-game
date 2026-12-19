@@ -12,8 +12,8 @@ Works on a computer with a keyboard, and on phones and tablets by touch. On a ph
 
 1. **Base camp.** Pick one of four hikers, each with a strength and a weakness. Buy food, water and gear with your coins. Check the day's forecast, then choose a mountain.
 2. **The climb.** Walk and jump up the trail. Hunger, thirst, stamina, warmth and the thin air at altitude slowly wear on you; rain soaks you and nights are cold. When your hiker needs something, one line appears at the bottom, such as "Thirsty · E · drink": click or tap it to do it. Open the bag to see all five meters and how you feel. Small, peaceful encounters happen on the way: a view, wildlife, another hiker.
-3. **Huts and camps.** Walk inside a hut: buy supplies at the counter, rest at the table, or sleep the night in the bunks. When you sit down anywhere, a slow breathing guide appears above your hiker: breathe in for 4 seconds, out for 6.
-4. **The summit, and back down.** Reach the top, then get down to the highest hut or camp for your coins. Turn back whenever you like: walk down to the last hut you passed and keep what you earned. Nothing can make you fail: tired or hurt only slows you down.
+3. **Huts and camps.** Walk inside a hut: buy supplies at the counter, rest at the table, or sleep the night in the bunks for 5 coins. When you sit down anywhere, a slow breathing guide appears above your hiker: breathe in for 4 seconds, out for 6.
+4. **The summit.** Reach the flag and the climb is done: collect your coins and visit the real mountain's own page. Turn back whenever you like: walk down to the last hut you passed and keep what you earned. Nothing can make you fail: tired or hurt only slows you down.
 
 ![Snow on the Southeast Ridge of Mount Everest, with the one need line at the bottom left](docs/img/everest-climb.png)
 

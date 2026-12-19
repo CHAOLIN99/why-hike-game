@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seed, step, walkUntil, watchErrors } from './seed';
 
-// A bot plays each built mountain up and back down through the real scenes, so a balance change
+// A bot climbs each built mountain through the real scenes, so a balance change
 // that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
 // when tired, and at the planned huts or camps clicks the real buttons: fill bottles, sleep.
 // Like the smoke test, it steps the loop by hand (headless WebGL is slow).
@@ -44,7 +44,7 @@ const savedGame = (page: Page) => page.evaluate(() => (window as any).__save);
 
 // Each mountain twice: in the day's random weather, and in a week where every block is a storm.
 for (const plan of PLANS) for (const storms of [false, true]) {
-  test(`a careful hiker summits ${plan.name} and gets back down${storms ? ' in a week of storms' : ''}`, async ({ page }) => {
+  test(`a careful hiker summits ${plan.name}${storms ? ' in a week of storms' : ''}`, async ({ page }) => {
     test.setTimeout(240_000);
     const errors = await openGame(page, { coins: 2000, hiker: 0, summits: ['Mount Fuji', 'Kilimanjaro', 'Mont Blanc', 'Matterhorn', 'Aconcagua', 'Denali', 'K2'], mountain: plan.id, gear: plan.gear, pack: plan.pack });
     await page.evaluate((storms) => {
@@ -97,7 +97,7 @@ for (const plan of PLANS) for (const storms of [false, true]) {
           if (door && plan.sleepAt.includes(door.name) && !w.__slept.includes(door.name)) {
             s.toggleHut();
             if (s.room) {
-              // At the counter, buy back up to the water carried from base camp: the descent needs it too.
+              // At the counter, buy back up to the water carried from base camp.
               // The shop's Buy buttons follow CONSUMABLES (rice ball, energy bar, water, ...).
               walkTo('counter', 1);
               while ((s.pack.water ?? 0) < s.bottles) s.hutUi.list.filter((o: any) => o.list?.some((t: any) => t.text === 'Buy'))[2].emit('pointerup');
@@ -113,20 +113,17 @@ for (const plan of PLANS) for (const storms of [false, true]) {
             if (s.room) walkTo(s.across(door) ? 'rightDoor' : 'leftDoor', s.across(door) ? 1 : -1);
             else click('Leave');
             w.__slept.push(door.name);
-          } else if (door && s.across(door) && !s.summited) {
+          } else if (door && s.across(door)) {
             // A Fuji hut stands across the trail: in one door, through the room, out the other.
             s.toggleHut();
             walkTo('rightDoor', 1);
           }
-          // Up to the summit, then back down to the highest hut or camp.
-          s.keys.D.isDown = !s.resting && !s.summited;
-          s.keys.A.isDown = !s.resting && s.summited;
+          s.keys.D.isDown = !s.resting;
           const t0 = performance.now();
           g.scene.update((w.__t += 40), 40);
           w.__logicMs.push(performance.now() - t0);
         }
         s.keys.D.isDown = false;
-        s.keys.A.isDown = false;
         return { ended: s.ended, health: s.body.health, notes, at: `${Math.round(s.alt(s.x))} m, day ${Math.floor(s.minutes / 1440) + 1}, health ${Math.round(s.body.health)}, food ${Math.round(s.body.hunger)}, water ${Math.round(s.body.thirst)}, coldest ${Math.round(w.__minWarmth)}${['blisters', 'sprain'].filter((k) => s.body[k]).join(' ')}${s.body.frostbite ? ' frostbite' : ''}` };
       }, plan);
       state = r;

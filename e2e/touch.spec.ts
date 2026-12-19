@@ -255,16 +255,25 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   await walkInHut(page, cdp, 'table');
   s = await climbState(page);
   await tapClimb(page, 'Tap here · Sit down and rest');
-  await step(page, 25);
+  await step(page, 100); // 4 s in: the top of the first breath
+  const guide = await page.evaluate(() => {
+    const { breathText: t, breathGfx: g } = (window as any).__game.scene.getScene('Climb');
+    return { text: t.visible && t.text, fixed: t.scrollFactorX === 0, drawn: g.commandBuffer.length > 0, x: t.x };
+  });
+  expect(guide, 'the breathing guide floats over the chair').toEqual({ text: 'breathe out', fixed: true, drawn: true, x: 556 });
+  await page.screenshot({ path: 'test-results/touch-6b-rest.png' });
   const mid = await climbState(page);
   expect(mid.staying, 'resting').toBe(true);
   expect(mid.minutes).toBeGreaterThan(s.minutes);
   expect(mid.minutes).toBeLessThan(s.minutes + 30);
-  await step(page, 150);
+  await step(page, 420);
   expect((await climbState(page)).minutes).toBe(s.minutes + 30);
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').breathText.visible), 'the guide goes when the rest ends').toBe(false);
   expect((await climbState(page)).staying, 'up again when the rest ends').toBe(false);
   await walkInHut(page, cdp, 'beds');
-  await tapClimb(page, 'Tap here · Stay the night');
+  const { coins } = await saved(page);
+  await tapClimb(page, 'Tap here · Stay the night · 5 coins');
+  expect((await saved(page)).coins).toBe(coins - 5);
   expect((await climbState(page)).staying, 'asleep while the clock runs to 06:00').toBe(true);
   await step(page, 170);
   expect((await climbState(page)).minutes % 1440, 'woken at 06:00').toBe(6 * 60);
@@ -307,6 +316,8 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   // Stopped early, a rest counts only the minutes spent.
   await tapClimb(page, 'Rest in the tent');
   await step(page, 25);
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').breathText.visible), 'the guide at a tent').toBe(true);
+  await page.screenshot({ path: 'test-results/touch-8b-tent.png' });
   await tapClimb(page, 'Stop resting');
   const cut = await climbState(page);
   expect(cut.staying).toBe(false);
@@ -319,5 +330,46 @@ test('touch only: every control from the title to a hut, a camp, an event and th
   await page.screenshot({ path: 'test-results/touch-8-camp.png' });
   await tapClimb(page, 'Leave');
   expect((await climbState(page)).inHut).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('a tap opens the real mountain from base camp and the result, at the summit or after turning back', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  // The real sites are not visited: each request for one is answered here.
+  await context.route(/^https:/, (route) => route.fulfill({ contentType: 'text/html', body: 'the real mountain' }));
+  const opens = async (sceneKey: string, name: string, host: string) => {
+    const tab = context.waitForEvent('page');
+    await tap(page, sceneKey, `Visit the real ${name}`);
+    const real = await tab;
+    await real.waitForURL(`https://${host}/**`);
+    await real.close();
+  };
+  await page.goto('/');
+  await expect.poll(() => active(page, 'Title')).toBe(true);
+  await seed(page, { mountain: 'fuji', muted: true });
+  await tap(page, 'Title', 'Start');
+  await expect.poll(() => active(page, 'BaseCamp')).toBe(true);
+  await opens('BaseCamp', 'Mount Fuji', 'www.env.go.jp');
+  await tap(page, 'BaseCamp', '›');
+  await opens('BaseCamp', 'Kilimanjaro', 'tanzaniaparks.go.tz'); // a locked mountain can still be visited
+  await tap(page, 'BaseCamp', '‹');
+  await tap(page, 'BaseCamp', 'Start the climb');
+  await expect.poll(() => active(page, 'Climb')).toBe(true);
+  await page.evaluate(() => (window as any).__game.loop.sleep());
+  await page.evaluate(() => {
+    const s = (window as any).__game.scene.getScene('Climb');
+    s.encounters = [];
+    s.x = s.m.summitX;
+    s.y = s.groundY(s.x);
+  });
+  await step(page, 60); // the flag ends the climb; the result follows a moment later
+  await page.evaluate(() => (window as any).__game.loop.wake());
+  await expect.poll(() => active(page, 'Result')).toBe(true);
+  expect((await saved(page)).summits).toEqual(['Mount Fuji']);
+  await opens('Result', 'Mount Fuji', 'www.env.go.jp');
+  await page.evaluate(() => (window as any).__game.scene.start('Result', { mountainId: 'fuji', result: { reachedM: 2700, summited: false, health: 100, hours: 3 } }));
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Result').children.list.some((o: any) => o.text === 'You turned back'));
+  await opens('Result', 'Mount Fuji', 'www.env.go.jp');
   expect(errors).toEqual([]);
 });
