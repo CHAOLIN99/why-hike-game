@@ -2,16 +2,16 @@ import Phaser from 'phaser';
 import type { ItemId } from '../game/items';
 import { PAL } from './palette';
 
-/**
- * Small flat item icons, drawn in a 32×32 box with (x, y) at its top-left. Drawn in code
- * rather than emoji so they match the palette and look the same on every device.
- */
 /** A filled, outlined polygon. */
 function shape(g: Phaser.GameObjects.Graphics, pts: Phaser.Types.Math.Vector2Like[]): void {
   g.fillPoints(pts, true);
   g.strokePoints(pts, true);
 }
 
+/**
+ * Small flat item icons, drawn in a 32×32 box with (x, y) at its top-left. Drawn in code
+ * rather than emoji so they match the palette and look the same on every device.
+ */
 export function drawItemIcon(g: Phaser.GameObjects.Graphics, id: ItemId, x: number, y: number): void {
   const ink = PAL.deep;
   g.lineStyle(1.6, ink, 1);

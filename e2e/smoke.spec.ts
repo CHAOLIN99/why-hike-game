@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { watchErrors } from './seed';
 
 // The game draws to a canvas, so the test reads state through the dev-only window.__game
 // handle and advances the loop by hand, which keeps it independent of frame rate.
@@ -12,9 +13,7 @@ const active = (page: Page) =>
 
 test('title → base camp → climb → turn back → result pays coins', async ({ page }) => {
   test.setTimeout(120_000); // headless Chromium renders WebGL in software
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const errors = watchErrors(page);
 
   await page.goto('/');
   await expect.poll(() => active(page)).toEqual(['Title']);

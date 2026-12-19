@@ -23,14 +23,14 @@ describe('Fuji route', () => {
 });
 
 describe('payout', () => {
-  const run = { reachedM: 3776, summited: true, turnedBack: false, health: 100, hours: 6 };
+  const run = { reachedM: 3776, summited: true, health: 100, hours: 6 };
 
   it('pays height, summit, safe return and condition', () => {
     expect(payout(run, FUJI).total).toBe(120 + 80 + 30 + 30);
   });
 
   it('turning back at the trailhead earns nothing', () => {
-    expect(payout({ ...run, reachedM: 2310, summited: false, turnedBack: true }, FUJI).total).toBe(0);
+    expect(payout({ ...run, reachedM: 2310, summited: false }, FUJI).total).toBe(0);
   });
 });
 

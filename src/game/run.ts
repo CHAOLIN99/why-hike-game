@@ -3,7 +3,6 @@ import type { Mountain } from './mountains';
 export interface RunResult {
   reachedM: number;
   summited: boolean;
-  turnedBack: boolean;
   health: number;
   /** In-game hours spent climbing. */
   hours: number;

@@ -2,17 +2,11 @@ import Phaser from 'phaser';
 import { PAL } from './palette';
 
 /**
- * The world's famous peaks, in climbing order. Elevations and routes are real;
- * each silhouette is a simplified, hand-placed outline of how the mountain reads
+ * The world's famous peaks, in climbing order. Each silhouette is a simplified, hand-placed outline of how the mountain reads
  * from a distance (x and height both 0..1).
  */
 export interface Peak {
-  name: string;
   country: string;
-  route: string;
-  /** Where the climb starts and the summit, in metres. */
-  startM: number;
-  summitM: number;
   /** Width multiplier for the silhouette (broad massifs are wider). */
   aspect: number;
   /** Fraction of the silhouette height above which there is snow. */
@@ -22,7 +16,8 @@ export interface Peak {
 
 export const PEAKS: Peak[] = [
   {
-    name: 'Mount Fuji', country: 'Japan', route: 'Yoshida Trail', startM: 2305, summitM: 3776, aspect: 1.35, snow: 0.72,
+    // Mount Fuji
+    country: 'Japan', aspect: 1.35, snow: 0.72,
     // Symmetric concave cone with a flat crater rim.
     outline: Array.from({ length: 41 }, (_, i): [number, number] => {
       const x = i / 40;
@@ -31,36 +26,43 @@ export const PEAKS: Peak[] = [
     }),
   },
   {
-    name: 'Kilimanjaro', country: 'Tanzania', route: 'Machame Route', startM: 1640, summitM: 5895, aspect: 1.55, snow: 0.86,
+    // Kilimanjaro
+    country: 'Tanzania', aspect: 1.55, snow: 0.86,
     // Broad flat-topped Kibo, with jagged Mawenzi on the right.
     outline: [[0, 0], [0.12, 0.25], [0.24, 0.62], [0.3, 0.86], [0.34, 0.97], [0.4, 1], [0.48, 0.99], [0.54, 0.95], [0.6, 0.82], [0.68, 0.66], [0.74, 0.6], [0.77, 0.7], [0.79, 0.65], [0.81, 0.76], [0.83, 0.67], [0.86, 0.6], [0.92, 0.35], [1, 0]],
   },
   {
-    name: 'Mont Blanc', country: 'France / Italy', route: 'Goûter Route', startM: 2372, summitM: 4806, aspect: 1.25, snow: 0.45,
+    // Mont Blanc
+    country: 'France / Italy', aspect: 1.25, snow: 0.45,
     // Rounded snow dome with a lower shoulder.
     outline: [[0, 0], [0.15, 0.3], [0.28, 0.58], [0.36, 0.78], [0.42, 0.93], [0.48, 0.99], [0.54, 1], [0.6, 0.96], [0.66, 0.86], [0.7, 0.88], [0.75, 0.74], [0.85, 0.45], [1, 0]],
   },
   {
-    name: 'Matterhorn', country: 'Switzerland / Italy', route: 'Hörnli Ridge', startM: 2583, summitM: 4478, aspect: 0.8, snow: 0.7,
+    // Matterhorn
+    country: 'Switzerland / Italy', aspect: 0.8, snow: 0.7,
     // The leaning horn.
     outline: [[0, 0], [0.2, 0.22], [0.34, 0.45], [0.4, 0.62], [0.45, 0.86], [0.5, 1], [0.53, 0.97], [0.56, 0.86], [0.6, 0.7], [0.66, 0.55], [0.75, 0.36], [0.88, 0.18], [1, 0]],
   },
   {
-    name: 'Aconcagua', country: 'Argentina', route: 'Normal Route', startM: 2950, summitM: 6961, aspect: 1.25, snow: 0.6,
+    // Aconcagua
+    country: 'Argentina', aspect: 1.25, snow: 0.6,
     outline: [[0, 0], [0.15, 0.3], [0.3, 0.6], [0.4, 0.82], [0.46, 0.96], [0.5, 1], [0.55, 0.97], [0.6, 0.98], [0.66, 0.88], [0.76, 0.62], [0.88, 0.32], [1, 0]],
   },
   {
-    name: 'Denali', country: 'USA', route: 'West Buttress', startM: 2200, summitM: 6190, aspect: 1.45, snow: 0.3,
+    // Denali
+    country: 'USA', aspect: 1.45, snow: 0.3,
     // Huge massif with twin summits.
     outline: [[0, 0], [0.1, 0.25], [0.22, 0.55], [0.32, 0.78], [0.4, 0.92], [0.46, 1], [0.52, 0.96], [0.58, 0.97], [0.66, 0.86], [0.74, 0.72], [0.82, 0.52], [0.92, 0.25], [1, 0]],
   },
   {
-    name: 'K2', country: 'Pakistan / China', route: 'Abruzzi Spur', startM: 5000, summitM: 8611, aspect: 0.85, snow: 0.45,
+    // K2
+    country: 'Pakistan / China', aspect: 0.85, snow: 0.45,
     // Steep, nearly symmetric pyramid.
     outline: [[0, 0], [0.15, 0.18], [0.28, 0.38], [0.36, 0.58], [0.42, 0.78], [0.47, 0.94], [0.5, 1], [0.54, 0.94], [0.6, 0.76], [0.66, 0.58], [0.74, 0.4], [0.86, 0.2], [1, 0]],
   },
   {
-    name: 'Mount Everest', country: 'Nepal / China', route: 'Southeast Ridge', startM: 5364, summitM: 8849, aspect: 0.95, snow: 0.5,
+    // Mount Everest
+    country: 'Nepal / China', aspect: 0.95, snow: 0.5,
     // Summit pyramid, with the Lhotse ridge to the right.
     outline: [[0, 0], [0.1, 0.22], [0.22, 0.42], [0.3, 0.6], [0.36, 0.78], [0.4, 0.92], [0.43, 1], [0.47, 0.9], [0.52, 0.76], [0.58, 0.72], [0.64, 0.8], [0.68, 0.88], [0.72, 0.78], [0.8, 0.55], [0.9, 0.3], [1, 0]],
   },

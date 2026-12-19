@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './seed';
+import { seed, watchErrors } from './seed';
 
 // A bot plays each built mountain up and back down through the real scenes, so a balance change
 // that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
@@ -29,9 +29,7 @@ const PLANS: Plan[] = [
 ];
 
 async function openGame(page: Page, save: object): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const errors = watchErrors(page);
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
   await seed(page, save);
@@ -179,6 +177,13 @@ test('after 15 minutes the screen has dimmed and the game says goodnight, or wai
   expect(await run(120)).toMatchObject({ goodnight: true });
   await page.keyboard.press('Space');
   expect(await run(5)).toMatchObject({ title: true });
+  // The next climb starts clean: a goodnight card left behind would block the bag and the pause menu.
+  await page.evaluate(() => {
+    const g = (window as any).__game;
+    const climb = g.scene.getScene('Climb');
+    g.scene.getScene('Title').scene.start('Climb', { weather: climb.days[0], mountainId: 'fuji' });
+  });
+  expect(await run(5)).toMatchObject({ asked: false, paused: false });
   expect(errors).toEqual([]);
 });
 

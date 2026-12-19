@@ -1,14 +1,13 @@
 import Phaser from 'phaser';
-import { drawHiker, HIKERS, type HikerDef } from '../art/hiker';
+import { drawHiker, HIKERS, STANDING, type HikerDef } from '../art/hiker';
 import { drawCounter, drawDoor, drawRoom, drawTable, type RoomPlan } from '../art/hut';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { CONSUMABLES } from '../game/items';
-import { text } from '../ui/widgets';
+import { isPhone, text, VIEW_W } from '../ui/widgets';
 
 export type Spot = 'leftDoor' | 'rightDoor' | 'counter' | 'table' | 'beds';
 
-const VIEW_W = 1280;
 const FLOOR = 492;
 const CEILING = 96;
 const DOOR_W = 44;
@@ -45,7 +44,7 @@ export class HutInterior {
 
   constructor(
     scene: Phaser.Scene,
-    private readonly o: { def: HikerDef; twoDoors: boolean; fromRight: boolean; width: number; phone: boolean; onUse: () => void },
+    private readonly o: { def: HikerDef; twoDoors: boolean; fromRight: boolean; width: number; onUse: () => void },
   ) {
     const dx = (o.width - VIEW_W) / 2;
     this.c = scene.add.container(dx, 0).setScrollFactor(0).setDepth(95);
@@ -62,7 +61,7 @@ export class HutInterior {
 
     const person = (def: HikerDef, x: number, y: number, flip: number, pose: { sitting?: boolean; asleep?: boolean }) => {
       const g = scene.add.graphics();
-      drawHiker(g, def, { phase: 0, move: 0, airborne: false, vy: 0, ...pose });
+      drawHiker(g, def, { ...STANDING, ...pose });
       this.c.add(g.setPosition(x, y).setScale(flip * def.scale, def.scale));
     };
     // The keeper goes in before the counter, so stands behind it, on a step: shown from the chest up, feet out of sight.
@@ -79,7 +78,8 @@ export class HutInterior {
     this.hiker = scene.add.graphics();
     this.c.add(this.hiker);
     // Its own scroll factor too: the container's doesn't reach a Text's click area.
-    this.prompt = text(scene, 0, 0, '', o.phone ? 20 : 14, PAL.deep, '600').setOrigin(0.5, 1).setPadding(o.phone ? 24 : 10).setScrollFactor(0).setInteractive({ cursor: 'pointer' });
+    const phone = isPhone(scene);
+    this.prompt = text(scene, 0, 0, '', phone ? 20 : 14, PAL.deep, '600').setOrigin(0.5, 1).setPadding(phone ? 24 : 10).setScrollFactor(0).setInteractive({ cursor: 'pointer' });
     this.prompt.on('pointerup', () => o.onUse());
     this.c.add(this.prompt);
     this.draw();
@@ -118,7 +118,7 @@ export class HutInterior {
     this.seated = true;
     this.setPrompt(undefined);
     const [x, y] = asleep ? [SPOTS.beds - 50, FLOOR - LOWER_DECK] : [SPOTS.table, FLOOR - SEAT];
-    drawHiker(this.hiker, this.o.def, { phase: 0, move: 0, airborne: false, vy: 0, sitting: true, asleep });
+    drawHiker(this.hiker, this.o.def, { ...STANDING, sitting: true, asleep });
     this.hiker.setPosition(x, y).setScale(this.o.def.scale, this.o.def.scale);
   }
 
@@ -132,7 +132,7 @@ export class HutInterior {
   }
 
   private draw(): void {
-    drawHiker(this.hiker, this.o.def, { phase: this.phase, move: this.move, airborne: false, vy: 0 });
+    drawHiker(this.hiker, this.o.def, { ...STANDING, phase: this.phase, move: this.move });
     this.hiker.setPosition(this.x, FLOOR).setScale(this.facing * this.o.def.scale, this.o.def.scale);
   }
 }

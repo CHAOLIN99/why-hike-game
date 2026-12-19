@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './seed';
+import { seed, step, watchErrors } from './seed';
 
 // On a tablet there is no keyboard: every action in a climb must work by touch.
 // Taps go through the real touch screen; like the other tests, the game loop is
@@ -12,20 +12,9 @@ const climb = (page: Page) =>
     return { x: s.x, grounded: s.grounded, hunger: s.body.hunger, resting: s.resting, paused: s.paused, inRoom: !!s.room };
   });
 
-/** Advance the game `frames` frames, then draw one. */
-const step = (page: Page, frames = 1) =>
-  page.evaluate((frames) => {
-    const g = (window as any).__game;
-    (window as any).__t ??= performance.now();
-    for (let i = 0; i < frames; i++) g.scene.update(((window as any).__t += 40), 40);
-    g.step(((window as any).__t += 40), 40);
-  }, frames);
-
 test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter a hut', async ({ page }) => {
   test.setTimeout(120_000);
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const errors = watchErrors(page);
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
   await seed(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [], muted: false });
@@ -162,9 +151,7 @@ const enterStop = async (page: Page, i: number) => {
 
 test('touch only: every control from the title to a hut, a camp, an event and the result', async ({ page }) => {
   test.setTimeout(180_000);
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const errors = watchErrors(page);
   await page.goto('/');
   // Fuji already summited, so Kilimanjaro is open and Mont Blanc is the first locked peak.
   await expect.poll(() => active(page, 'Title')).toBe(true);

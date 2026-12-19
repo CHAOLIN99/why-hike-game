@@ -1,16 +1,14 @@
 import Phaser from 'phaser';
-import { drawHiker, HIKERS } from '../art/hiker';
+import { drawHiker, HIKERS, STANDING } from '../art/hiker';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
 import { drawPeak, PEAKS } from '../art/peaks';
-import { CONSUMABLES, fits, ITEMS, packCapacity, packWeight, shopItems, wear, type ItemId } from '../game/items';
+import { carried, fits, ITEMS, packCapacity, packWeight, shopItems, wear, wornGear, type ItemId } from '../game/items';
 import { save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
-import { button, card, centre, coins, keyHint, meter, text } from '../ui/widgets';
-
-const VIEW_W = 1280;
+import { button, card, centre, coins, keyHint, meter, metres, text, VIEW_W } from '../ui/widgets';
 
 type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 
@@ -68,7 +66,7 @@ export class BaseCampScene extends Phaser.Scene {
 
     add(text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600'));
     const m = mountain(save.mountain);
-    add(text(this, 40, 66, `Base camp · ${m.name}, ${m.startName}, ${m.startM.toLocaleString('en-US')} m`, 15, PAL.muted));
+    add(text(this, 40, 66, `Base camp · ${m.name}, ${m.startName}, ${metres(m.startM)}`, 15, PAL.muted));
     add(text(this, VIEW_W - 40, 34, coins(save.coins), 18, PAL.deep, '600').setOrigin(1, 0));
 
     this.renderHikers(add);
@@ -89,38 +87,34 @@ export class BaseCampScene extends Phaser.Scene {
 
   /** One mountain at a time, in climbing order: browse with the arrows; an open one becomes the next climb. */
   private renderPeaks(add: Add): void {
-    const order = [...MOUNTAINS].sort((a, b) => a.peak - b.peak);
-    const i = order.findIndex((m) => m.id === this.viewing);
-    const m = order[i];
+    const i = MOUNTAINS.findIndex((m) => m.id === this.viewing);
+    const m = MOUNTAINS[i];
     const p = PEAKS[m.peak];
     const open = isUnlocked(m, save.summits);
     const x = 40;
     const y = 604;
     add(card(this, x, y, 780, 72));
     add(button(this, x + 12, y + 18, 40, 36, '‹', () => this.browse(-1), { enabled: i > 0 }));
-    add(button(this, x + 728, y + 18, 40, 36, '›', () => this.browse(1), { enabled: i < order.length - 1 }));
+    add(button(this, x + 728, y + 18, 40, 36, '›', () => this.browse(1), { enabled: i < MOUNTAINS.length - 1 }));
     add(drawPeak(this, p, 36).setScrollFactor(1).setPosition(x + 140, y + 60).setAlpha(open ? 1 : 0.5));
     add(text(this, x + 190, y + 14, m.name, 17, PAL.deep, '600').setAlpha(open ? 1 : 0.55));
-    add(text(this, x + 190, y + 40, `${p.summitM.toLocaleString('en-US')} m · ${p.country} · ${m.route}`, 13, PAL.muted));
+    add(text(this, x + 190, y + 40, `${metres(m.summitM)} · ${p.country} · ${m.route}`, 13, PAL.muted));
     const status = !open ? `Locked: summit ${mountain(m.unlockAfter!).name} first` : save.summits.includes(m.name) ? 'Summited' : 'Not yet summited';
     add(text(this, x + 712, y + 14, status, 13, open ? PAL.deep : PAL.muted, '600').setOrigin(1, 0));
     // Where this mountain sits in the climb order: filled dots are summits, the ringed one is shown.
     const g = add(this.add.graphics());
-    order.forEach((o, k) => {
-      const dx = x + 712 - (order.length - 1 - k) * 16;
+    MOUNTAINS.forEach((o, k) => {
+      const dx = x + 712 - (MOUNTAINS.length - 1 - k) * 16;
       g.fillStyle(save.summits.includes(o.name) ? PAL.steel : PAL.card, 1).fillCircle(dx, y + 50, 4);
       g.lineStyle(k === i ? 2 : 1, k === i ? PAL.deep : PAL.sky, 1).strokeCircle(dx, y + 50, k === i ? 6 : 4);
     });
   }
 
   private browse(step: number): void {
-    const order = [...MOUNTAINS].sort((a, b) => a.peak - b.peak);
-    const next = order[order.findIndex((m) => m.id === this.viewing) + step];
+    const next = MOUNTAINS[MOUNTAINS.findIndex((m) => m.id === this.viewing) + step];
     if (!next) return;
     this.viewing = next.id;
-    if (isUnlocked(next, save.summits)) {
-      save.mountain = next.id;
-    }
+    if (isUnlocked(next, save.summits)) save.mountain = next.id;
     this.render();
   }
 
@@ -132,7 +126,7 @@ export class BaseCampScene extends Phaser.Scene {
       const selected = save.hiker === i;
       add(card(this, x, y, 320, 100, selected));
       const g = add(this.add.graphics());
-      drawHiker(g, h, { phase: 0, move: 0, airborne: false, vy: 0 });
+      drawHiker(g, h, STANDING);
       g.setPosition(x + 44, y + 86).setScale(h.scale);
       add(text(this, x + 90, y + 20, h.name, 16, PAL.deep, '600'));
       add(text(this, x + 90, y + 46, `+ ${h.perk}`, 13, PAL.muted));
@@ -181,13 +175,11 @@ export class BaseCampScene extends Phaser.Scene {
     add(text(this, x, 110, 'Your pack', 17, PAL.deep, '600'));
     add(card(this, x, 140, 380, 250));
 
-    const lines = CONSUMABLES.filter((id) => (save.pack[id] ?? 0) > 0).map((id) => `${ITEMS[id].name} × ${save.pack[id]}`);
-    // Short names, wrapped: with every piece of gear the full names run off the screen.
-    const gear = save.gear.map((id) => ITEMS[id].short);
+    const lines = carried(save.pack).map((id) => `${ITEMS[id].name} × ${save.pack[id]}`);
     // Two columns, so every kind of food, drink and medicine fits above the gear line.
     add(text(this, x + 20, 156, lines.length ? lines.slice(0, 3).join('\n') : 'Nothing to eat or drink yet.', 14, PAL.deep).setLineSpacing(6));
     add(text(this, x + 190, 156, lines.slice(3).join('\n'), 14, PAL.deep).setLineSpacing(6));
-    add(text(this, x + 20, 280, gear.length ? `Wearing: ${gear.join(', ')}` : 'No extra gear.', 13, PAL.muted).setWordWrapWidth(340));
+    add(text(this, x + 20, 280, wornGear(save.gear), 13, PAL.muted).setWordWrapWidth(340));
 
     const kg = packWeight(save.pack, save.gear);
     const cap = packCapacity(trait, save.gear);

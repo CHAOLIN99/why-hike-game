@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { drawHiker, type HikerDef } from '../art/hiker';
+import { drawHiker, STANDING, type HikerDef } from '../art/hiker';
 import { drawBird, drawIce, drawPlant, drawRock, drawTree } from '../art/nature';
 import { mulberry32 } from '../art/noise';
 import { PAL } from '../art/palette';
@@ -30,7 +30,7 @@ export interface TrailWorld {
 }
 
 interface Npc {
-  def: HikerDef;
+  look: Pick<HikerDef, 'fur' | 'scale'>;
   gfx: Phaser.GameObjects.Graphics;
   bubble: Phaser.GameObjects.Text;
   x: number;
@@ -110,16 +110,8 @@ export class TrailLife {
   }
 
   private makeNpc(x: number): Npc {
-    const def: HikerDef = {
-      name: 'hiker',
-      trait: 'warm',
-      perk: '',
-      drawback: '',
-      fur: Math.floor(Math.random() * 4) as HikerDef['fur'],
-      scale: 0.9 + Math.random() * 0.16,
-    };
     return {
-      def,
+      look: { fur: Math.floor(Math.random() * 4) as HikerDef['fur'], scale: 0.9 + Math.random() * 0.16 },
       gfx: this.scene.add.graphics().setDepth(9).setAlpha(0.8),
       bubble: text(this.scene, 0, 0, '', 12, PAL.deep, '600').setOrigin(0.5, 1).setDepth(11).setVisible(false),
       x,
@@ -178,9 +170,9 @@ export class TrailLife {
     n.bubbleLeft -= dt;
     if (onScreen) {
       const resting = n.restLeft > 0;
-      drawHiker(n.gfx, n.def, { phase: n.phase, move: resting ? 0 : 1, airborne: false, vy: 0, sitting: resting });
+      drawHiker(n.gfx, n.look, { ...STANDING, phase: n.phase, move: resting ? 0 : 1, sitting: resting });
       const y = world.groundY(n.x);
-      n.gfx.setPosition(n.x, y).setScale(n.dir * n.def.scale, n.def.scale);
+      n.gfx.setPosition(n.x, y).setScale(n.dir * n.look.scale, n.look.scale);
       if (Math.abs(n.x - playerX) < 70 && n.talkCooldown <= 0) {
         const lines = n.dir === 1 ? world.greetings.up : world.greetings.down;
         n.bubble.setText(lines[Math.floor(Math.random() * lines.length)]);

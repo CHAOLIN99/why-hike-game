@@ -70,6 +70,9 @@ export const OVERHEAT = 85;
 /** Walking speed multiplier from cold: shivering hands and stiff legs. */
 export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
 
+/** Body temperature in a hut or tent. */
+const SHELTERED = 50;
+
 /**
  * The body temperature the hiker drifts towards: a mild day on the trail is 60. Thin cold
  * air takes 0.6 per 100 m above 2,000 m, night 15, wet clothes 15, wind chill 15, falling
@@ -78,8 +81,6 @@ export const warmthSpeed = (warmth: number) => (warmth < SHIVER ? 0.9 : 1);
  * trail in it you overheat; the warm hiker holds 10 more out of the sun. In a hut or tent
  * you are comfortable.
  */
-const SHELTERED = 50;
-
 export function warmthTarget(c: Pick<Conditions, 'activity' | 'hot' | 'night' | 'wind' | 'snow' | 'layers' | 'sheltered' | 'altitudeM' | 'trait'>, wet: number): number {
   if (c.sheltered) return SHELTERED;
   const effort = { sleep: 0, rest: -5, stand: -5, walk: 0, climb: 10, sprint: 15 }[c.activity];
@@ -241,6 +242,11 @@ export function applyEffect(b: Body, e: Effect, trait: Trait): Body {
   };
 }
 
+/** Out of the weather, standing still. */
+const INDOORS = { gainM: 0, rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false };
+
+const restFor = (b: Body, minutes: number, trait: Trait, altitudeM: number): Body => tickBody(b, { ...INDOORS, dtSec: minutes / GAME_MIN_PER_SEC, activity: 'rest', altitudeM, trait });
+
 /** Minutes a rest inside a mountain hut takes, and the health it gives on top of resting. */
 export const HUT_REST_MIN = 30;
 const HUT_HEAL = 20;
@@ -264,7 +270,7 @@ export function warmIndoors(b: Body, sec: number): Body {
  */
 export function restInHut(b: Body, trait: Trait, altitudeM: number, minutes = HUT_REST_MIN): Body {
   const share = Math.min(minutes / HUT_REST_MIN, 1);
-  const after = tickBody(b, { dtSec: minutes / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
+  const after = restFor(b, minutes, trait, altitudeM);
   const heal = fedAndWatered(after.hunger, after.thirst) ? HUT_HEAL * share : 0;
   const top = maxStamina(after, trait);
   return {
@@ -277,12 +283,14 @@ export function restInHut(b: Body, trait: Trait, altitudeM: number, minutes = HU
 
 /** Time stopped on the trail (helping someone, taking in a view): food and water still drain, at the resting rate. */
 export function stopFor(b: Body, minutes: number, trait: Trait, altitudeM: number): Body {
-  const after = tickBody(b, { dtSec: minutes / GAME_MIN_PER_SEC, gainM: 0, activity: 'rest', rain: false, snow: false, wind: false, jacket: true, hot: false, cold: false, night: false, layers: false, sheltered: true, boots: false, altitudeM, trait });
+  const after = restFor(b, minutes, trait, altitudeM);
   return { ...b, hunger: after.hunger, thirst: after.thirst };
 }
 
 /** When a night's sleep ends. */
 export const WAKE_HOUR = 6;
+/** The next 06:00 after `minutes`. */
+export const wakeAt = (minutes: number): number => (Math.floor((minutes - WAKE_HOUR * 60) / 1440) + 1) * 1440 + WAKE_HOUR * 60;
 /** Dinner time: with meals, an earlier bedtime is fed and watered as if the night began here. */
 const EVENING_HOUR = 18;
 const NIGHT_HEAL = 30;
@@ -302,23 +310,15 @@ const BREAKFAST = 30;
  */
 export function sleepAtStop(b: Body, c: { trait: Trait; sleepM: number; dayMaxM: number; minutes: number; meals: boolean }): { body: Body; minutes: number } {
   const day = Math.floor(c.minutes / 1440);
-  const wake = (c.minutes % 1440 < WAKE_HOUR * 60 ? day : day + 1) * 1440 + WAKE_HOUR * 60;
+  const wake = wakeAt(c.minutes);
   const fed = c.meals ? { ...b, hunger: clamp(b.hunger + DINNER), thirst: clamp(b.thirst + DINNER) } : b;
   const bedtime = c.meals && c.minutes % 1440 >= WAKE_HOUR * 60 ? Math.max(c.minutes, day * 1440 + EVENING_HOUR * 60) : c.minutes;
   const night = tickBody(fed, {
+    ...INDOORS,
     dtSec: (wake - bedtime) / GAME_MIN_PER_SEC,
-    gainM: 0,
     activity: 'sleep',
-    rain: false,
-    snow: false,
-    wind: false,
-    jacket: true,
-    hot: false,
     cold: true,
     night: true,
-    layers: false,
-    sheltered: true,
-    boots: false,
     // The night's effect on altitude sickness is decided below, not accumulated hour by hour.
     altitudeM: Math.min(c.sleepM, b.ceilingM),
     trait: c.trait,
