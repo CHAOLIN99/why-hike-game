@@ -118,10 +118,18 @@ const climbState = (page: Page) =>
     const b = s.body;
     return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, inRoom: !!s.room, staying: !!s.stay, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
   });
-/** Inside a hut, hold a finger to the right of the hiker until they stand at `spot`. */
+/** Inside a hut, hold a finger to the right of the hiker until they stand at `spot`. Drawn only on arrival: CI draws each frame slowly. */
 const walkInHut = async (page: Page, cdp: any, spot: string) => {
-  for (let i = 0; i < 400 && (await page.evaluate(() => (window as any).__game.scene.getScene('Climb').room.ui.spot())) !== spot; i++) await hold(page, cdp, [{ x: 1270, y: 300 }], 2);
-  expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').room.ui.spot())).toBe(spot);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 1270, y: 300 }] });
+  const reached = await page.evaluate((spot) => {
+    const g = (window as any).__game;
+    const { ui } = g.scene.getScene('Climb').room;
+    for (let i = 0; i < 800 && ui.spot() !== spot; i++) g.scene.update(((window as any).__t += 40), 40);
+    return ui.spot();
+  }, spot);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await step(page, 1);
+  expect(reached).toBe(spot);
 };
 /** Hold fingers at the given points for `frames` frames, then lift them all. */
 const hold = async (page: Page, cdp: any, points: { x: number; y: number }[], frames: number) => {
