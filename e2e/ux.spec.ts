@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed } from './seed';
+import { seed, watchErrors } from './seed';
 
 // Every mountain should look and read the same way: no text running off the screen or
 // out of its panel, no two labels on top of each other. For each mountain this walks
@@ -59,13 +59,11 @@ const step = (page: Page, frames = 1, keys: { D?: boolean; A?: boolean } = {}) =
 for (const id of MOUNTAINS) {
   test(`${id}: every screen reads cleanly`, async ({ page }) => {
     test.setTimeout(120_000);
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    const errors = watchErrors(page);
     const shot = (name: string) => page.screenshot({ path: `test-results/ux-${id}-${name}.png` });
 
     await page.goto('/');
-    // Every gear item owned so the shop shows "Owned" rows, and a full pack.
+    // Every gear item owned and a full pack.
     const gear = ['rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen', 'expeditionPack'];
     await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
     await seed(page, { coins: 5000, hiker: 0, summits: ALL_SUMMITS, mountain: id, gear, pack: { riceBall: 4, energyBar: 2, water: 3, sportsDrink: 2, firstAid: 2, meds: 1 } });

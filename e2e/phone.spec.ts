@@ -1,17 +1,10 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { step, watchErrors } from './seed';
 
 // A phone draws the 1280×720 game at about 0.6 scale: the climb's controls must
 // still be a thumb's width, and no label may ask for a key the phone lacks.
 const { defaultBrowserType: _, ...iphone } = devices['iPhone 13 landscape'];
 test.use(iphone);
-
-const step = (page: Page, frames = 1) =>
-  page.evaluate((frames) => {
-    const g = (window as any).__game;
-    (window as any).__t ??= performance.now();
-    for (let i = 0; i < frames; i++) g.scene.update(((window as any).__t += 40), 40);
-    g.step(((window as any).__t += 40), 40);
-  }, frames);
 
 /** Where a point given in game pixels is on the page. */
 const onPage = (page: Page, x: number, y: number) =>
@@ -57,8 +50,7 @@ const texts = (page: Page, scene: string) =>
 
 test('phone: upright asks to turn, sideways has thumb-sized controls and no key letters', async ({ page }) => {
   test.setTimeout(90_000);
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  const errors = watchErrors(page);
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('/');
   await expect(page.getByText('Turn your phone sideways to play')).toBeVisible();

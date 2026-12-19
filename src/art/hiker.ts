@@ -34,6 +34,8 @@ export interface Pose {
   asleep?: boolean;
 }
 
+export const STANDING: Pose = { phase: 0, move: 0, airborne: false, vy: 0 };
+
 interface P {
   x: number;
   y: number;
@@ -107,7 +109,7 @@ function marks(g: Phaser.GameObjects.Graphics, c: P, spots: [number, number][], 
 }
 
 /** Draws the hiker with its feet at (0,0), facing right. Flip with scaleX = -1. */
-export function drawHiker(g: Phaser.GameObjects.Graphics, def: HikerDef, pose: Pose): void {
+export function drawHiker(g: Phaser.GameObjects.Graphics, def: Pick<HikerDef, 'fur'>, pose: Pose): void {
   g.clear();
   const m = pose.move;
   const ink = PAL.deep;

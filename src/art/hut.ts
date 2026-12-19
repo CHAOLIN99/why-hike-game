@@ -68,7 +68,7 @@ export function drawRoom(g: Phaser.GameObjects.Graphics, p: RoomPlan): void {
     g.strokeRect(wx - 50, 150, 100, 80);
     g.lineBetween(wx, 150, wx, 230);
   }
-  // The floor runs on down behind the HUD strip, so no gap shows on a tall screen.
+  // The floor runs on past the bottom, so no gap shows on a tall screen.
   g.fillStyle(PAL.sky, 1);
   g.fillRect(left, floor, right - left, 400);
   g.lineStyle(2, PAL.steel, 1);

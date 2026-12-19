@@ -41,8 +41,6 @@ export interface Mountain {
   summitM: number;
   worldW: number;
   summitX: number;
-  /** Vertical px per metre climbed. */
-  pxPerM: number;
   /** Coins for reaching the top, scaled by the share of the climb completed; plus the summit bonus. */
   baseCoins: number;
   summitBonus: number;
@@ -83,7 +81,6 @@ const FUJI: Mountain = {
   summitM: 3776,
   worldW: 20000,
   summitX: 19700,
-  pxPerM: 0.9,
   baseCoins: 120,
   summitBonus: 80,
   // Larch and pine thin out just above the 5th Station; low shrubs reach a little higher.
@@ -128,7 +125,6 @@ const KILIMANJARO: Mountain = {
   summitM: 5895,
   worldW: 42000,
   summitX: 41500,
-  pxPerM: 0.9,
   baseCoins: 300,
   summitBonus: 200,
   // Rainforest gives way to heath and moorland around 2,800 m; little grows above 4,000 m.
@@ -182,7 +178,6 @@ const MONT_BLANC: Mountain = {
   summitM: 4806,
   worldW: 28300,
   summitX: 28000,
-  pxPerM: 0.9,
   baseCoins: 250,
   summitBonus: 180,
   // The tram stops above the Chamonix treeline; only low alpine shrubs grow around it.
@@ -233,7 +228,6 @@ const MATTERHORN: Mountain = {
   summitM: 4478,
   worldW: 13100,
   summitX: 12800,
-  pxPerM: 0.9,
   baseCoins: 300,
   summitBonus: 250,
   // Above Zermatt the larches end around 2,300 m; only low shrubs and grass around Schwarzsee.
@@ -280,7 +274,6 @@ const ACONCAGUA: Mountain = {
   summitM: 6961,
   worldW: 31300,
   summitX: 31000,
-  pxPerM: 0.9,
   baseCoins: 400,
   summitBonus: 300,
   // A dry Andean valley: no trees at all, and low steppe shrubs only near the trailhead.
@@ -333,7 +326,6 @@ const DENALI: Mountain = {
   summitM: 6190,
   worldW: 29300,
   summitX: 29000,
-  pxPerM: 0.9,
   baseCoins: 400,
   summitBonus: 300,
   // Nothing grows on the glacier.
@@ -384,7 +376,6 @@ const K2: Mountain = {
   summitM: 8611,
   worldW: 29300,
   summitX: 29000,
-  pxPerM: 0.9,
   baseCoins: 600,
   summitBonus: 500,
   treelineM: 0,
@@ -440,7 +431,6 @@ const EVEREST: Mountain = {
   summitM: 8849,
   worldW: 26300,
   summitX: 26000,
-  pxPerM: 0.9,
   baseCoins: 800,
   summitBonus: 800,
   treelineM: 0,
@@ -476,6 +466,7 @@ const EVEREST: Mountain = {
   acclimatizedM: 5964,
 };
 
+/** In climbing order. */
 export const MOUNTAINS: Mountain[] = [FUJI, KILIMANJARO, MONT_BLANC, MATTERHORN, ACONCAGUA, DENALI, K2, EVEREST];
 
 /** Where the descent ends: the highest hut or camp, as real summit days end there. */

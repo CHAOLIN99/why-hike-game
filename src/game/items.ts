@@ -15,8 +15,8 @@ export interface Effect {
 
 export interface Item {
   name: string;
-  /** Short label for the hotbar. */
-  short: string;
+  /** A shorter name for the list of worn gear. */
+  short?: string;
   price: number;
   /** kg */
   weight: number;
@@ -34,25 +34,25 @@ export interface Item {
 }
 
 export const ITEMS: Record<ItemId, Item> = {
-  riceBall: { name: 'Rice ball', short: 'Rice ball', price: 15, weight: 0.2, kind: 'consumable', use: 'eat', desc: 'Food +35', effect: { hunger: 35 }, verb: 'Ate a rice ball' },
-  energyBar: { name: 'Energy bar', short: 'Bar', price: 10, weight: 0.1, kind: 'consumable', use: 'eat', desc: 'Food +15 · Stamina +10', effect: { hunger: 15, stamina: 10 }, verb: 'Ate an energy bar' },
-  water: { name: 'Water, 1 L', short: 'Water', price: 12, weight: 1.0, kind: 'consumable', use: 'drink', desc: 'Water +45', effect: { thirst: 45 }, verb: 'Drank some water' },
-  sportsDrink: { name: 'Sports drink', short: 'Sports drink', price: 18, weight: 0.6, kind: 'consumable', use: 'drink', desc: 'Water +30 · Stamina +20', effect: { thirst: 30, stamina: 20 }, verb: 'Drank a sports drink' },
-  firstAid: { name: 'First-aid kit', short: 'First aid', price: 30, weight: 0.3, kind: 'consumable', use: 'heal', desc: 'Health +40', effect: { health: 40 }, verb: 'Used a first-aid kit' },
+  riceBall: { name: 'Rice ball', price: 15, weight: 0.2, kind: 'consumable', use: 'eat', desc: 'Food +35', effect: { hunger: 35 }, verb: 'Ate a rice ball' },
+  energyBar: { name: 'Energy bar', price: 10, weight: 0.1, kind: 'consumable', use: 'eat', desc: 'Food +15 · Stamina +10', effect: { hunger: 15, stamina: 10 }, verb: 'Ate an energy bar' },
+  water: { name: 'Water, 1 L', price: 12, weight: 1.0, kind: 'consumable', use: 'drink', desc: 'Water +45', effect: { thirst: 45 }, verb: 'Drank some water' },
+  sportsDrink: { name: 'Sports drink', price: 18, weight: 0.6, kind: 'consumable', use: 'drink', desc: 'Water +30 · Stamina +20', effect: { thirst: 30, stamina: 20 }, verb: 'Drank a sports drink' },
+  firstAid: { name: 'First-aid kit', price: 30, weight: 0.3, kind: 'consumable', use: 'heal', desc: 'Health +40', effect: { health: 40 }, verb: 'Used a first-aid kit' },
   // Dexamethasone eases the symptoms for a while but does not acclimatize you: only going down cures.
-  meds: { name: 'Altitude medicine', short: 'Medicine', price: 50, weight: 0.05, kind: 'consumable', use: 'meds', desc: 'Altitude sickness eased, not cured', effect: { ams: 0.4 }, verb: 'Took altitude medicine' },
-  rainJacket: { name: 'Rain jacket', short: 'Rain jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
+  meds: { name: 'Altitude medicine', price: 50, weight: 0.05, kind: 'consumable', use: 'meds', desc: 'Altitude sickness eased, not cured', effect: { ams: 0.4 }, verb: 'Took altitude medicine' },
+  rainJacket: { name: 'Rain jacket', price: 60, weight: 0.4, kind: 'gear', desc: 'Stay dry in the rain' },
   boots: { name: 'Better boots', short: 'Boots', price: 80, weight: 0, kind: 'gear', desc: 'Faster, sure-footed, half fall damage' },
-  headlamp: { name: 'Headlamp', short: 'Headlamp', price: 40, weight: 0.1, kind: 'gear', desc: 'See the trail after dark' },
+  headlamp: { name: 'Headlamp', price: 40, weight: 0.1, kind: 'gear', desc: 'See the trail after dark' },
   filter: { name: 'Water filter', short: 'Filter', price: 45, weight: 0.3, kind: 'gear', desc: 'Makes stream water safe to drink' },
-  downJacket: { name: 'Down jacket', short: 'Down jacket', price: 90, weight: 0.8, kind: 'gear', desc: 'L puts it on: warm on cold heights' },
+  downJacket: { name: 'Down jacket', price: 90, weight: 0.8, kind: 'gear', desc: 'L puts it on: warm on cold heights' },
   oxygen: { name: 'Oxygen system', short: 'Oxygen', price: 400, weight: 3.0, kind: 'gear', desc: 'Breathe easier above 7,000 m' },
-  trekkingPack: { name: 'Trekking pack', short: 'Trekking pack', price: 70, weight: 1.5, kind: 'gear', desc: 'Carries 15 kg instead of 8', holdsKg: 15 },
-  expeditionPack: { name: 'Expedition pack', short: 'Expedition pack', price: 160, weight: 2.5, kind: 'gear', desc: 'Carries 25 kg instead of 15', holdsKg: 25, replaces: 'trekkingPack' },
+  trekkingPack: { name: 'Trekking pack', price: 70, weight: 1.5, kind: 'gear', desc: 'Carries 15 kg instead of 8', holdsKg: 15 },
+  expeditionPack: { name: 'Expedition pack', price: 160, weight: 2.5, kind: 'gear', desc: 'Carries 25 kg instead of 15', holdsKg: 25, replaces: 'trekkingPack' },
   crampons: { name: 'Crampons & ice axe', short: 'Crampons', price: 150, weight: 1.4, kind: 'gear', desc: 'For glaciers, from Mont Blanc on' },
 };
 
-/** Hotbar order: food first, then drinks, then first aid and medicine. */
+/** Bag and shop order. */
 export const CONSUMABLES: ItemId[] = ['riceBall', 'energyBar', 'water', 'sportsDrink', 'firstAid', 'meds'];
 const SHOP_ORDER: ItemId[] = [...CONSUMABLES, 'rainJacket', 'boots', 'trekkingPack', 'expeditionPack', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen'];
 
@@ -78,6 +78,10 @@ export function packCapacity(trait: Trait, gear: ItemId[]): number {
 }
 
 export type Pack = Partial<Record<ItemId, number>>;
+
+export const carried = (pack: Pack): ItemId[] => CONSUMABLES.filter((id) => (pack[id] ?? 0) > 0);
+
+export const wornGear = (gear: ItemId[]): string => (gear.length ? `Wearing: ${gear.map((id) => ITEMS[id].short ?? ITEMS[id].name).join(', ')}` : 'No extra gear.');
 
 const STAT: Record<Use, keyof Effect> = { eat: 'hunger', drink: 'thirst', heal: 'health', meds: 'ams' };
 

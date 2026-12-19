@@ -5,11 +5,19 @@ import { sound } from '../audio/sound';
 // Keyboard letters on labels mean nothing to someone playing with their fingers.
 export const keyHint = (s: string): string => (matchMedia('(pointer: coarse)').matches ? '' : s);
 
-/** Menu screens are laid out for 1280 px; on a wider screen they sit in the middle. */
-export const centre = (scene: Phaser.Scene): void => void scene.cameras.main.setScroll((1280 - scene.scale.width) / 2, 0);
+export const isTouch = (scene: Phaser.Scene): boolean => scene.sys.game.device.input.touch;
+/** On a phone the whole game is drawn at about half size: text and controls grow to stay readable. */
+export const isPhone = (scene: Phaser.Scene): boolean => isTouch(scene) && Math.min(screen.width, screen.height) < 500;
+
+/** Screens are laid out for this width; on a wider screen (main.ts) menus sit in the middle. */
+export const VIEW_W = 1280;
+export const centre = (scene: Phaser.Scene): void => void scene.cameras.main.setScroll((VIEW_W - scene.scale.width) / 2, 0);
 
 /** "1 coin", "267 coins". */
 export const coins = (n: number): string => `${n} ${n === 1 ? 'coin' : 'coins'}`;
+
+/** "3,776 m". */
+export const metres = (m: number): string => `${Math.round(m).toLocaleString('en-US')} m`;
 
 export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 15, color: number = PAL.deep, weight = '400'): Phaser.GameObjects.Text {
   return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: css(color), fontStyle: weight, resolution: 2 });

@@ -4,7 +4,7 @@ import { sound } from '../audio/sound';
 import { mountain, type MountainId } from '../game/mountains';
 import { payout, type RunResult } from '../game/run';
 import { save } from '../game/save';
-import { button, card, centre, coins, keyHint, text } from '../ui/widgets';
+import { button, card, centre, coins, keyHint, metres, text } from '../ui/widgets';
 
 /** Shows how the climb went, pays out coins once, and returns to base camp. */
 export class ResultScene extends Phaser.Scene {
@@ -32,7 +32,7 @@ export class ResultScene extends Phaser.Scene {
     text(this, 380, 160, title, 24, PAL.deep, '600');
     const hours = Math.floor(r.hours);
     const mins = Math.round((r.hours - hours) * 60);
-    text(this, 380, 200, `Highest point ${r.reachedM.toLocaleString('en-US')} m · ${hours} h ${mins} min on the mountain`, 14, PAL.muted);
+    text(this, 380, 200, `Highest point ${metres(r.reachedM)} · ${hours} h ${mins} min on the mountain`, 14, PAL.muted);
 
     let y = 250;
     for (const [label, amount] of pay.lines) {
