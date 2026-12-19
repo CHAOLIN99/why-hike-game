@@ -9,8 +9,6 @@ export interface Save {
   gear: ItemId[];
   hiker: number;
   summits: string[];
-  /** Best altitude reached per peak name, in metres. */
-  bestM: Record<string, number>;
   runs: number;
   muted: boolean;
   mountain: MountainId;
@@ -20,4 +18,4 @@ export interface Save {
  * The game's state, shared by all scenes. It lives only in memory: nothing is stored
  * on the player's device, so every visit starts fresh with 150 coins.
  */
-export const save: Save = { coins: 150, pack: { water: 1, riceBall: 1 }, gear: [], hiker: 0, summits: [], bestM: {}, runs: 0, muted: false, mountain: 'fuji' };
+export const save: Save = { coins: 150, pack: { water: 1, riceBall: 1 }, gear: [], hiker: 0, summits: [], runs: 0, muted: false, mountain: 'fuji' };

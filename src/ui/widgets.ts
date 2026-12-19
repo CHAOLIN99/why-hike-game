@@ -3,8 +3,9 @@ import { css, FONT, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import type { Mountain } from '../game/mountains';
 
+export const hasKeys = (): boolean => !matchMedia('(pointer: coarse)').matches;
 // Keyboard letters on labels mean nothing to someone playing with their fingers.
-export const keyHint = (s: string): string => (matchMedia('(pointer: coarse)').matches ? '' : s);
+export const keyHint = (s: string): string => (hasKeys() ? s : '');
 
 export const isTouch = (scene: Phaser.Scene): boolean => scene.sys.game.device.input.touch;
 /** On a phone the whole game is drawn at about half size: text and controls grow to stay readable. */
@@ -12,6 +13,7 @@ export const isPhone = (scene: Phaser.Scene): boolean => isTouch(scene) && Math.
 
 /** Screens are laid out for this width; on a wider screen (main.ts) menus sit in the middle. */
 export const VIEW_W = 1280;
+export const VIEW_H = 720;
 export const centre = (scene: Phaser.Scene): void => void scene.cameras.main.setScroll((VIEW_W - scene.scale.width) / 2, 0);
 
 /** "1 coin", "267 coins". */
@@ -20,7 +22,7 @@ export const coins = (n: number): string => `${n} ${n === 1 ? 'coin' : 'coins'}`
 /** "3,776 m". */
 export const metres = (m: number): string => `${Math.round(m).toLocaleString('en-US')} m`;
 
-export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 15, color: number = PAL.deep, weight = '400'): Phaser.GameObjects.Text {
+export function text(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color: number, weight = '400'): Phaser.GameObjects.Text {
   return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: css(color), fontStyle: weight, resolution: 2 });
 }
 
@@ -74,8 +76,8 @@ export function button(
 export const realMountain = (scene: Phaser.Scene, m: Mountain, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container =>
   button(scene, x, y, w, h, `Visit the real ${m.name} ↗`, () => window.open(m.link.url, '_blank', 'noopener'));
 
-/** A labelled pill meter, value 0..1. */
-export function meter(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, value: number, color: number = PAL.steel): void {
+/** A pill-shaped bar, value 0..1. */
+export function meter(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, value: number, color: number): void {
   g.fillStyle(PAL.sky, 0.35);
   g.fillRoundedRect(x, y, w, h, h / 2);
   const v = Phaser.Math.Clamp(value, 0, 1);

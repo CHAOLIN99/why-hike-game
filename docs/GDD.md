@@ -1,6 +1,6 @@
 # Why Hike? — Game Design Doc (living draft)
 
-_Title: Why Hike? · Last updated: 2026-12-14_
+_Last updated: 2026-12-18_
 _Status legend: ✅ locked · 🟡 proposed (open to discussion) · ❓ open question_
 
 ## 1. Pitch
@@ -49,8 +49,7 @@ A 2D side-scrolling survival platformer. You guide a shaggy, big-footed hiker up
 ## 4. Time & pacing 🟡
 - **1 in-game hour = 40 real seconds.** A 12-hour climbing day lasts about 8 minutes.
 - **Hiking pace:** walk 85 px/s, sprint 135 px/s, slower uphill: an unhurried pace, with the game clock slowed to match. The Fuji ascent takes about 7 in-game hours (real: 5–7 h). Without eating, it costs about 70 food and 110 water, so plan on a meal or two and 2 L of water.
-- **Day:** 06:00–18:00. **Night:** 18:00–06:00. Climbing at night needs a headlamp, is darker and colder, and makes falls more likely.
-- **Camping** skips to morning in a short sequence (cook → sleep → wake-up report).
+- **Night:** 18:30–05:00. It is colder, and slower and darker without a headlamp.
 - **Wind-down ✅:** a session is meant to end before sleep, not stretch on. A real-time clock runs while you are on the trail, across climbs (`src/game/winddown.ts`). Over **15 minutes** the screen dims (a deep-green layer over the trail, alpha 0.3 × k², so hardly at first and most near the end; menus stay clear) and the music slows from 8 s to 12 s chords and grows 40% softer. At 15 minutes a card says goodnight: **Goodnight** fades the screen and sound out over 4 s to a dark "Sleep well." screen (the page around the game goes dark too) that asks for nothing but a cognitive shuffle (`src/game/shuffle.ts`): 12 simple, calm things to picture ("a lantern", "a cup of tea", "a fern"), in a random order, each fading in and out over 8 s, then "Close your eyes and keep picturing small, simple things." Picturing a slow string of unrelated things quiets the thinking that keeps people awake; **A few more minutes** asks again 5 minutes later. A tap or key wakes the game back to the title. The run is not paid out: it is bedtime, and coins last only until the page closes anyway.
 - **Climb length:** the tutorial takes 1 day (about 6 min). Mid-tier peaks take 2–3 days (12–20 min). Everest takes about 5 days, with rotations between camps.
 
@@ -62,8 +61,8 @@ All stats run from 0 to 100. **Health never runs out**: it stops at 10 (`HEALTH_
 | Stat | Base drain / in-game hr (walking) | Below 30 | At 0 |
 |---|---|---|---|
 | Hunger | −5 (×2 sprinting, ×0.7 resting), plus −0.025 per metre climbed | Max stamina 85 | Health −10/hr |
-| Thirst | −8 (same effort multipliers), plus −0.035 per metre climbed; all ×1.2 in strong sun, ×1.3 above 3,000 m | Stamina regen ×0.6 | Health −15/hr |
-| Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps | Can't jump or sprint; you drop off walls |
+| Thirst | −8 (same effort multipliers), plus −0.035 per metre climbed; all ×1.4 in strong sun, ×1.3 above 3,000 m | Stamina regen ×0.6 | Health −15/hr |
+| Stamina | spent by actions, regenerates when resting or walking slowly | Shorter jumps (below 20) | Can't jump or sprint |
 | Health | only from damage, illness, or hunger/thirst at 0 | Limping (−20% speed) | Never reached: health stops at 10 |
 
 **Body temperature** (warmth, 0–100) is the fifth meter, comfortable from 35 to 65 (two ticks mark the band in the bag). It drifts toward a target set by the conditions, most of the way in half a game hour:
@@ -82,7 +81,7 @@ Conditions are status effects, not extra bars. Each one has a cause, a symptom y
 | Stomach bug ✅ | Filling bottles at a stream (§10) without a water filter: a 1-in-2 chance | Food and water drain ×2 | A first-aid kit (it has medicine); the water filter prevents it |
 | Hypothermia ✅ | Warmth below 10 (§5) | −10 health/h; shivering below 25 slows you 10% | Warm up: hut, tent, the down jacket, keep moving |
 | Frostbite ✅ | Hypothermia (warmth below 10) | Maximum health −10 per game hour of it (−5 in the better boots), down to 40, for the rest of the climb | Prevention only: the down jacket, shelter, keep moving |
-| Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Headache vignette, stamina regen −50% | Rest, acclimatize, go down; altitude medicine (G) eases it |
+| Altitude sickness (AMS) | Climbing above about 3,000 m too fast | Stamina recovers up to 50% slower, walking up to 30% slower; from 0.7 it costs health (§7) | Rest, acclimatize, go down; altitude medicine (G) eases it |
 | HAPE / HACE (severe) ✅ | Altitude sickness 0.9 or more at 5,000 m or higher | A further −15 health per game hour on top of the sickness drain | Go down at once (below 5,000 m, or below your ceiling so it fades); bottled oxygen above 7,000 m. **Altitude medicine** (G, 50 coins, 0.05 kg; dexamethasone) eases the sickness by 0.4 at once but does not raise the ceiling, so high up it builds back within the hour: it buys time to get down, as it does on real mountains |
 
 ## 7. Altitude & acclimatization ✅ (as built)
@@ -128,7 +127,7 @@ On top of that: rain without a jacket soaks you (stamina recovery ×0.5, chill �
 - **Fuji station huts** (6th–9th): long huts built across the trail and dug into the slope, a row of windows, stones on the roof, a curtained door at each end and a bench. The hut blocks the trail: you stop at its near door and press S to go in, and leaving puts you out of the far door, so you carry on the way you were going (turning back, the upper door of the hut below you is the end of the climb). Inside is a tall room you walk through with A/D or the arrow keys (or a finger held left or right): a counter with the keeper and shelves of goods, a table with chairs, and bunks, with a door at each end (an alpine refuge has one door and an end wall). No game time passes in the room, but you warm up (or cool off) towards comfortable, most of the way in 10 s. S (or tapping the prompt) uses the place you stand at: the doors, the counter and the bunks, so S is the key that sleeps; R is the key that sits, at the table's near chair (S there does nothing, and R elsewhere in the room does nothing); Esc leaves by the nearer door. At the table: **rest** (30 min: dries you, refills stamina, +20 health if not starving or parched, resting-rate food and water drain; the same rest in a tent at a camp); at the counter, **buy supplies at hut prices**, which rise with altitude: price × (1 + (hut m − 2,305) / 650), about 1.1× at the 6th Station and 3× at the 9th. In the bunks, **stay the night** (any time after arriving, except 05:00–06:00; 5 coins at every hut, so a good night is never out of reach): dinner (+50 food and water), sleep until 06:00 (food and water drain at 40% of the walking rate), breakfast (+30), +30 health if fed, full stamina, dry clothes, and acclimatization (§7). Turning in before 18:00 costs no more food and water than a night from 18:00: the hut or crew covers lunch and tea too. Stages end mid-morning, so without this you would wait for hours at every hut or camp, using up water and, high up, getting altitude sick while you wait. The climb then continues as Day 2, with its own weather. The toilet fee is not built.
 - **Each night gives one thing to picture**, "Picture a pine cone…", fading in and out under the clock: the same cognitive shuffle as the goodnight screen, a different thing each night.
 - **Resting and sleeping play out.** The hiker sits on a chair at the table (or at the tent) and the half hour passes on the clock in 20 s, two slow breaths of the breathing guide above them. **Stop resting** (or S, R or Esc) gets up early and keeps that share of the rest: after 15 min, half the drying, stamina refill and healing, and 15 min of food and water. The rest can't be chosen again until this one ends, so rests can't be stacked. A night shows the hiker asleep on a bunk for about 6 s while a clock runs to 06:00, then morning; a night can't be cut short.
-- **Camps** are checkpoints and save points. At camp you sleep, cook, melt snow, sort your pack and read the forecast.
+- **Camps:** rest, sleep for free and refill your bottles (§14).
 - **Random each run:** the weather, events, where water appears, and other hikers. The terrain itself stays the same every run.
 - **The summit ✅ (built):** reaching the flag finishes the climb: a calm ending, with no walk back down. A moment later the result screen pays out, summit bonus included (§12), and the next mountain is unlocked. Turning back before the top (pause menu) is still walked, down to the last hut or camp you passed. The summit photo album is not built.
 
@@ -149,9 +148,9 @@ Short pop-up encounters on the trail that pause the climb until you choose (`src
 - Backpacks have a **weight capacity** ✅: day pack 8 kg (everyone starts with one) · **trekking pack** 15 kg (70 coins, weighs 1.5 kg) · **expedition pack** 25 kg (160 coins, 2.5 kg; you trade in the trekking pack for it, so the shop shows one backpack row: the next one you do not have). The warm hiker carries 20% more in any of them.
 - **A full pack takes nothing more** ✅: the base-camp and hut shops show "Pack full" for anything that would go over capacity (a bigger backpack always fits, since it makes its own room), and on the trail there is no room for a traded litre or a dropped energy bar.
 - **Load above 70%** ✅: you walk at 85% and jump 10% weaker.
-- **Worn gear** (boots, layers, gloves, crampons) goes in equipment slots and counts toward weight.
+- **Worn gear** counts toward weight.
 - **Quick keys ✅:** Q food, E drink, F first aid, G altitude medicine.
-- Food is light vs heavy (energy bar 0.1 kg/+10 hunger vs canned stew 0.5 kg/+35 hunger and warmth). Water is heavy (1 L = 1 kg), so filters and stoves pay off.
+- Food is light (energy bar 0.1 kg, rice ball 0.2 kg); water is heavy (1 L = 1 kg), so refills pay off.
 
 **The real mountain ✅:** a "Visit the real Mount Fuji ↗" button opens the real mountain's official page. It is under the mountain picker at base camp (locked mountains too) and on every result screen, which at the summit follows a moment after the flag. Each page is in the country's own language where the page has one: Fuji, the Ministry of the Environment's Fuji-Hakone-Izu National Park (Japanese); Kilimanjaro, TANAPA (English, the only language its site offers); Mont Blanc, the FFCAM's Goûter hut on the normal route (French); the Matterhorn, Zermatt (German); Aconcagua, Mendoza's Parque Provincial Aconcagua (Spanish); Denali, the US National Park Service; K2, Central Karakoram National Park; Everest, Sagarmatha National Park's Nepali site. The page opens in a new tab only when the button is tapped; the game itself still makes no network calls.
 
@@ -235,8 +234,6 @@ Every hiker can climb every mountain; the perks and drawbacks only change your s
 
 ## 16. Open questions ❓
 1. Exact coin amounts and shop prices (to tune after the vertical slice)
-2. Hiker names
-3. Sound and music direction
 
 ## 17. Phases
 - **Phase 0, decisions** ✅

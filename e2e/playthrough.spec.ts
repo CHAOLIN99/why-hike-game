@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed, step, walkUntil, watchErrors } from './seed';
+import { isActive, seed, standAtDoor, step, walkUntil, watchErrors } from './seed';
 
 // A bot climbs each built mountain through the real scenes, so a balance change
 // that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
@@ -31,14 +31,24 @@ const PLANS: Plan[] = [
 async function openGame(page: Page, save: object): Promise<string[]> {
   const errors = watchErrors(page);
   await page.goto('/');
-  await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await expect.poll(() => isActive(page, 'Title')).toBe(true);
   await seed(page, save);
   await page.keyboard.press('Enter');
-  await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
+  await expect.poll(() => isActive(page, 'BaseCamp')).toBe(true);
   await page.keyboard.press('Enter');
-  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
+  await expect.poll(() => isActive(page, 'Climb')).toBe(true);
   return errors;
 }
+
+/** Presses the button labelled `label` in one of the climb's panels. */
+const press = (page: Page, panel: 'bagUi' | 'hutUi' | 'pauseUi', label: string) =>
+  page.evaluate(
+    ([panel, label]) => {
+      const { list } = (window as any).__game.scene.getScene('Climb')[panel];
+      list.find((o: any) => o.list?.some((t: any) => t.text === label)).emit('pointerup');
+    },
+    [panel, label],
+  );
 
 const savedGame = (page: Page) => page.evaluate(() => (window as any).__save);
 
@@ -138,7 +148,7 @@ for (const plan of PLANS) for (const storms of [false, true]) {
     test.info().annotations.push({ type: 'climb', description: log.join('\n') });
 
     expect(state.health, log.join('\n')).toBeGreaterThan(0);
-    expect(await page.evaluate(() => (window as any).__game.scene.isActive('Result'))).toBe(true);
+    expect(await isActive(page, 'Result')).toBe(true);
     expect((await savedGame(page)).summits).toContain(plan.name);
     // Game logic must stay cheap: a 60 fps frame has about 16 ms in all.
     const meanMs = await page.evaluate(() => (window as any).__logicMs.reduce((a: number, b: number) => a + b, 0) / (window as any).__logicMs.length);
@@ -199,7 +209,7 @@ test('a hiker with nothing to eat or drink slows down but never collapses', asyn
     return s.body.health;
   });
   expect(health).toBe(10);
-  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
+  expect(await isActive(page, 'Climb')).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -231,10 +241,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.press('b');
   await settle();
   expect((await climb()).paused).toBe(true);
-  await page.evaluate(() => {
-    const bag = (window as any).__game.scene.getScene('Climb').bagUi;
-    bag.list.find((o: any) => o.list?.some((t: any) => t.text === 'Drink')).emit('pointerup');
-  });
+  await press(page, 'bagUi', 'Drink');
   await settle();
   expect((await climb()).pack.water).toBe(0);
   await page.keyboard.press('b');
@@ -261,11 +268,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   expect((await climb()).resting).toBe(false);
 
   // Stand at the 6th Station hut door and go in.
-  await page.evaluate(() => {
-    const s = (window as any).__game.scene.getScene('Climb');
-    s.x = s.doors(s.m.stops[0])[0];
-    s.y = s.groundY(s.x);
-  });
+  await standAtDoor(page);
   await settle();
   await page.keyboard.press('s');
   await settle();
@@ -276,10 +279,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await page.keyboard.up('d');
   await page.keyboard.press('s');
   await settle();
-  await page.evaluate(() => {
-    const s = (window as any).__game.scene.getScene('Climb');
-    s.hutUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Buy')).emit('pointerup');
-  });
+  await press(page, 'hutUi', 'Buy');
   expect((await savedGame(page)).coins).toBeLessThan(300);
   // S closes the shop. R does nothing at the counter; at the table's chair S does nothing (S is for the bunks), R sits down to rest, and R again gets up.
   await page.keyboard.press('s');
@@ -323,12 +323,9 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   // Esc pauses, and the pause menu's Exit to title leaves the climb without a reload.
   await page.keyboard.press('Escape');
   await settle();
-  await page.evaluate(() => {
-    const s = (window as any).__game.scene.getScene('Climb');
-    s.pauseUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Exit to title')).emit('pointerup');
-  });
+  await press(page, 'pauseUi', 'Exit to title');
   await settle();
-  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Title'))).toBe(true);
+  expect(await isActive(page, 'Title')).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -345,10 +342,7 @@ test('the bag lists the gear you bought, and the down jacket goes on and off fro
   const before = await bag();
   expect(before.texts).toEqual(expect.arrayContaining(['Gear', 'Better boots', 'Headlamp', 'Down jacket', 'Put on']));
   expect(before.layers).toBe(false);
-  await page.evaluate(() => {
-    const bag = (window as any).__game.scene.getScene('Climb').bagUi;
-    bag.list.find((o: any) => o.list?.some((t: any) => t.text === 'Put on')).emit('pointerup');
-  });
+  await press(page, 'bagUi', 'Put on');
   const after = await bag();
   expect(after.layers).toBe(true);
   expect(after.texts).toContain('Take off');

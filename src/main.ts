@@ -7,16 +7,17 @@ import { ClimbScene } from './scenes/ClimbScene';
 import { GoodnightScene } from './scenes/GoodnightScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
+import { VIEW_H, VIEW_W } from './ui/widgets';
 
 // The game is 720 px tall and as wide as the screen's shape, never narrower than 16:9, so a
 // phone held sideways, or the short, wide frame of an app's viewer, is filled edge to edge.
-const fitWidth = () => Math.max(1280, Math.round((720 * innerWidth) / innerHeight));
+const fitWidth = () => Math.max(VIEW_W, Math.round((VIEW_H * innerWidth) / innerHeight));
 
 const game = new Phaser.Game({
   type: Phaser.AUTO, // WebGL where there is one, else a plain canvas, so no visitor gets a blank page
   parent: 'game',
   width: fitWidth(),
-  height: 720,
+  height: VIEW_H,
   backgroundColor: css(PAL.bg),
   antialias: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -41,7 +42,7 @@ window.addEventListener('resize', () => {
   const w = fitWidth();
   const active = game.scene.getScenes(true);
   if (w === game.scale.width || active.some((s) => s.scene.key === 'Climb')) return;
-  game.scale.setGameSize(w, 720);
+  game.scale.setGameSize(w, VIEW_H);
   for (const s of active) s.scene.restart();
 });
 

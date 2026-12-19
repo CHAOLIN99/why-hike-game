@@ -1,15 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { watchErrors } from './seed';
+import { clearDay, watchErrors } from './seed';
 
 // The game draws to a canvas, so the test reads state through the dev-only window.__game
 // handle and advances the loop by hand, which keeps it independent of frame rate.
-type Scene = { scene: { key: string }; sys: { isActive(): boolean } } & Record<string, unknown>;
-
 const active = (page: Page) =>
-  page.evaluate(() => {
-    const g = (window as unknown as { __game: { scene: { getScenes(active: boolean): Scene[] } } }).__game;
-    return g.scene.getScenes(true).map((s) => s.scene.key);
-  });
+  page.evaluate(() => (window as any).__game.scene.getScenes(true).map((s: any) => s.scene.key));
 
 test('title → base camp → climb → turn back → result pays coins', async ({ page }) => {
   test.setTimeout(120_000); // headless Chromium renders WebGL in software
@@ -17,8 +12,7 @@ test('title → base camp → climb → turn back → result pays coins', async 
 
   await page.goto('/');
   await expect.poll(() => active(page)).toEqual(['Title']);
-  // A clear day: rain, wind or a storm slow the walk, and the distance check below would fail on them.
-  await page.evaluate(() => (window as any).__game.registry.set('weather', { blocks: Array(9).fill('sun'), forecast: Array(9).fill(0), outlook: Array(9).fill('sun') }));
+  await clearDay(page);
   await page.screenshot({ path: 'test-results/0-title.png' });
   await page.keyboard.press('Enter');
   await expect.poll(() => active(page)).toEqual(['BaseCamp']);

@@ -47,7 +47,7 @@ export interface Conditions {
   night: boolean;
   /** Wearing the warm layer (the down jacket). */
   layers: boolean;
-  /** In a hut or tent, or in a sleeping bag: out of the cold. */
+  /** In a hut or tent: out of the cold. */
   sheltered: boolean;
   /** Wearing the better boots. */
   boots: boolean;

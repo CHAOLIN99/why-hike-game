@@ -36,7 +36,6 @@ class Sound {
   private chord = 0;
   /** Seconds per chord: the music slows as the session winds down. */
   private chordS = CHORD_S;
-  muted = false;
 
   start(): void {
     if (this.ctx) {
@@ -46,7 +45,7 @@ class Sound {
     const ctx = new AudioContext();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : MASTER;
+    this.master.gain.value = save.muted ? 0 : MASTER;
     this.master.connect(ctx.destination);
 
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -93,7 +92,6 @@ class Sound {
   }
 
   setMuted(muted: boolean): void {
-    this.muted = muted;
     if (this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : MASTER, this.ctx.currentTime, 0.1);
   }
 

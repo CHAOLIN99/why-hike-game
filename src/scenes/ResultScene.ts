@@ -19,7 +19,6 @@ export class ResultScene extends Phaser.Scene {
     const pay = payout(r, m);
     save.coins += pay.total;
     save.runs += 1;
-    save.bestM[m.name] = Math.max(save.bestM[m.name] ?? 0, r.reachedM);
     if (r.summited && !save.summits.includes(m.name)) save.summits.push(m.name);
 
     this.cameras.main.setBackgroundColor(PAL.bg);

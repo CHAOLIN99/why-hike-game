@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { altAt, hutPrice, turnBackStop, isUnlocked, MOUNTAINS, missingGear, mountain } from '../src/game/mountains';
+import { altAt, hutPrice, turnBackStop, isUnlocked, MOUNTAINS, missingGear, mountain, type Mountain } from '../src/game/mountains';
 import { freshBody, sleepAtStop } from '../src/game/body';
-
-const FUJI = mountain('fuji');
 import { fits, packCapacity, packWeight, pickItem, refillBottles, shopItems, wear } from '../src/game/items';
 import { payout } from '../src/game/run';
 import { BLOCKS, blockAt, rollWeather, weatherHere, weatherSpeed, type Sky } from '../src/game/weather';
+
+const FUJI = mountain('fuji');
+
+/** A night at every camp, checking that none is more than 500 m above what the body is used to. */
+const nightAtEveryCamp = (m: Mountain) => {
+  let body = freshBody(m.acclimatizedM);
+  for (const s of m.stops.filter((st) => st.kind === 'camp')) {
+    expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
+    body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
+  }
+  return body;
+};
 
 describe('Fuji route', () => {
   it('runs from the 5th Station to the crater rim', () => {
@@ -266,12 +276,7 @@ describe('Aconcagua, Normal Route', () => {
   });
 
   it('a night at every camp never sleeps more than 500 m above what the body is used to', () => {
-    let body = freshBody();
-    for (const s of AC.stops) {
-      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
-      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
-    }
-    expect(body.ams).toBe(0);
+    expect(nightAtEveryCamp(AC).ams).toBe(0);
   });
 });
 
@@ -295,18 +300,12 @@ describe('Denali, West Buttress', () => {
   });
 
   it('a night at every camp never sleeps more than 500 m above what the body is used to', () => {
-    let body = freshBody();
-    for (const s of DE.stops.filter((st) => st.kind === 'camp')) {
-      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
-      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
-    }
-    expect(body.ams).toBe(0);
+    expect(nightAtEveryCamp(DE).ams).toBe(0);
   });
 });
 
 describe('K2, Abruzzi Spur', () => {
   const K = mountain('k2');
-  const camps = K.stops.filter((st) => st.kind === 'camp');
 
   it('runs from base camp to the summit, passing each stop at its height', () => {
     expect(altAt(K, 0)).toBe(5000);
@@ -321,14 +320,9 @@ describe('K2, Abruzzi Spur', () => {
   });
 
   it('starts acclimatized to base camp after the trek in, and no camp night is more than 500 m above that', () => {
-    let body = freshBody(K.acclimatizedM);
-    expect(K.startM - body.ceilingM).toBeLessThan(0);
-    for (const s of camps) {
-      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
-      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
-    }
+    expect(K.startM).toBeLessThan(freshBody(K.acclimatizedM).ceilingM);
     // The summit is in the death zone: always above what the body can get used to.
-    expect(K.summitM).toBeGreaterThan(body.ceilingM + 500);
+    expect(K.summitM).toBeGreaterThan(nightAtEveryCamp(K).ceilingM + 500);
   });
 });
 
@@ -349,11 +343,6 @@ describe('Mount Everest, Southeast Ridge', () => {
   });
 
   it('a night at every camp never sleeps more than 500 m above what the body is used to', () => {
-    let body = freshBody(EV.acclimatizedM);
-    for (const s of EV.stops.filter((st) => st.kind === 'camp')) {
-      expect(s.m - body.ceilingM).toBeLessThanOrEqual(500);
-      body = sleepAtStop(body, { trait: 'warm', sleepM: s.m, dayMaxM: s.m, minutes: 15 * 60, meals: true }).body;
-    }
-    expect(body.ams).toBe(0);
+    expect(nightAtEveryCamp(EV).ams).toBe(0);
   });
 });

@@ -2,6 +2,12 @@ import Phaser from 'phaser';
 import type { Land } from '../game/mountains';
 import { PAL } from './palette';
 
+/** A filled, outlined polygon. */
+export function shape(g: Phaser.GameObjects.Graphics, pts: Phaser.Types.Math.Vector2Like[]): void {
+  g.fillPoints(pts, true);
+  g.strokePoints(pts, true);
+}
+
 /** One tree of the route's own forest. Origin at the base. */
 export function drawTree(g: Phaser.GameObjects.Graphics, kind: Land['tree'], x: number, y: number, h: number, lean: number): void {
   g.lineStyle(2, PAL.steel, 1);
@@ -90,8 +96,7 @@ export function drawRock(g: Phaser.GameObjects.Graphics, kind: Land['rock'], x: 
   g.fillStyle(PAL.sky, 1);
   g.lineStyle(1.5, PAL.steel, 1);
   const pts = [{ x: x - r, y }, { x: x - r * 0.6, y: y - r * 0.7 }, { x: x + r * 0.2, y: y - r * 0.9 }, { x: x + r, y: y - r * 0.3 }, { x: x + r * 0.9, y }];
-  g.fillPoints(pts, true);
-  g.strokePoints(pts, true);
+  shape(g, pts);
 }
 
 /** What stands on the snow: a crevasse, a serac, or a cluster of penitentes. */
@@ -105,8 +110,7 @@ export function drawIce(g: Phaser.GameObjects.Graphics, kind: Required<Land>['ic
   }
   if (kind === 'seracs') {
     const pts = [{ x: x - s * 0.5, y: y + 4 }, { x: x - s * 0.45, y: y - s }, { x: x + s * 0.1, y: y - s * 1.2 }, { x: x + s * 0.5, y: y - s * 0.7 }, { x: x + s * 0.5, y: y + 4 }];
-    g.fillPoints(pts, true);
-    g.strokePoints(pts, true);
+    shape(g, pts);
     return;
   }
   // Penitentes all lean the same way, towards the midday sun.
@@ -114,8 +118,7 @@ export function drawIce(g: Phaser.GameObjects.Graphics, kind: Required<Land>['ic
     const bx = x + (i - 2) * s * 0.35;
     const h = s * (0.7 + ((i * 7) % 3) * 0.2);
     const pts = [{ x: bx - 3, y: y + 3 }, { x: bx + 3, y: y + 3 }, { x: bx + 4, y: y - h }];
-    g.fillPoints(pts, true);
-    g.strokePoints(pts, true);
+    shape(g, pts);
   }
 }
 

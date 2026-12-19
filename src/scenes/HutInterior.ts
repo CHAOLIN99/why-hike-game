@@ -15,9 +15,8 @@ const DOOR_H = 124;
 /** How close to a door, the counter, the table or the beds the hiker has to stand to use it. */
 const REACH = 40;
 const WALK = 85;
-const SEAT = 24;
 /** Where a hiker sitting at the table has their feet, on screen. */
-export const SEAT_Y = FLOOR - SEAT;
+export const SEAT_Y = FLOOR - 24;
 const LOWER_DECK = 40;
 const UPPER_DECK = 150;
 
@@ -72,7 +71,7 @@ export class HutInterior {
     drawCounter(front, COUNTER_X, FLOOR);
     drawTable(front, TABLE_X, FLOOR);
     this.c.add(front);
-    person(HIKERS[2], TABLE_X + 84, FLOOR - SEAT, -1, { sitting: true });
+    person(HIKERS[2], TABLE_X + 84, SEAT_Y, -1, { sitting: true });
     person(HIKERS[1], SPOTS.beds + 50, FLOOR - UPPER_DECK, 1, { sitting: true, asleep: true });
 
     this.x = o.fromRight ? SPOTS.rightDoor : SPOTS.leftDoor;

@@ -6,6 +6,7 @@ import { ITEMS } from '../src/game/items';
 const HOUR = 60 / GAME_MIN_PER_SEC;
 const base: Conditions = { dtSec: HOUR, gainM: 0, activity: 'walk', rain: false, snow: false, wind: false, jacket: false, hot: false, cold: false, night: false, layers: false, sheltered: false, boots: true, altitudeM: 2500, trait: 'warm' };
 const hour = (c: Partial<Conditions> = {}, body = freshBody()) => tickBody(body, { ...base, ...c });
+const hours = (c: Conditions, n: number, b = freshBody()) => Array.from({ length: n }).reduce<typeof b>((x) => tickBody(x, c), b);
 
 describe('tickBody', () => {
   it('drains 5 food and 8 water per game hour of walking', () => {
@@ -295,7 +296,6 @@ describe('sleepAtStop', () => {
 
 describe('body temperature', () => {
   const plain: Conditions = { ...base, trait: 'fast' };
-  const hours = (c: Conditions, n: number, b = freshBody()) => Array.from({ length: n }).reduce<typeof b>((x) => tickBody(x, c), b);
 
   it('a day walk on a low trail is comfortable', () => {
     const w = hours(plain, 3).warmth;
@@ -340,7 +340,6 @@ describe('body temperature', () => {
 });
 
 describe('illness and injuries', () => {
-  const hours = (c: Conditions, n: number, b = freshBody()) => Array.from({ length: n }).reduce<typeof b>((x) => tickBody(x, c), b);
   const kit = { health: 40 };
 
   it('a long day in plain boots raises blisters that slow you; better boots prevent them', () => {
@@ -413,7 +412,6 @@ describe('wind and snow', () => {
     expect(weatherEffect({ ...plain, wind: true })).toMatchObject({ hunger: 1.1, spend: 1.2 });
   });
 });
-
 
 describe('hiker drawbacks', () => {
   it('the warm hiker walks 93% and jumps 90% as strong; the fast one walks 115%', () => {

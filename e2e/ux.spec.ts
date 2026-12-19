@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed, watchErrors } from './seed';
+import { isActive, seed, watchErrors } from './seed';
 
 // Every mountain should look and read the same way: no text running off the screen or
 // out of its panel, no two labels on top of each other. For each mountain this walks
@@ -65,11 +65,11 @@ for (const id of MOUNTAINS) {
     await page.goto('/');
     // Every gear item owned and a full pack.
     const gear = ['rainJacket', 'boots', 'headlamp', 'filter', 'downJacket', 'crampons', 'oxygen', 'expeditionPack'];
-    await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+    await expect.poll(() => isActive(page, 'Title')).toBe(true);
     await seed(page, { coins: 5000, hiker: 0, summits: ALL_SUMMITS, mountain: id, gear, pack: { riceBall: 4, energyBar: 2, water: 3, sportsDrink: 2, firstAid: 2, meds: 1 } });
     expect(await textProblems(page, 'Title'), 'title').toEqual([]);
     await page.keyboard.press('Enter');
-    await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
+    await expect.poll(() => isActive(page, 'BaseCamp')).toBe(true);
     expect(await textProblems(page, 'BaseCamp'), 'base camp').toEqual([]);
     await shot('1-base-camp');
     // The shop has two tabs; the Gear tab must read cleanly too.
@@ -79,7 +79,7 @@ for (const id of MOUNTAINS) {
     await shot('1b-shop-gear');
 
     await page.keyboard.press('Enter');
-    await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
+    await expect.poll(() => isActive(page, 'Climb')).toBe(true);
     await page.evaluate(() => (window as any).__game.loop.sleep());
     await step(page, 30, { D: true });
     expect(await textProblems(page, 'Climb'), 'climb HUD').toEqual([]);
@@ -167,7 +167,7 @@ for (const id of MOUNTAINS) {
       for (let i = 0; i < 80 && !g.scene.isActive('Result'); i++) g.scene.update(((window as any).__t += 50), 50);
     });
     await step(page, 0);
-    expect(await page.evaluate(() => (window as any).__game.scene.isActive('Result'))).toBe(true);
+    expect(await isActive(page, 'Result')).toBe(true);
     expect(await textProblems(page, 'Result'), 'result').toEqual([]);
     await shot('8-result');
     expect(errors).toEqual([]);
