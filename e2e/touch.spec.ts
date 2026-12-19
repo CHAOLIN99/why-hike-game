@@ -18,6 +18,8 @@ test('touch: tap to start, hold to walk, tap to jump, eat, sit, pause and enter 
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
   await seed(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2 }, gear: [], muted: false });
+  // A clear day: a storm slows the walk below the distance checked here.
+  await page.evaluate(() => (window as any).__game.registry.set('weather', { blocks: Array(9).fill('sun'), forecast: Array(9).fill(0), outlook: Array(9).fill('sun') }));
   await page.touchscreen.tap(640, 354);
   await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('BaseCamp'))).toBe(true);
 
