@@ -3,7 +3,7 @@ import { drawHiker, HIKERS, STANDING } from '../art/hiker';
 import { drawItemIcon } from '../art/icons';
 import { PAL } from '../art/palette';
 import { sound, toggleSound } from '../audio/sound';
-import { isUnlocked, missingGear, mountain, MOUNTAINS } from '../game/mountains';
+import { isUnlocked, missingGear, mountain, MOUNTAINS, type MountainId } from '../game/mountains';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { carried, fits, ITEMS, packCapacity, packWeight, shopItems, wear, wornGear, type ItemId } from '../game/items';
 import { save } from '../game/save';
@@ -17,7 +17,7 @@ export class BaseCampScene extends Phaser.Scene {
   private ui?: Phaser.GameObjects.Container;
   private weather!: DayWeather;
   /** The mountain shown in the picker: it may be one still locked. */
-  private viewing = save.mountain;
+  private viewing!: MountainId;
   private shopTab: 'supplies' | 'gear' = 'supplies';
 
   constructor() {
@@ -148,10 +148,9 @@ export class BaseCampScene extends Phaser.Scene {
     add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
     add(card(this, x, 140, 460, 455));
     const gearTab = this.shopTab === 'gear';
-    const tab = (i: number, label: string, gear: boolean) =>
-      add(button(this, x + 20 + i * 215, 154, 205, 32, label, () => { this.shopTab = gear ? 'gear' : 'supplies'; this.render(); }, { primary: gear === gearTab }));
-    tab(0, 'Food & aid', false);
-    tab(1, 'Gear', true);
+    for (const [i, tab, label] of [[0, 'supplies', 'Food & aid'], [1, 'gear', 'Gear']] as const) {
+      add(button(this, x + 20 + i * 215, 154, 205, 32, label, () => { this.shopTab = tab; this.render(); }, { primary: tab === this.shopTab }));
+    }
 
     const needed = missingGear(mountain(save.mountain), save.gear);
     const items = shopItems(save.gear).filter((id) => (ITEMS[id].kind === 'gear') === gearTab);

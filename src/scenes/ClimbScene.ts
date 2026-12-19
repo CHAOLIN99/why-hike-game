@@ -18,11 +18,10 @@ import { placeEvents, trailEvent, type EventId, type Trail } from '../game/event
 import type { RunResult } from '../game/run';
 import { save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
-import { button, card, coins, isPhone, isTouch, keyHint, meter, metres, text, VIEW_W } from '../ui/widgets';
+import { button, card, coins, hasKeys, isPhone, isTouch, keyHint, meter, metres, text, VIEW_H, VIEW_W } from '../ui/widgets';
 import { HutInterior, SEAT_Y, type Spot } from './HutInterior';
 import { TrailLife } from './TrailLife';
 
-const VIEW_H = 720;
 const START_Y = 600;
 /** Vertical px per metre climbed. */
 const PX_PER_M = 0.9;
@@ -265,10 +264,14 @@ export class ClimbScene extends Phaser.Scene {
   private toggleJacket(): void {
     // The bag stops time, but the jacket can still go on or off from it.
     if ((this.paused && !this.bagUi) || this.ended) return;
-    if (!save.gear.includes('downJacket')) return this.toast('No down jacket. Buy one at base camp.');
+    if (!this.owns('downJacket')) return this.toast('No down jacket. Buy one at base camp.');
     this.layers = !this.layers;
     sound.sfx('rustle');
     this.toast(this.layers ? 'You put on your down jacket.' : 'You take off your down jacket.');
+  }
+
+  private owns(id: ItemId): boolean {
+    return save.gear.includes(id);
   }
 
   private alt(x: number): number {
@@ -524,7 +527,7 @@ export class ClimbScene extends Phaser.Scene {
     this.needText.setVisible(!!need);
     if (!need) return;
     const verb: Record<NeedAct, [string, string]> = { eat: ['Q', 'eat'], drink: ['E', 'drink'], heal: ['F', 'use first aid'], meds: ['G', 'take medicine'], jacketOn: ['L', 'put on your jacket'], jacketOff: ['L', 'take off your jacket'], sit: ['R', 'sit and rest'] };
-    const how = need.act ? (keyHint('k') ? `${verb[need.act][0]} · ${verb[need.act][1]}` : `tap to ${verb[need.act][1]}`) : need.advice;
+    const how = need.act ? (hasKeys() ? `${verb[need.act][0]} · ${verb[need.act][1]}` : `tap to ${verb[need.act][1]}`) : need.advice;
     this.needText.setText(`${need.title} · ${how}`);
     const r = this.needText.getBounds();
     g.fillStyle(PAL.card, 0.94);
@@ -534,7 +537,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private need() {
-    return topNeed(this.body, { has: (u) => !!pickItem(this.pack, u, this.missing(u)), ownsJacket: save.gear.includes('downJacket'), wearing: this.layers, resting: this.resting });
+    return topNeed(this.body, { has: (u) => !!pickItem(this.pack, u, this.missing(u)), ownsJacket: this.owns('downJacket'), wearing: this.layers, resting: this.resting });
   }
 
   private actOnNeed(): void {
@@ -553,7 +556,7 @@ export class ClimbScene extends Phaser.Scene {
 
   private toast(msg: string): void {
     // A key letter like "(E)" means nothing to a finger.
-    this.toastText.setText(keyHint('k') ? msg : msg.replace(/ \([A-Z]\)/g, '')).setAlpha(1);
+    this.toastText.setText(hasKeys() ? msg : msg.replace(/ \([A-Z]\)/g, '')).setAlpha(1);
     this.tweens.killTweensOf(this.toastText);
     this.tweens.add({ targets: this.toastText, alpha: 0, delay: 2200, duration: 600 });
   }
@@ -634,6 +637,14 @@ export class ClimbScene extends Phaser.Scene {
     }, { size }));
   }
 
+  private addItemRow(c: Phaser.GameObjects.Container, id: ItemId, x: number, y: number, name: string, detail: string): void {
+    const icon = this.add.graphics();
+    drawItemIcon(icon, id, x, y + 2);
+    c.add(icon);
+    c.add(text(this, x + 44, y, name, 15, PAL.deep, '600'));
+    c.add(text(this, x + 44, y + 20, detail, 12, PAL.muted));
+  }
+
   private renderBag(): void {
     this.bagUi?.destroy();
     const c = this.panel();
@@ -651,16 +662,9 @@ export class ClimbScene extends Phaser.Scene {
     this.addMeters(c, 392 + dx, top + 64, 24, 14, { dx: 88, dy: 4, w: 260, h: 10 });
     c.add(text(this, 392 + dx, top + 190, this.feeling(), 14, PAL.deep, '600').setWordWrapWidth(496));
     if (!ids.length) c.add(text(this, 392 + dx, y0 + 4, 'Nothing left. Huts sell food, water and first aid.', 14, PAL.muted));
-    const row = (id: ItemId, x: number, y: number, name: string) => {
-      const icon = this.add.graphics();
-      drawItemIcon(icon, id, x, y + 2);
-      c.add(icon);
-      c.add(text(this, x + 44, y, name, 15, PAL.deep, '600'));
-      c.add(text(this, x + 44, y + 20, ITEMS[id].desc, 12, PAL.muted));
-    };
     ids.forEach((id, i) => {
       const y = y0 + i * 42;
-      row(id, 392 + dx, y, `${ITEMS[id].name} × ${this.pack[id]}`);
+      this.addItemRow(c, id, 392 + dx, y, `${ITEMS[id].name} × ${this.pack[id]}`, ITEMS[id].desc);
       this.addUseButton(c, id, 790 + dx, y + 2, 96, 32);
     });
     if (gear.length) {
@@ -669,7 +673,7 @@ export class ClimbScene extends Phaser.Scene {
       c.add(text(this, gx, top + 52, 'Always with you. It works by itself.', 13, PAL.muted));
       gear.forEach((id, i) => {
         const y = top + 84 + i * 42;
-        row(id, gx, y, ITEMS[id].name);
+        this.addItemRow(c, id, gx, y, ITEMS[id].name, ITEMS[id].desc);
         if (id === 'downJacket') this.addJacketButton(c, gx + 270, y + 2, 110, 32);
       });
     }
@@ -721,10 +725,7 @@ export class ClimbScene extends Phaser.Scene {
   private togglePause(): void {
     if (this.ended) return;
     if (this.bagUi) return this.toggleBag();
-    if (this.hutUi || this.stay) {
-      this.toggleHut();
-      return;
-    }
+    if (this.hutUi || this.stay) return this.toggleHut();
     // In a hut, Esc goes out by the nearer door.
     if (this.room) return this.leaveRoom(this.room.ui.x > 640);
     if (this.eventUi) return; // an encounter needs an answer first
@@ -805,7 +806,7 @@ export class ClimbScene extends Phaser.Scene {
     this.paused = true;
     this.resting = false;
     const now = (): Trail => ({ body: this.body, pack: this.pack, minutes: this.minutes, coins: save.coins, aheadPx: 0 });
-    const ev = trailEvent(id, now(), { animal: this.m.animal, bottles: this.bottles, filter: save.gear.includes('filter'), trait: this.def.trait, altitudeM: feltAltitude(this.alt(this.x), save.gear.includes('oxygen')), fits: (item) => fits(this.pack, save.gear, this.def.trait, item) });
+    const ev = trailEvent(id, now(), { animal: this.m.animal, bottles: this.bottles, filter: this.owns('filter'), trait: this.def.trait, altitudeM: feltAltitude(this.alt(this.x), this.owns('oxygen')), fits: (item) => fits(this.pack, save.gear, this.def.trait, item) });
     const c = this.panel();
     this.eventUi = c;
     c.add(card(this, 360, 200, 560, 120 + ev.choices.length * 50));
@@ -892,7 +893,6 @@ export class ClimbScene extends Phaser.Scene {
 
   /** What standing at each place in a hut offers, as its prompt says. */
   private spotPrompt(spot: Spot): string {
-    const st = this.room!.st;
     const how = isTouch(this) ? 'Tap here' : spot === 'table' ? 'R' : 'S';
     if (spot === 'counter') return `${how} · Buy supplies`;
     if (spot === 'table') return `${how} · Sit down and rest · ${HUT_REST_MIN} min`;
@@ -994,11 +994,7 @@ export class ClimbScene extends Phaser.Scene {
       const item = ITEMS[id];
       const price = hutPrice(item.price, this.m, st.m);
       const y = 206 + i * 42;
-      const icon = this.add.graphics();
-      drawItemIcon(icon, id, 392, y + 2);
-      c.add(icon);
-      c.add(text(this, 436, y, item.name, 15, PAL.deep, '600'));
-      c.add(text(this, 436, y + 20, `${item.desc} · you carry ${this.pack[id] ?? 0}`, 12, PAL.muted));
+      this.addItemRow(c, id, 392, y, item.name, `${item.desc} · you carry ${this.pack[id] ?? 0}`);
       c.add(text(this, 770, y + 8, `${price}`, 15, PAL.deep, '600').setOrigin(1, 0));
       const room = fits(this.pack, save.gear, this.def.trait, id);
       c.add(button(this, 790, y + 2, 96, 32, room ? 'Buy' : 'Pack full', () => {
@@ -1124,14 +1120,12 @@ export class ClimbScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     this.windDown(deltaMs);
     if (this.stay || this.room) sound.quiet();
-    if (this.stay) return this.tickStay(Math.min(deltaMs, 50) / 1000);
-    if (this.room) return this.updateRoom(Math.min(deltaMs, 50) / 1000);
-    if (this.paused || this.ended) return;
     const dt = Math.min(deltaMs, 50) / 1000;
-    const k = this.keys;
+    if (this.stay) return this.tickStay(dt);
+    if (this.room) return this.updateRoom(dt);
+    if (this.paused || this.ended) return;
     const startAltM = this.alt(this.x);
     let b = this.body;
-    const gear = (id: ItemId) => save.gear.includes(id);
     const sky = this.sky();
     const { rain, snow } = sky;
     const hour = this.hourOfDay();
@@ -1141,20 +1135,20 @@ export class ClimbScene extends Phaser.Scene {
     if (pointerDir) this.resting = false;
     const dir = this.keyDir() || pointerDir;
     if (dir) this.facing = dir;
-    const sprinting = dir !== 0 && (k.SHIFT.isDown || this.touchSprint) && b.stamina > 5 && !b.sprain;
+    const sprinting = dir !== 0 && (this.keys.SHIFT.isDown || this.touchSprint) && b.stamina > 5 && !b.sprain;
     const heavy = packWeight(this.pack, save.gear) > packCapacity(this.def.trait, save.gear) * 0.7;
 
     // Horizontal: every condition that slows a real hiker slows this one.
     let speed = sprinting ? SPRINT : WALK;
     speed *= traitSpeed(this.def.trait);
-    if (gear('boots')) speed *= 1.08;
+    if (this.owns('boots')) speed *= 1.08;
     if (heavy) speed *= 0.85;
     if (b.stamina < 15) speed *= 0.8;
     if (b.health < 30) speed *= 0.8;
     speed *= amsSpeed(b.ams) * warmthSpeed(b.warmth) * feetSpeed(b);
-    if (rain && !gear('boots')) speed *= 0.92; // slippery
+    if (rain && !this.owns('boots')) speed *= 0.92; // slippery
     speed *= weatherSpeed(sky);
-    if (dark && !gear('headlamp')) speed *= 0.75;
+    if (dark && !this.owns('headlamp')) speed *= 0.75;
     const rise = (this.groundY(this.x) - this.groundY(this.x + dir * 4)) / 4;
     // Steep ground is walked up slowly rather than blocked: at a 0.5 slope you move at 65%.
     if (this.grounded) speed *= 1 - Phaser.Math.Clamp(rise, 0, 1) * 0.7;
@@ -1193,7 +1187,7 @@ export class ClimbScene extends Phaser.Scene {
       this.y += this.vy * dt;
       this.airTop = Math.min(this.airTop, this.y);
       if (this.y >= gy) {
-        const landed = land(b, gy - this.airTop, gear('boots'));
+        const landed = land(b, gy - this.airTop, this.owns('boots'));
         if (landed.sprain && !b.sprain) this.toast('You turned your ankle. A first-aid kit (F) will help.');
         else if (landed.health < b.health) this.toast('A bumpy landing. Steady now.');
         b = landed;
@@ -1205,7 +1199,7 @@ export class ClimbScene extends Phaser.Scene {
 
     const resting = this.resting && this.grounded;
     const activity: Activity = resting ? 'rest' : dir === 0 ? 'stand' : sprinting ? 'sprint' : rise > 0.15 ? 'climb' : 'walk';
-    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...sky, jacket: gear('rainJacket'), night: dark, layers: this.layers, sheltered: false, boots: gear('boots'), altitudeM: feltAltitude(this.alt(this.x), gear('oxygen')), trait: this.def.trait });
+    this.body = tickBody(b, { dtSec: dt, gainM: Math.max(0, this.alt(this.x) - startAltM), activity, ...sky, jacket: this.owns('rainJacket'), night: dark, layers: this.layers, sheltered: false, boots: this.owns('boots'), altitudeM: feltAltitude(this.alt(this.x), this.owns('oxygen')), trait: this.def.trait });
     this.minutes += dt * GAME_MIN_PER_SEC;
     this.maxAltM = Math.max(this.maxAltM, this.alt(this.x));
     this.dayMaxM = Math.max(this.dayMaxM, this.alt(this.x));
@@ -1220,17 +1214,17 @@ export class ClimbScene extends Phaser.Scene {
       // The tap padding adds room below the text.
       this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : door.st.kind === 'hut' ? 112 : 88));
     }
-    this.once('rain', rain, gear('rainJacket') ? 'Soft rain. Your jacket keeps you dry.' : 'Soft rain. A jacket would keep you dry.');
-    this.once('snow', snow, gear('rainJacket') ? 'Snow is falling. Your jacket keeps it off.' : 'Snow is falling, settling on your shoulders.');
+    this.once('rain', rain, this.owns('rainJacket') ? 'Soft rain. Your jacket keeps you dry.' : 'Soft rain. A jacket would keep you dry.');
+    this.once('snow', snow, this.owns('rainJacket') ? 'Snow is falling. Your jacket keeps it off.' : 'Snow is falling, settling on your shoulders.');
     this.once('wind', sky.wind, 'The wind picks up. Take it slowly.');
     this.once('fog', sky.fog, 'Fog drifts in. The world goes quiet and soft.');
     this.once('whiteout', sky.whiteout, 'Everything turns white. A hut is a cosy place to wait it out.');
-    this.once('night', dark, gear('headlamp') ? 'Night falls. Your headlamp lights the way.' : 'Night falls. The stars come out; go gently.');
+    this.once('night', dark, this.owns('headlamp') ? 'Night falls. Your headlamp lights the way.' : 'Night falls. The stars come out; go gently.');
     this.once('hungry', this.body.hunger < 30, 'Your stomach rumbles. Time for a snack (Q).');
     this.once('thirsty', this.body.thirst < 30, 'A sip of water would be nice (E).');
     this.once('hurt', this.body.health < 30, 'You feel worn. Sit for a while (R), or rest in a hut.');
     this.once('headache', this.body.ams >= HEADACHE, 'The air is thin up here. Slow steps help.');
-    this.once('shiver', this.body.warmth < SHIVER, this.layers || !gear('downJacket') ? 'A little chilly. Keep moving, or warm up in a hut.' : 'A little chilly. Your down jacket (L) would be cosy.');
+    this.once('shiver', this.body.warmth < SHIVER, this.layers || !this.owns('downJacket') ? 'A little chilly. Keep moving, or warm up in a hut.' : 'A little chilly. Your down jacket (L) would be cosy.');
     this.once('hypothermia', this.body.warmth < HYPOTHERMIA, 'You are cold. A hut or your jacket will warm you up.');
     this.once('overheat', this.body.warmth > OVERHEAT, this.layers ? 'Warm work. Take the jacket off (L).' : 'Warm work. Slow down and have a drink.');
     this.once('blisters', this.body.blisters, 'Your feet are sore. A night\'s sleep or a first-aid kit (F) will help.');
@@ -1291,7 +1285,7 @@ export class ClimbScene extends Phaser.Scene {
     this.fog.setAlpha(sky.whiteout ? 0.8 : sky.fog ? 0.45 : snow ? 0.15 : 0);
     // Darkness fades in from 17:30 and out again by 06:00.
     const darkness = Math.max(Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1), Phaser.Math.Clamp((6 - hour) / 1.5, 0, 1));
-    this.night.setAlpha(darkness * (gear('headlamp') ? 0.3 : 0.55) + (rain || snow ? 0.05 : 0));
+    this.night.setAlpha(darkness * (this.owns('headlamp') ? 0.3 : 0.55) + (rain || snow ? 0.05 : 0));
     this.sun.setAlpha(rain || snow || sky.fog || sky.whiteout ? 0 : PAL.sunAlpha * (1 - darkness));
     this.drawHud();
   }

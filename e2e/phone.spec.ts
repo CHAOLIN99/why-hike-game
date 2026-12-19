@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { step, watchErrors } from './seed';
+import { findText, isActive, standAtDoor, step, watchErrors } from './seed';
 
 // A phone draws the 1280×720 game at about 0.6 scale: the climb's controls must
 // still be a thumb's width, and no label may ask for a key the phone lacks.
@@ -22,23 +22,7 @@ const tapAt = async (page: Page, x: number, y: number) => {
   await page.touchscreen.tap(p.x, p.y);
 };
 
-const label = (page: Page, scene: string, s: string) =>
-  page.evaluate(
-    ([scene, s]) => {
-      const all: any[] = [];
-      const walk = (list: any[]) => list.forEach((o) => (all.push(o), o.list && o.visible !== false && walk(o.list)));
-      const sc = (window as any).__game.scene.getScene(scene);
-      walk(sc.children.list);
-      const t = all.find((o) => o.type === 'Text' && o.visible && o.text.startsWith(s));
-      const b = t.getBounds();
-      // Signs in the world move with the camera; the HUD does not. A Text in a menu follows its outermost container.
-      let top = t;
-      while (top.parentContainer) top = top.parentContainer;
-      const cam = sc.cameras.main;
-      return { x: b.centerX - cam.scrollX * top.scrollFactorX, y: b.centerY - cam.scrollY * top.scrollFactorY };
-    },
-    [scene, s],
-  );
+const label = async (page: Page, scene: string, s: string) => (await findText(page, scene, s))!;
 
 const texts = (page: Page, scene: string) =>
   page.evaluate((scene) => {
@@ -58,21 +42,21 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
   await page.setViewportSize(iphone.viewport);
   await expect(page.getByText('Turn your phone sideways to play')).toBeHidden();
 
-  await expect.poll(() => page.evaluate(() => (window as any).__game?.scene.isActive('Title'))).toBe(true);
+  await expect.poll(() => isActive(page, 'Title')).toBe(true);
   await page.evaluate(() => Object.assign((window as any).__save, { coins: 300, pack: { riceBall: 2, water: 2 } }));
   // Turned sideways, the game widens to the phone's shape instead of leaving bars at the sides.
   await expect.poll(() => page.evaluate(() => Math.round((window as any).__game.canvas.getBoundingClientRect().width))).toBe(iphone.viewport.width);
   expect(await texts(page, 'Title')).not.toContain('(Enter)');
   const start = await label(page, 'Title', 'Start');
   await tapAt(page, start.x, start.y);
-  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('BaseCamp'))).toBe(true);
+  await expect.poll(() => isActive(page, 'BaseCamp')).toBe(true);
   const camp = await texts(page, 'BaseCamp');
   expect(camp).not.toContain('(Enter)');
   expect(camp).not.toContain('(M)');
   await page.screenshot({ path: 'test-results/phone-0b-base-camp.png' });
   const climb = await label(page, 'BaseCamp', 'Start the climb');
   await tapAt(page, climb.x, climb.y);
-  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Climb'))).toBe(true);
+  await expect.poll(() => isActive(page, 'Climb')).toBe(true);
   await page.evaluate(() => (window as any).__game.loop.sleep());
   await step(page);
   await page.screenshot({ path: 'test-results/phone-1-climb.png' });
@@ -125,13 +109,7 @@ test('phone: upright asks to turn, sideways has thumb-sized controls and no key 
 
   // The hut sign at the 6th Station is a big enough target too.
   await tapAt(page, sit.x, sit.y);
-  await page.evaluate(() => {
-    const s = (window as any).__game.scene.getScene('Climb');
-    s.encounters = [];
-    s.x = s.doors(s.m.stops[0])[0];
-    s.y = s.groundY(s.x);
-    s.cameras.main.setLerp(1, 1);
-  });
+  await standAtDoor(page);
   await step(page, 2);
   await page.screenshot({ path: 'test-results/phone-2-hut-door.png' });
   const door = await label(page, 'Climb', 'Tap here');

@@ -33,7 +33,7 @@ function valueNoise(x: number, y: number, seed: number): number {
 }
 
 /** Fractal noise in roughly [0,1]. */
-export function fbm(x: number, y: number, seed: number, octaves = 4): number {
+export function fbm(x: number, y: number, seed: number, octaves: number): number {
   let sum = 0;
   let amp = 0.5;
   let freq = 1;

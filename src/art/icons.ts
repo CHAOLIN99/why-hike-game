@@ -1,12 +1,7 @@
 import Phaser from 'phaser';
 import type { ItemId } from '../game/items';
+import { shape } from './nature';
 import { PAL } from './palette';
-
-/** A filled, outlined polygon. */
-function shape(g: Phaser.GameObjects.Graphics, pts: Phaser.Types.Math.Vector2Like[]): void {
-  g.fillPoints(pts, true);
-  g.strokePoints(pts, true);
-}
 
 /**
  * Small flat item icons, drawn in a 32×32 box with (x, y) at its top-left. Drawn in code
