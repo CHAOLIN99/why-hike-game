@@ -6,7 +6,7 @@
 
 - `npm run dev`: dev server on http://localhost:5173
 - `npm run check`: typecheck, unit tests, dead-code (knip), duplication (jscpd), agent-doc budget. Run before saying anything is done.
-- `npm run test:e2e`: Playwright smoke test, a layout check of every mountain's screens, a touch-screen climb, a phone-size check, and a bot that climbs every mountain up and back down, in random weather and in a week of storms (starts its own server)
+- `npm run test:e2e`: Playwright smoke test, a layout check of every mountain's screens, a touch-screen climb, a phone-size check, and a bot that climbs every mountain, in random weather and in a week of storms (starts its own server)
 - `npm run build`
 - Every push to main deploys the game to GitHub Pages, https://chaolin99.github.io/why-hike-game/ (`.github/workflows/pages.yml`).
 - CI (`.github/workflows/ci.yml`) runs `npm run check` and every Playwright test on every PR; screenshots are uploaded as an artifact.
@@ -23,7 +23,7 @@
 - Style is flat and minimal, Sage forest palette only (the one exception: the four hikers' fur colours the owner chose), all colours from `src/art/palette.ts`. References give style only: never copy their shapes, characters or layouts.
 - Mountains are real famous peaks with real routes and heights (`src/art/peaks.ts`, `src/game/mountains.ts`). Check a figure before changing it.
 - A rule or number that changes in `src/game/` changes in `docs/GDD.md` too.
-- Nothing is stored on the player's device (no localStorage, cookies or network calls; a link the player taps, like the real mountain's page after a summit, is fine): `src/game/save.ts` is memory only, so every visit starts fresh with 150 coins. Tests reach it through the dev-only `window.__save`.
+- Nothing is stored on the player's device (no localStorage, cookies or network calls; a link the player taps, like the real mountain's page, is fine): `src/game/save.ts` is memory only, so every visit starts fresh with 150 coins. Tests reach it through the dev-only `window.__save`.
 
 ## How to work
 

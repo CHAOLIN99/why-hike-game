@@ -4,7 +4,7 @@ import { sound } from '../audio/sound';
 import { mountain, type MountainId } from '../game/mountains';
 import { payout, type RunResult } from '../game/run';
 import { save } from '../game/save';
-import { button, card, centre, coins, keyHint, metres, text } from '../ui/widgets';
+import { button, card, centre, coins, keyHint, metres, realMountain, text } from '../ui/widgets';
 
 /** Shows how the climb went, pays out coins once, and returns to base camp. */
 export class ResultScene extends Phaser.Scene {
@@ -24,7 +24,7 @@ export class ResultScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor(PAL.bg);
     sound.quiet();
-    const title = r.summited ? 'Summit and safe return' : 'You turned back';
+    const title = r.summited ? 'You reached the summit' : 'You turned back';
     text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600');
     text(this, 40, 66, `${m.name} · ${m.route}`, 15, PAL.muted);
 
@@ -50,12 +50,7 @@ export class ResultScene extends Phaser.Scene {
 
     button(this, 380, 544, 240, 40, `Back to base camp${keyHint('  (Enter)')}`, () => this.scene.start('BaseCamp'), { primary: true });
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('BaseCamp'));
-    // Found the top: point to the real mountain, its own official page, opened only if the player taps it.
-    if (r.summited) {
-      text(this, 380, 462, 'Visit the real mountain ↗', 13, PAL.muted);
-      text(this, 380, 480, m.link.label, 14, PAL.deep, '600')
-        .setInteractive({ useHandCursor: true })
-        .on('pointerup', () => window.open(m.link.url, '_blank', 'noopener'));
-    }
+    text(this, 380, 440, m.link.label, 14, PAL.muted);
+    realMountain(this, m, 380, 464, 300, 40);
   }
 }

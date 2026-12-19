@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEffect, GAME_MIN_PER_SEC, helps, stopFor, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, summitMeal, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
+import { applyEffect, GAME_MIN_PER_SEC, helps, stopFor, fallDamage, feltAltitude, feetSpeed, freshBody, HEALTH_FLOOR, HYPOTHERMIA, land, OVERHEAT, restInHut, severeAms, warmIndoors, SHIVER, sleepAtStop, tickBody, traitJump, traitSpeed, WARM_BAND, warmthSpeed, warmthTarget, weatherEffect, type Conditions } from '../src/game/body';
 import { ITEMS } from '../src/game/items';
 
 /** Real seconds in one game hour. */
@@ -158,13 +158,6 @@ describe('health floor', () => {
     for (let h = 0; h < 10; h++) b = hour({ altitudeM: 5500, night: true, wind: true }, { ...b, hunger: 0, thirst: 0, ams: 1 });
     expect(b.health).toBe(HEALTH_FLOOR);
     expect(land(worst, 2000, false).health).toBe(HEALTH_FLOOR);
-  });
-});
-
-describe('summitMeal', () => {
-  it('fills food and water at the summit and leaves the rest alone', () => {
-    const b = summitMeal({ ...freshBody(), hunger: 5, thirst: 20, health: 60 });
-    expect(b).toMatchObject({ hunger: 100, thirst: 100, health: 60 });
   });
 });
 

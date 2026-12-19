@@ -16,6 +16,8 @@ const DOOR_H = 124;
 const REACH = 40;
 const WALK = 85;
 const SEAT = 24;
+/** Where a hiker sitting at the table has their feet, on screen. */
+export const SEAT_Y = FLOOR - SEAT;
 const LOWER_DECK = 40;
 const UPPER_DECK = 150;
 
@@ -117,7 +119,8 @@ export class HutInterior {
   sit(asleep: boolean): void {
     this.seated = true;
     this.setPrompt(undefined);
-    const [x, y] = asleep ? [SPOTS.beds - 50, FLOOR - LOWER_DECK] : [SPOTS.table, FLOOR - SEAT];
+    if (!asleep) this.x = SPOTS.table;
+    const [x, y] = asleep ? [SPOTS.beds - 50, FLOOR - LOWER_DECK] : [this.x, SEAT_Y];
     drawHiker(this.hiker, this.o.def, { ...STANDING, sitting: true, asleep });
     this.hiker.setPosition(x, y).setScale(this.o.def.scale, this.o.def.scale);
   }

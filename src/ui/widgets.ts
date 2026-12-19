@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { css, FONT, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
+import type { Mountain } from '../game/mountains';
 
 // Keyboard letters on labels mean nothing to someone playing with their fingers.
 export const keyHint = (s: string): string => (matchMedia('(pointer: coarse)').matches ? '' : s);
@@ -68,6 +69,10 @@ export function button(
   }
   return c;
 }
+
+/** Opens the real mountain's own official page in a new tab, only when the player taps it. */
+export const realMountain = (scene: Phaser.Scene, m: Mountain, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container =>
+  button(scene, x, y, w, h, `Visit the real ${m.name} ↗`, () => window.open(m.link.url, '_blank', 'noopener'));
 
 /** A labelled pill meter, value 0..1. */
 export function meter(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, value: number, color: number = PAL.steel): void {

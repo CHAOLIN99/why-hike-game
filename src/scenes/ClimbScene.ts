@@ -7,8 +7,8 @@ import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
 import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
-import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, summitMeal, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, wakeAt, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, type Activity, type Body } from '../game/body';
-import { altAt, descentStop, hutPrice, mountain, nightPrice, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
+import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, wakeAt, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, type Activity, type Body } from '../game/body';
+import { altAt, hutPrice, mountain, NIGHT_PRICE, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { carried, CONSUMABLES, fits, ITEMS, packCapacity, packWeight, pickItem, refillBottles, wornGear, type ItemId, type Pack, type Use } from '../game/items';
 import { breath } from '../game/breath';
 import { fade, shuffleThings } from '../game/shuffle';
@@ -19,7 +19,7 @@ import type { RunResult } from '../game/run';
 import { save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
 import { button, card, coins, isPhone, isTouch, keyHint, meter, metres, text, VIEW_W } from '../ui/widgets';
-import { HutInterior, type Spot } from './HutInterior';
+import { HutInterior, SEAT_Y, type Spot } from './HutInterior';
 import { TrailLife } from './TrailLife';
 
 const VIEW_H = 720;
@@ -42,8 +42,8 @@ const PEAK_PARALLAX = 0.04;
 const DAY_START_MIN = 6 * 60;
 const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.floor(min % 60)).padStart(2, '0')}`;
 const isDark = (hour: number) => hour >= 18.5 || hour < 5;
-/** A rest plays out in game time, fast enough that its half hour takes 5 s. */
-const REST_MIN_PER_SEC = 6;
+/** A rest plays out in game time: its half hour takes 20 s, two slow breaths of the guide. */
+const REST_MIN_PER_SEC = 1.5;
 /** Seconds the hiker is shown asleep before morning. */
 const NIGHT_SEC = 6;
 
@@ -140,8 +140,6 @@ export class ClimbScene extends Phaser.Scene {
   private layers = false;
   private lastStep = 0;
   private ended = false;
-  /** Reached the top: now the way down to the highest hut or camp. */
-  private summited = false;
   /** Turning back: the x where the walk down ends. */
   private backTo?: number;
   /** On-screen buttons on a touch screen: Sprint is held, Jump is one press. */
@@ -161,7 +159,7 @@ export class ClimbScene extends Phaser.Scene {
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
     Object.assign(this, { rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
-    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, summited: false, backTo: undefined, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined, eventUi: undefined });
+    Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, backTo: undefined, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined, eventUi: undefined });
   }
 
   create(): void {
@@ -200,7 +198,7 @@ export class ClimbScene extends Phaser.Scene {
     this.hikerGfx = this.add.graphics().setDepth(10);
     this.breathGfx = this.add.graphics().setDepth(11);
     this.dim = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.deep).setOrigin(0).setScrollFactor(0).setDepth(150).setAlpha(0);
-    this.breathText = text(this, 0, 0, '', 12, PAL.muted).setOrigin(0.5).setDepth(11);
+    this.breathText = text(this, 0, 0, '', isPhone(this) ? 24 : 16, PAL.muted).setOrigin(0.5).setDepth(11);
 
     this.rainGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random() * this.scale.width, y: Math.random() * VIEW_H });
@@ -250,15 +248,18 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   /** A slow-breathing pacer over the hiker while resting: follow the circle as it grows and shrinks. */
-  private drawBreath(sec: number): void {
+  private drawBreath(sec: number, x = this.x, feetY = this.y): void {
+    // A hut's room is fixed to the screen, above the trail.
+    for (const o of [this.breathGfx, this.breathText]) o.setScrollFactor(this.room ? 0 : 1).setDepth(this.room ? 96 : 11);
     const g = this.breathGfx.clear();
     this.breathText.setVisible(sec > 0);
     if (!sec) return;
     const { full, inhale } = breath(sec);
-    const y = this.y - 118;
-    g.fillStyle(PAL.card, 0.55).fillCircle(this.x, y, 8 + 20 * full);
-    g.lineStyle(1.5, PAL.steel, 0.7).strokeCircle(this.x, y, 8 + 20 * full);
-    this.breathText.setText(inhale ? 'breathe in' : 'breathe out').setPosition(this.x, y + 40);
+    const y = feetY - 118;
+    // The room's walls are the colour the circle has outdoors.
+    g.fillStyle(this.room ? PAL.sky : PAL.card, 0.55).fillCircle(x, y, 8 + 20 * full);
+    g.lineStyle(1.5, PAL.steel, 0.7).strokeCircle(x, y, 8 + 20 * full);
+    this.breathText.setText(inhale ? 'breathe in' : 'breathe out').setPosition(x, y + 40);
   }
 
   private toggleJacket(): void {
@@ -371,11 +372,6 @@ export class ClimbScene extends Phaser.Scene {
   /** Only Fuji's long station huts stand across the trail; a refuge or camp sits beside it. */
   private across(st: Stop): boolean {
     return st.kind === 'hut' && this.m.id === 'fuji';
-  }
-
-  /** The way down ends at the highest stop's door: for a Fuji hut, the upper one, where a blocking hut stops you. */
-  private descentEndX(): number {
-    return this.doors(descentStop(this.m)).at(-1)!;
   }
 
   /** Where a stop's doors are, left to right: none at a landmark. */
@@ -743,8 +739,7 @@ export class ClimbScene extends Phaser.Scene {
     c.add(button(this, 470, 486, 160, 40, `Resume${keyHint('  (Esc)')}`, () => this.togglePause(), { primary: true }));
     // Leave the climb for the title screen without reloading the page; the climb is not counted.
     c.add(button(this, 470, 436, 160, 40, 'Exit to title', () => this.scene.start('Title')));
-    // After the summit there is no turning back: the only way is down.
-    if (!this.summited && this.backTo === undefined) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.turnBack()));
+    if (this.backTo === undefined) c.add(button(this, 650, 486, 160, 40, 'Turn back', () => this.turnBack()));
     this.pauseUi = c.setScrollFactor(0, 0, true); // children too, or their click areas scroll with the camera
   }
 
@@ -791,7 +786,7 @@ export class ClimbScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Goodnight'));
   }
 
-  /** The way back is walked, like the way down from the summit, so the safe-return pay is earned on foot. */
+  /** The way back is walked, so the safe-return pay is earned on foot. */
   private turnBack(): void {
     const st = turnBackStop(this.m, this.x);
     this.backTo = st ? this.doors(st).at(-1)! : 160;
@@ -902,8 +897,7 @@ export class ClimbScene extends Phaser.Scene {
     if (spot === 'counter') return `${how} · Buy supplies`;
     if (spot === 'table') return `${how} · Sit down and rest · ${HUT_REST_MIN} min`;
     if (spot === 'beds') {
-      const night = nightPrice(this.m, st.m);
-      return `${how} · Stay the night · ${night}${!this.canSleep() ? ' (not after 05:00)' : save.coins < night ? ' (not enough coins)' : ''}`;
+      return `${how} · Stay the night · ${coins(NIGHT_PRICE)}${!this.canSleep() ? ' (not after 05:00)' : save.coins < NIGHT_PRICE ? ' (not enough coins)' : ''}`;
     }
     return `${how} · Leave`;
   }
@@ -918,9 +912,8 @@ export class ClimbScene extends Phaser.Scene {
     if (spot === 'counter') return this.renderShop(st);
     if (spot === 'table') return this.startStay(st, false);
     if (spot === 'beds') {
-      const night = nightPrice(this.m, st.m);
-      if (!this.canSleep() || save.coins < night) return;
-      save.coins -= night;
+      if (!this.canSleep() || save.coins < NIGHT_PRICE) return;
+      save.coins -= NIGHT_PRICE;
       return this.startStay(st, true);
     }
     if (spot) this.leaveRoom(spot === 'rightDoor');
@@ -1063,6 +1056,9 @@ export class ClimbScene extends Phaser.Scene {
     s.elapsed = Math.min(s.elapsed + dt * REST_MIN_PER_SEC, HUT_REST_MIN);
     this.body = restInHut(s.from, this.def.trait, s.st.m, s.elapsed);
     this.minutes = s.fromMin + s.elapsed;
+    const sec = s.elapsed / REST_MIN_PER_SEC;
+    if (this.room) this.drawBreath(sec, this.room.ui.screenX(), SEAT_Y);
+    else this.drawBreath(sec, this.hikerGfx.x, this.hikerGfx.y - 44); // clear of the camp's sign
     s.label.setText(`Resting · ${Math.floor(s.elapsed)} of ${HUT_REST_MIN} min`);
     this.drawHud();
     if (s.elapsed >= HUT_REST_MIN) this.endStay();
@@ -1073,6 +1069,7 @@ export class ClimbScene extends Phaser.Scene {
     const s = this.stay!;
     this.stay = undefined;
     s.ui.destroy();
+    this.drawBreath(0);
     if (s.night) {
       const r = sleepAtStop(this.body, { trait: this.def.trait, sleepM: s.st.m, dayMaxM: this.dayMaxM, minutes: this.minutes, meals: true });
       this.body = r.body;
@@ -1098,11 +1095,11 @@ export class ClimbScene extends Phaser.Scene {
 
     const result: RunResult = {
       reachedM: Math.round(this.maxAltM),
-      summited: this.summited,
+      summited: how === 'summit',
       health: this.body.health,
       hours: (this.minutes - DAY_START_MIN) / 60,
     };
-    this.toast({ summit: `Back at ${descentStop(this.m).name}. Summit and safe return!`, turnedBack: 'Back down safely.' }[how]);
+    this.toast({ summit: `${this.m.summitName}! ${metres(this.m.summitM)}. You made it.`, turnedBack: 'Back down safely.' }[how]);
     this.time.delayedCall(how === 'turnedBack' ? 600 : 1800, () => this.scene.start('Result', { result, mountainId: this.m.id }));
   }
 
@@ -1242,13 +1239,10 @@ export class ClimbScene extends Phaser.Scene {
     this.once('sick', this.body.ams >= SICK, 'You feel the height. Going lower, or a night in a hut, will ease it.');
 
     if (this.encounters.length && this.x >= this.encounters[0].x && this.grounded) this.openEvent(this.encounters.shift()!.id);
-    if (!this.summited && this.x >= this.m.summitX) {
-      this.summited = true;
-      this.body = summitMeal(this.body);
+    if (this.x >= this.m.summitX) {
       sound.sfx('summit');
-      this.toast(`${this.m.summitName}! ${metres(this.m.summitM)}. You eat and drink at the top. Now down to ${descentStop(this.m).name}${keyHint(' (A)')}.`);
-    } else if (this.summited && this.x <= this.descentEndX()) this.end('summit');
-    else if (this.backTo !== undefined && this.x <= this.backTo) this.end('turnedBack');
+      this.end('summit');
+    } else if (this.backTo !== undefined && this.x <= this.backTo) this.end('turnedBack');
 
     const targetMove = moved !== 0 ? 1 : 0;
     this.move += (targetMove - this.move) * Math.min(1, dt * 10);

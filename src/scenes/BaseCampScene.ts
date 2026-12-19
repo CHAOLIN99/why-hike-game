@@ -8,7 +8,7 @@ import { drawPeak, PEAKS } from '../art/peaks';
 import { carried, fits, ITEMS, packCapacity, packWeight, shopItems, wear, wornGear, type ItemId } from '../game/items';
 import { save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
-import { button, card, centre, coins, keyHint, meter, metres, text, VIEW_W } from '../ui/widgets';
+import { button, card, centre, coins, keyHint, meter, metres, realMountain, text, VIEW_W } from '../ui/widgets';
 
 type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 
@@ -101,6 +101,8 @@ export class BaseCampScene extends Phaser.Scene {
     add(text(this, x + 190, y + 40, `${metres(m.summitM)} · ${p.country} · ${m.route}`, 13, PAL.muted));
     const status = !open ? `Locked: summit ${mountain(m.unlockAfter!).name} first` : save.summits.includes(m.name) ? 'Summited' : 'Not yet summited';
     add(text(this, x + 712, y + 14, status, 13, open ? PAL.deep : PAL.muted, '600').setOrigin(1, 0));
+    add(realMountain(this, m, x, y + 78, 300, 32));
+    add(text(this, x + 316, y + 86, m.link.label, 13, PAL.muted));
     // Where this mountain sits in the climb order: filled dots are summits, the ringed one is shown.
     const g = add(this.add.graphics());
     MOUNTAINS.forEach((o, k) => {

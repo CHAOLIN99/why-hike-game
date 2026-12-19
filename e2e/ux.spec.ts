@@ -151,7 +151,7 @@ for (const id of MOUNTAINS) {
       s.eventUi.list[s.eventUi.list.length - 1].emit('pointerup');
     });
 
-    // The summit, then back down to the end of the climb.
+    // The flag ends the climb.
     await page.evaluate(() => {
       const s = (window as any).__game.scene.getScene('Climb');
       s.body.ceilingM = 9000;
@@ -159,17 +159,9 @@ for (const id of MOUNTAINS) {
       s.y = s.groundY(s.x);
     });
     await step(page, 10, { D: true });
-    expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').summited), 'summit reached').toBe(true);
+    expect(await page.evaluate(() => (window as any).__game.scene.getScene('Climb').ended), 'the flag ends the climb').toBe(true);
     expect(await textProblems(page, 'Climb'), 'summit').toEqual([]);
     await shot('7-summit');
-    await page.evaluate(() => {
-      const g = (window as any).__game;
-      const s = g.scene.getScene('Climb');
-      const ends = s.m.stops.filter((x: any) => x.kind !== 'landmark');
-      s.x = ends[ends.length - 1].x + 80;
-      s.y = s.groundY(s.x);
-    });
-    await step(page, 40, { A: true });
     await page.evaluate(() => {
       const g = (window as any).__game;
       for (let i = 0; i < 80 && !g.scene.isActive('Result'); i++) g.scene.update(((window as any).__t += 50), 50);
