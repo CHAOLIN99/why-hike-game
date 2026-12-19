@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed, step, watchErrors } from './seed';
+import { seed, step, walkUntil, watchErrors } from './seed';
 
 // On a tablet there is no keyboard: every action in a climb must work by touch.
 // Taps go through the real touch screen; like the other tests, the game loop is
@@ -118,15 +118,10 @@ const climbState = (page: Page) =>
     const b = s.body;
     return { x: s.x, stamina: b.stamina, hunger: b.hunger, thirst: b.thirst, health: b.health, ams: b.ams, minutes: s.minutes, resting: s.resting, layers: s.layers, paused: s.paused, inHut: !!s.hutUi, inRoom: !!s.room, staying: !!s.stay, inEvent: !!s.eventUi?.active, pack: { ...s.pack } };
   });
-/** Inside a hut, hold a finger to the right of the hiker until they stand at `spot`. Drawn only on arrival: CI draws each frame slowly. */
+/** Inside a hut, hold a finger to the right of the hiker until they stand at `spot`. */
 const walkInHut = async (page: Page, cdp: any, spot: string) => {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 1270, y: 300 }] });
-  const reached = await page.evaluate((spot) => {
-    const g = (window as any).__game;
-    const { ui } = g.scene.getScene('Climb').room;
-    for (let i = 0; i < 800 && ui.spot() !== spot; i++) g.scene.update(((window as any).__t += 40), 40);
-    return ui.spot();
-  }, spot);
+  const reached = await walkUntil(page, spot);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await step(page, 1);
   expect(reached).toBe(spot);

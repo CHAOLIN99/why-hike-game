@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed, watchErrors } from './seed';
+import { seed, step, walkUntil, watchErrors } from './seed';
 
 // A bot plays each built mountain up and back down through the real scenes, so a balance change
 // that makes a peak unclimbable fails here. It walks, eats and drinks when low, sits down
@@ -207,15 +207,14 @@ test('a hiker with nothing to eat or drink slows down but never collapses', asyn
 });
 
 test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S enters a hut where buying costs coins', async ({ page }) => {
-  // Walks a whole hut room in real key presses; CI's software rendering can take minutes.
-  test.setTimeout(240_000);
+  test.setTimeout(120_000);
   const errors = await openGame(page, { coins: 300, mountain: 'fuji', pack: { riceBall: 2, water: 2, meds: 1 }, gear: [] });
-  // Phaser reads key-ups in its own loop, so this test leaves the real loop running.
-  const settle = () => page.waitForTimeout(300);
+  await page.evaluate(() => (window as any).__game.loop.sleep());
+  const settle = () => step(page, 8);
   const climb = () =>
     page.evaluate(() => {
       const s = (window as any).__game.scene.getScene('Climb');
-      return { hunger: s.body.hunger, thirst: s.body.thirst, ams: s.body.ams, resting: s.resting, paused: s.paused, pack: { ...s.pack } };
+      return { x: s.x, grounded: s.grounded, hunger: s.body.hunger, thirst: s.body.thirst, ams: s.body.ams, resting: s.resting, paused: s.paused, pack: { ...s.pack } };
     });
 
   await page.evaluate(() => Object.assign((window as any).__game.scene.getScene('Climb').body, { hunger: 40, thirst: 40, ams: 0.8 }));
@@ -246,20 +245,16 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   expect((await climb()).paused).toBe(false);
 
   // The arrow keys walk and jump too.
-  const x = () => page.evaluate(() => (window as any).__game.scene.getScene('Climb').x);
-  const x0 = await x();
+  const { x } = await climb();
   await page.keyboard.down('ArrowRight');
-  await page.waitForFunction((x0) => (window as any).__game.scene.getScene('Climb').x > x0 + 10, x0);
+  await settle();
   await page.keyboard.up('ArrowRight');
-  // Slow CI frames can start and land a jump between two polls, so the scene itself records the airborne frame.
-  await page.evaluate(() => {
-    const s = (window as any).__game.scene.getScene('Climb');
-    s.body.stamina = 100;
-    s.events.on('update', () => { if (!s.grounded) (window as any).__jumped = true; });
-  });
+  expect((await climb()).x).toBeGreaterThan(x + 10);
   await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(() => (window as any).__jumped);
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').grounded);
+  await step(page, 2);
+  expect((await climb()).grounded, 'jumped').toBe(false);
+  await step(page, 40);
+  expect((await climb()).grounded, 'landed').toBe(true);
 
   await page.keyboard.press('r');
   await settle();
@@ -280,7 +275,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   expect((await climb()).paused).toBe(true);
   // Walk in to the counter with D, and S opens the shop.
   await page.keyboard.down('d');
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').room.ui.spot() === 'counter');
+  expect(await walkUntil(page, 'counter')).toBe('counter');
   await page.keyboard.up('d');
   await page.keyboard.press('s');
   await settle();
@@ -297,7 +292,7 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
   await settle();
   expect(await stay()).toBeUndefined();
   await page.keyboard.down('d');
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('Climb').room.ui.spot() === 'table');
+  expect(await walkUntil(page, 'table')).toBe('table');
   await page.keyboard.up('d');
   await page.keyboard.press('s');
   await settle();
@@ -335,7 +330,8 @@ test('keys: Q eats, E drinks, G takes altitude medicine, R sits, D gets up, S en
     const s = (window as any).__game.scene.getScene('Climb');
     s.pauseUi.list.find((o: any) => o.list?.some((t: any) => t.text === 'Exit to title')).emit('pointerup');
   });
-  await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
+  await settle();
+  expect(await page.evaluate(() => (window as any).__game.scene.isActive('Title'))).toBe(true);
   expect(errors).toEqual([]);
 });
 
