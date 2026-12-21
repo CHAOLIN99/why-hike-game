@@ -1,6 +1,10 @@
 # Why Hike?
 
-A calm 2D hiking game in your browser, made to wind down with before sleep. Guide a round, furry hiker up eight of the world's famous mountains, on their real routes and at their real heights. Nothing can make you fail, and no meters crowd the screen: one quiet line asks for care only when your hiker needs it. Keep them fed, watered and warm, earn coins, and buy better gear for the next, higher peak.
+**Scrolling your phone in bed keeps your brain busy. Why Hike? is a game made to do the opposite.**
+You guide a round, furry hiker up eight of the world's famous mountains on their real routes and
+at their real heights. Nothing can make you fail. After 15 minutes the screen dims and the music
+slows, and then it hands you a simple "think of a lantern, a cup of tea, a fern" exercise
+(cognitive shuffling) to carry into sleep.
 
 **▶ Play it now: https://chaolin99.github.io/why-hike-game/**
 
