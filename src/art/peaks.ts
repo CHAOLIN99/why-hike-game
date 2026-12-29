@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { PAL } from './palette';
+import { mulberry32 } from './noise';
+import { stamp } from './paint';
+import { css, mix, PAL } from './palette';
 
 /**
  * The world's famous peaks, in climbing order. Each silhouette is a simplified, hand-placed outline of how the mountain reads
@@ -80,50 +82,45 @@ function heightAt(p: Peak, x: number): number {
   return 0;
 }
 
-/** Light tint of the background, used for snow so it stays inside the theme. */
-function snowColour(): number {
-  const r = (PAL.bg >> 16) & 255;
-  const g = (PAL.bg >> 8) & 255;
-  const b = PAL.bg & 255;
-  const t = (v: number) => Math.round(v + (255 - v) * 0.6);
-  return (t(r) << 16) | (t(g) << 8) | t(b);
-}
-
-/** Draws the peak as a flat translucent silhouette with a simple snow cap. Origin at bottom-centre. */
-export function drawPeak(scene: Phaser.Scene, p: Peak, height: number): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setScrollFactor(0);
+/** The peak as a soft wash with a snow cap, a shaded side and a pencil skyline. Origin at bottom-centre. */
+export function drawPeak(scene: Phaser.Scene, p: Peak, height: number): Phaser.GameObjects.Image {
   const width = height * 1.9 * p.aspect;
-  const N = 160;
-  // Sample and lightly smooth so corners read as soft, not jagged.
-  const raw = Array.from({ length: N + 1 }, (_, i) => heightAt(p, i / N));
-  const h = raw.map((v, i) => (i === 0 || i === N ? v : (raw[i - 1] + 2 * v + raw[i + 1]) / 4));
-  const pt = (i: number, v: number) => ({ x: (i / N - 0.5) * width, y: -v * height });
+  const small = height < 60;
+  const box = { x: -width / 2 - 4, y: -height - 6, w: width + 8, h: height + 6 };
+  return stamp(scene, `peak-${p.country}-${height}`, box, (b) => {
+    const N = 160;
+    // Sample and lightly smooth so corners read as soft, not jagged.
+    const raw = Array.from({ length: N + 1 }, (_, i) => heightAt(p, i / N));
+    const h = raw.map((v, i) => (i === 0 || i === N ? v : (raw[i - 1] + 2 * v + raw[i + 1]) / 4));
+    const skyline = h.map((v, i) => ({ x: (i / N - 0.5) * width, y: -v * height }));
+    const top = skyline.reduce((best, q) => (q.y < best.y ? q : best));
+    const rnd = mulberry32(p.country.length * 7);
+    b.within(skyline, () => {
+      const rock = b.ctx.createLinearGradient(0, -height, 0, 0);
+      rock.addColorStop(0, css(mix(PAL.stone, PAL.navy, 0.2)));
+      rock.addColorStop(0.55, css(mix(PAL.stone, PAL.sky, 0.5)));
+      // The foot of the mountain dissolves into cold air.
+      rock.addColorStop(1, css(PAL.bg));
+      b.fillStyle(rock).fillRect(box.x, box.y, box.w, box.h);
 
-  g.fillStyle(PAL.sky, 0.55);
-  g.fillPoints([...h.map((v, i) => pt(i, v)), { x: width / 2, y: 0 }, { x: -width / 2, y: 0 }], true);
-
-  // Snow: each run of the outline above the snow line, closed with a gently wavy lower edge.
-  g.fillStyle(snowColour(), 1);
-  let run: { x: number; y: number }[] = [];
-  const flush = () => {
-    if (run.length > 2) {
-      const left = run[0].x;
-      const right = run[run.length - 1].x;
+      // Snow, its lower edge running down the gullies in tongues.
       const base = -p.snow * height;
-      const edge: { x: number; y: number }[] = [];
-      const steps = Math.max(2, Math.round((right - left) / 14));
-      for (let s = steps; s >= 0; s--) {
-        const x = left + ((right - left) * s) / steps;
-        edge.push({ x, y: base + (s % 2 ? 6 : -2) });
+      const tongues: { x: number; y: number }[] = [];
+      const stepW = Math.max(5, width / 60);
+      for (let x = width / 2; x >= -width / 2; x -= stepW) tongues.push({ x, y: base + (tongues.length % 2 ? rnd() * height * 0.13 : -rnd() * height * 0.05) });
+      b.fillStyle(PAL.card, 1).fillPoints([{ x: -width / 2, y: -height - 6 }, { x: width / 2, y: -height - 6 }, ...tongues]);
+
+      // One side is turned from the light: from the summit, a jagged ridge comes down towards the viewer.
+      const ridge = [top];
+      for (let y = top.y; y < 0; y += height / 7) ridge.push({ x: top.x + (y - top.y) * 0.16 + (ridge.length % 2 ? 1 : -1) * width * 0.012, y: y + height / 7 });
+      b.fillStyle(PAL.navy, 0.16).fillPoints([...ridge, { x: width / 2, y: 0 }, { x: width / 2, y: top.y }]);
+      if (!small) {
+        const from = (n: number, lo: number, hi: number) => Array.from({ length: n }, () => ({ x: top.x + (rnd() - 0.5) * width * 0.6, y: -height * (lo + rnd() * (hi - lo)) }));
+        for (const s of from(16, 0.25, 0.8)) b.streaks([s], (s.x - top.x) * 0.3, height * 0.14, PAL.card, 0.35);
+        for (const s of from(10, 0.4, 0.95)) b.streaks([s], (s.x - top.x) * 0.25, height * 0.1, PAL.ice, 0.4);
+        b.lineStyle(1, PAL.deep, 0.35).strokePoints(ridge.slice(0, 5));
       }
-      g.fillPoints([...run, ...edge], true);
-    }
-    run = [];
-  };
-  for (let i = 0; i <= N; i++) {
-    if (h[i] > p.snow) run.push(pt(i, h[i]));
-    else flush();
-  }
-  flush();
-  return g;
+    });
+    b.lineStyle(small ? 1 : 1.5, PAL.deep, 0.75).strokePoints(skyline.slice(3, -3));
+  }).setScrollFactor(0);
 }

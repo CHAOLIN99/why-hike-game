@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RES } from './art/paint';
 import { css, FONT, PAL } from './art/palette';
 import { sound, toggleSound } from './audio/sound';
 import { save } from './game/save';
@@ -24,6 +25,26 @@ const game = new Phaser.Game({
   scene: [TitleScene, BaseCampScene, ClimbScene, ResultScene, GoodnightScene],
   // A thumb walking while another taps Jump.
   input: { activePointers: 3 },
+});
+
+// Phaser draws one canvas pixel per game pixel, which a high-density screen then stretches soft.
+// Give the canvas RES times the pixels and scale what Phaser asks of WebGL to match; every
+// camera here fills the screen, so the scissor is always the whole canvas.
+game.events.once('ready', () => {
+  const { renderer, canvas } = game;
+  if (RES === 1 || !(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
+  const { gl } = renderer;
+  const viewport = gl.viewport.bind(gl);
+  const scissor = gl.scissor.bind(gl);
+  gl.viewport = (x, y, w, h) => viewport(x * RES, y * RES, w * RES, h * RES);
+  gl.scissor = () => scissor(0, 0, canvas.width, canvas.height);
+  const sharpen = () => {
+    canvas.width = game.scale.width * RES;
+    canvas.height = game.scale.height * RES;
+    renderer.resize(game.scale.width, game.scale.height);
+  };
+  game.scale.on('resize', sharpen);
+  sharpen();
 });
 
 // Held upright, a phone would show the game as a thin strip: ask for it sideways instead.

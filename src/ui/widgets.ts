@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { css, FONT, PAL } from '../art/palette';
+import { bake, paint, show } from '../art/paint';
+import { BOOK, css, FONT, mix, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import type { Mountain } from '../game/mountains';
 
@@ -26,14 +27,26 @@ export function text(scene: Phaser.Scene, x: number, y: number, s: string, size:
   return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: css(color), fontStyle: weight, resolution: 2 });
 }
 
-export function card(scene: Phaser.Scene, x: number, y: number, w: number, h: number, selected = false): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics();
-  g.fillStyle(PAL.card, 1);
-  g.fillRoundedRect(x, y, w, h, 12);
-  g.lineStyle(selected ? 2 : 1, selected ? PAL.deep : PAL.sky, 1);
-  g.strokeRoundedRect(x, y, w, h, 12);
-  return g;
+/** A title, in the picture-book face. */
+export const title = (scene: Phaser.Scene, x: number, y: number, s: string, size: number, color: number = PAL.deep): Phaser.GameObjects.Text =>
+  text(scene, x, y, s, size, color, '600').setFontFamily(BOOK);
+
+/** Shows an image as a sheet of paper with a pencilled edge, w × h. */
+export function bakeCard(scene: Phaser.Scene, img: Phaser.GameObjects.Image, w: number, h: number, selected = false): Phaser.GameObjects.Image {
+  const key = `card-${w}-${h}-${selected}`;
+  const box = { x: -4, y: -4, w: w + 8, h: h + 10 };
+  const r = Math.min(h / 2, 14);
+  bake(scene, key, box, (b) => {
+    b.grain = 0.3; // words sit on it
+    b.fillStyle(PAL.navy, 0.1).fillRoundedRect(1, 4, w, h, r);
+    b.fillStyle(PAL.card, 1).fillRoundedRect(0, 0, w, h, r);
+    b.lineStyle(selected ? 2.4 : 1.1, selected ? PAL.green : PAL.navy, selected ? 1 : 0.6).strokeRoundedRect(0, 0, w, h, r);
+  });
+  return show(img, key, box);
 }
+
+export const card = (scene: Phaser.Scene, x: number, y: number, w: number, h: number, selected = false): Phaser.GameObjects.Image =>
+  bakeCard(scene, scene.add.image(x, y, '__WHITE'), w, h, selected);
 
 /** A rounded button. Disabled buttons are drawn faded and ignore clicks. */
 export function button(
@@ -47,13 +60,16 @@ export function button(
   opts: { primary?: boolean; enabled?: boolean; size?: number } = {},
 ): Phaser.GameObjects.Container {
   const { primary = false, enabled = true, size = 14 } = opts;
-  const g = scene.add.graphics();
+  const box = { x: -3, y: -3, w: w + 6, h: h + 6 };
+  const g = scene.add.image(0, 0, '__WHITE');
   const draw = (hover: boolean) => {
-    g.clear();
-    g.fillStyle(primary ? PAL.deep : hover ? PAL.bg : PAL.card, 1);
-    g.fillRoundedRect(0, 0, w, h, h / 2);
-    g.lineStyle(1.5, primary ? PAL.deep : PAL.steel, 1);
-    g.strokeRoundedRect(0, 0, w, h, h / 2);
+    const key = `button-${w}-${h}-${primary}-${hover}`;
+    bake(scene, key, box, (b) => {
+      b.grain = 0.6;
+      b.fillStyle(primary ? mix(PAL.green, PAL.deep, hover ? 0.3 : 0.12) : hover ? PAL.sky : PAL.card, 1).fillRoundedRect(0, 0, w, h, h / 2);
+      b.lineStyle(1.4, PAL.deep, 0.9).strokeRoundedRect(0, 0, w, h, h / 2);
+    });
+    show(g, key, box);
   };
   draw(false);
   const t = text(scene, w / 2, h / 2, label, size, primary ? PAL.card : PAL.deep, '600').setOrigin(0.5);
@@ -76,13 +92,12 @@ export function button(
 export const realMountain = (scene: Phaser.Scene, m: Mountain, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container =>
   button(scene, x, y, w, h, `Visit the real ${m.name} ↗`, () => window.open(m.link.url, '_blank', 'noopener'));
 
-/** A pill-shaped bar, value 0..1. */
-export function meter(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, value: number, color: number): void {
-  g.fillStyle(PAL.sky, 0.35);
-  g.fillRoundedRect(x, y, w, h, h / 2);
-  const v = Phaser.Math.Clamp(value, 0, 1);
-  if (v > 0) {
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(x, y, Math.max(h, w * v), h, h / 2);
-  }
+/** A brushed bar, value 0..1. */
+export function meter(scene: Phaser.Scene, x: number, y: number, w: number, h: number, value: number, color: number): Phaser.GameObjects.Image {
+  return paint(scene, { x: -2, y: -2, w: w + 4, h: h + 4 }, (b) => {
+    b.fillStyle(PAL.sky, 0.6).fillRoundedRect(0, 0, w, h, h / 2);
+    const v = Phaser.Math.Clamp(value, 0, 1);
+    if (v > 0) b.fillStyle(color, 1).fillRoundedRect(0, 0, Math.max(h, w * v), h, h / 2);
+    b.lineStyle(1, PAL.deep, 0.7).strokeRoundedRect(0, 0, w, h, h / 2);
+  }).setPosition(x, y);
 }

@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { css, PAL } from '../art/palette';
+import { stamp } from '../art/paint';
+import { css, mix, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { save } from '../game/save';
 import { SHUFFLE_COUNT, SHUFFLE_SEC, shuffleAt, shuffleThings } from '../game/shuffle';
 import { SNOOZE_MIN } from '../game/winddown';
-import { centre, isPhone, isTouch, text } from '../ui/widgets';
+import { centre, isPhone, isTouch, text, title } from '../ui/widgets';
 
 /** The end of a session: a dark, quiet screen that asks for nothing, so the player can put it down. */
 export class GoodnightScene extends Phaser.Scene {
@@ -21,12 +22,15 @@ export class GoodnightScene extends Phaser.Scene {
   create(): void {
     centre(this);
     // The page around the game goes dark too, or a window of another shape keeps bright bars.
-    document.body.style.background = css(PAL.deep);
-    const rgb = Phaser.Display.Color.IntegerToRGB(PAL.deep);
-    this.cameras.main.setBackgroundColor(PAL.deep).fadeIn(3000, rgb.r, rgb.g, rgb.b);
+    document.body.style.background = css(PAL.night);
+    const rgb = Phaser.Display.Color.IntegerToRGB(PAL.night);
+    this.cameras.main.setBackgroundColor(PAL.night).fadeIn(3000, rgb.r, rgb.g, rgb.b);
     const phone = isPhone(this);
-    this.add.circle(640, phone ? 190 : 240, 44, PAL.sky, 0.45);
-    text(this, 640, phone ? 300 : 340, 'Sleep well.', phone ? 52 : 34, PAL.bg, '600').setOrigin(0.5);
+    stamp(this, 'moon', { x: -150, y: -150, w: 300, h: 300 }, (b) => {
+      b.bloom(0, 0, 145, 145, PAL.ice, 0.22);
+      b.fillStyle(mix(PAL.ice, PAL.night, 0.35), 1).fillCircle(0, 0, 46);
+    }).setPosition(640, phone ? 190 : 230);
+    title(this, 640, phone ? 300 : 340, 'Sleep well.', phone ? 54 : 38, PAL.bg).setOrigin(0.5);
     text(this, 640, phone ? 375 : 392, 'Picture each thing as it comes, slowly, then let it go.', phone ? 30 : 18, PAL.bg).setOrigin(0.5);
     this.order = shuffleThings(Math.random).slice(0, SHUFFLE_COUNT);
     // Starts once the screen has faded in.

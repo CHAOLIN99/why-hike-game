@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { drawHiker, STANDING, type HikerDef } from '../art/hiker';
+import { drawHiker, makeHiker, STANDING, type HikerDef } from '../art/hiker';
 import { drawBird, drawIce, drawPlant, drawRock, drawTree } from '../art/nature';
 import { mulberry32 } from '../art/noise';
-import { PAL } from '../art/palette';
+import type { Brush } from '../art/paint';
+import { css, PAL } from '../art/palette';
 import type { Land } from '../game/mountains';
 import { text } from '../ui/widgets';
 
@@ -31,7 +32,7 @@ export interface TrailWorld {
 
 interface Npc {
   look: Pick<HikerDef, 'fur' | 'scale'>;
-  gfx: Phaser.GameObjects.Graphics;
+  gfx: Phaser.GameObjects.Image;
   bubble: Phaser.GameObjects.Text;
   x: number;
   dir: 1 | -1;
@@ -55,7 +56,6 @@ interface Bird {
 
 /** Other hikers, trees, shrubs and birds along a trail. */
 export class TrailLife {
-  private chunks: { g: Phaser.GameObjects.Graphics; x0: number; x1: number }[] = [];
   private npcs: Npc[] = [];
   private birds: Bird[] = [];
   private birdGfx: Phaser.GameObjects.Graphics;
@@ -64,7 +64,6 @@ export class TrailLife {
     private scene: Phaser.Scene,
     private world: TrailWorld,
   ) {
-    this.buildFlora();
     for (let i = 0; i < 14; i++) this.npcs.push(this.makeNpc(this.outsideHuts(300 + Math.random() * (world.worldW - 600))));
     this.birdGfx = scene.add.graphics().setScrollFactor(0).setDepth(3);
   }
@@ -79,41 +78,37 @@ export class TrailLife {
     return x;
   }
 
-  private buildFlora(): void {
-    const { world } = this;
-    const rnd = mulberry32(21);
-    for (let x0 = 0; x0 < world.worldW; x0 += CHUNK) {
-      const g = this.scene.add.graphics().setDepth(4);
+  /** Paints the plants and rocks standing between two points. They grow in fixed stretches, so one on a border is painted whole from both sides. */
+  paintFlora(g: Brush, from: number, to: number): void {
+    const { land, treelineM, shrublineM, snowM, altAt, groundY } = this.world;
+    const EDGE = 60;
+    for (let x0 = Math.floor((from - EDGE) / CHUNK) * CHUNK; x0 < to + EDGE; x0 += CHUNK) {
+      const rnd = mulberry32(21 + x0);
       for (let x = x0; x < x0 + CHUNK; x += 18 + rnd() * 30) {
-        const alt = world.altAt(x);
-        if (this.nearClearing(x)) continue;
+        const [pick, size, lean, sink] = [rnd(), rnd(), rnd(), rnd()];
+        if (x < from - EDGE || x > to + EDGE || this.nearClearing(x)) continue;
+        const alt = altAt(x);
         // Trees thin out and shrink towards the treeline, like the larches above Fuji's 5th Station.
-        const below = Phaser.Math.Clamp((world.treelineM - alt) / 200, 0, 1);
-        const ground = world.groundY(x);
-        const y = ground + 6 + rnd() * 6;
-        const { land } = world;
-        if (rnd() < below * 0.55) {
-          const h = (40 + rnd() * 50) * (0.45 + 0.55 * below);
-          drawTree(g, land.tree, x, y, h, (rnd() - 0.5) * 6 + (below < 0.5 ? 3 : 0));
-        } else if (alt >= world.snowM) {
+        const below = Phaser.Math.Clamp((treelineM - alt) / 200, 0, 1);
+        const ground = groundY(x);
+        const y = ground + 6 + sink * 6;
+        if (pick < below * 0.55) drawTree(g, land.tree, x, y, (44 + size * 52) * (0.45 + 0.55 * below), (lean - 0.5) * 6 + (below < 0.5 ? 3 : 0));
+        else if (alt >= snowM) {
           // Rock still breaks through the snow here and there.
-          if (land.ice && rnd() < 0.1) drawIce(g, land.ice, x, ground + 2, 14 + rnd() * 26);
-          else if (rnd() < 0.05) drawRock(g, land.rock, x, ground + 4, 8 + rnd() * 10);
-        } else if (alt < world.shrublineM) {
-          if (rnd() < 0.18) drawPlant(g, land.plant, x, y - 4, 14 + rnd() * 12);
-        } else if (rnd() < 0.2) {
-          drawRock(g, land.rock, x, ground + 4, 6 + rnd() * 10);
-        }
+          if (land.ice && pick < 0.1) drawIce(g, land.ice, x, ground + 2, 14 + size * 26);
+          else if (pick > 0.95) drawRock(g, land.rock, x, ground + 4, 8 + size * 10);
+        } else if (alt < shrublineM) {
+          if (pick > 0.82) drawPlant(g, land.plant, x, y - 4, 14 + size * 12);
+        } else if (pick < 0.2) drawRock(g, land.rock, x, ground + 4, 6 + size * 10);
       }
-      this.chunks.push({ g, x0, x1: x0 + CHUNK });
     }
   }
 
   private makeNpc(x: number): Npc {
     return {
       look: { fur: Math.floor(Math.random() * 4) as HikerDef['fur'], scale: 0.9 + Math.random() * 0.16 },
-      gfx: this.scene.add.graphics().setDepth(9).setAlpha(0.8),
-      bubble: text(this.scene, 0, 0, '', 12, PAL.deep, '600').setOrigin(0.5, 1).setDepth(11).setVisible(false),
+      gfx: makeHiker(this.scene).setDepth(9),
+      bubble: text(this.scene, 0, 0, '', 12, PAL.deep, '600').setOrigin(0.5, 1).setDepth(91).setVisible(false),
       x,
       dir: Math.random() < 0.7 ? 1 : -1,
       speed: 55 + Math.random() * 40,
@@ -126,15 +121,14 @@ export class TrailLife {
     };
   }
 
-  update(dt: number, cam: Phaser.Cameras.Scene2D.Camera, playerX: number, sky: { daylight: boolean; rain: boolean }): void {
+  update(dt: number, cam: Phaser.Cameras.Scene2D.Camera, playerX: number, sky: { daylight: boolean; rain: boolean; chalk: boolean }): void {
     const left = cam.scrollX - 100;
     const right = cam.scrollX + this.scene.scale.width + 100;
-    for (const c of this.chunks) c.g.setVisible(c.x1 > cam.scrollX - 120 && c.x0 < cam.scrollX + this.scene.scale.width + 120);
-    for (const n of this.npcs) this.updateNpc(n, dt, left, right, playerX);
+    for (const n of this.npcs) this.updateNpc(n, dt, left, right, playerX, sky.chalk);
     this.updateBirds(dt, sky.daylight && !sky.rain && this.world.altAt(playerX) < 3200);
   }
 
-  private updateNpc(n: Npc, dt: number, left: number, right: number, playerX: number): void {
+  private updateNpc(n: Npc, dt: number, left: number, right: number, playerX: number, chalk: boolean): void {
     const { world } = this;
     if (n.insideLeft > 0) {
       n.insideLeft -= dt;
@@ -175,7 +169,7 @@ export class TrailLife {
       n.gfx.setPosition(n.x, y).setScale(n.dir * n.look.scale, n.look.scale);
       if (Math.abs(n.x - playerX) < 70 && n.talkCooldown <= 0) {
         const lines = n.dir === 1 ? world.greetings.up : world.greetings.down;
-        n.bubble.setText(lines[Math.floor(Math.random() * lines.length)]);
+        n.bubble.setColor(css(chalk ? PAL.card : PAL.deep)).setText(lines[Math.floor(Math.random() * lines.length)]);
         n.bubbleLeft = 2.2;
         n.talkCooldown = 25;
       }

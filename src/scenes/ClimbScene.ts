@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { drawHiker, HIKERS, STANDING, type HikerDef } from '../art/hiker';
+import { drawHiker, HIKERS, makeHiker, STANDING, type HikerDef } from '../art/hiker';
 import { drawDoor } from '../art/hut';
-import { drawItemIcon } from '../art/icons';
+import { itemIcon } from '../art/icons';
 import { fbm, mulberry32 } from '../art/noise';
-import { PAL } from '../art/palette';
+import { paint, type Box, type Brush, type Pt } from '../art/paint';
+import { css, mix, PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { drawPeak, PEAKS } from '../art/peaks';
-import { makeCloud, makeRidge, updateRidge, type Ridge } from '../art/scenery';
+import { makeCloud, makeRidge, makeSky, makeSun, updateRidge, type Ridge } from '../art/scenery';
 import { amsSpeed, applyEffect, helps, feetSpeed, feltAltitude, freshBody, GAME_MIN_PER_SEC, HEADACHE, HUT_REST_MIN, HYPOTHERMIA, OVERHEAT, land, restInHut, severeAms, SHIVER, SICK, sleepAtStop, tickBody, traitJump, traitSpeed, wakeAt, WAKE_HOUR, WARM_BAND, warmIndoors, warmthSpeed, type Activity, type Body } from '../game/body';
 import { altAt, hutPrice, mountain, NIGHT_PRICE, turnBackStop, type Mountain, type MountainId, type Stop } from '../game/mountains';
 import { carried, CONSUMABLES, fits, ITEMS, packCapacity, packWeight, pickItem, refillBottles, wornGear, type ItemId, type Pack, type Use } from '../game/items';
@@ -18,7 +19,7 @@ import { placeEvents, trailEvent, type EventId, type Trail } from '../game/event
 import type { RunResult } from '../game/run';
 import { save } from '../game/save';
 import { blockAt, rollWeather, weatherHere, weatherSpeed, type DayWeather, type Sky } from '../game/weather';
-import { button, card, coins, hasKeys, isPhone, isTouch, keyHint, meter, metres, text, VIEW_H, VIEW_W } from '../ui/widgets';
+import { bakeCard, button, card, coins, hasKeys, isPhone, isTouch, keyHint, meter, metres, text, title, VIEW_H, VIEW_W } from '../ui/widgets';
 import { HutInterior, SEAT_Y, type Spot } from './HutInterior';
 import { TrailLife } from './TrailLife';
 
@@ -33,7 +34,11 @@ const SPRINT = 135;
 const JUMP_V = 540;
 const GRAVITY = 1500;
 const JUMP_COST = 8;
+/** The camera's follow offset: it looks ahead of the hiker. */
+const CAM_LEAD = -160;
 const GROUND_CHUNK = 1000;
+/** How far the ground is painted below its lowest point: past the bottom of any screen. */
+const GROUND_DEPTH = 760;
 
 const PEAK_Y = 560;
 const PEAK_PARALLAX = 0.04;
@@ -45,6 +50,8 @@ const isDark = (hour: number) => hour >= 18.5 || hour < 5;
 const REST_MIN_PER_SEC = 1.5;
 /** Seconds the hiker is shown asleep before morning. */
 const NIGHT_SEC = 6;
+/** Darkness of the sky from which words on it are written in chalk. */
+const CHALK_GLOOM = 0.45;
 
 /** A camp's tent door, or an Alpine refuge's, sits this far right of the station's x. */
 const DOOR_DX = 40;
@@ -75,10 +82,11 @@ export class ClimbScene extends Phaser.Scene {
   private def!: HikerDef;
   private rises: Rise[] = [];
   private ridges: Ridge[] = [];
-  private groundChunks: { g: Phaser.GameObjects.Graphics; x0: number; x1: number }[] = [];
-  private clouds: Phaser.GameObjects.Graphics[] = [];
-  private peakGfx!: Phaser.GameObjects.Graphics;
-  private hikerGfx!: Phaser.GameObjects.Graphics;
+  /** The stretches of trail painted so far, by where each starts: made as the camera nears them, dropped once far behind. */
+  private groundChunks = new Map<number, Phaser.GameObjects.Image>();
+  private clouds: Phaser.GameObjects.Image[] = [];
+  private peakGfx!: Phaser.GameObjects.Image;
+  private hikerGfx!: Phaser.GameObjects.Image;
   /** The breathing guide over a resting hiker, and real seconds of the rest so far. */
   private breathGfx!: Phaser.GameObjects.Graphics;
   private breathText!: Phaser.GameObjects.Text;
@@ -87,13 +95,18 @@ export class ClimbScene extends Phaser.Scene {
   private dim!: Phaser.GameObjects.Rectangle;
   private life!: TrailLife;
   /** The pill behind the need line. */
-  private hud!: Phaser.GameObjects.Graphics;
+  private hud!: Phaser.GameObjects.Image;
   private rainGfx!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
   private fog!: Phaser.GameObjects.Rectangle;
-  private sun!: Phaser.GameObjects.Arc;
+  private sun!: Phaser.GameObjects.Image;
   private clockText!: Phaser.GameObjects.Text;
   private altText!: Phaser.GameObjects.Text;
+  private hintText!: Phaser.GameObjects.Text;
+  /** Words that sit straight on the sky, each with its daytime colour. */
+  private skyText: [Phaser.GameObjects.Text, number][] = [];
+  /** The names over huts, camps and the summit: fog hides them like the rest of the trail. */
+  private signs: Phaser.GameObjects.Text[] = [];
   /** The one need shown on the trail, only when something needs care; tapping it helps. */
   private needText!: Phaser.GameObjects.Text;
   private bagUi?: Phaser.GameObjects.Container;
@@ -157,7 +170,7 @@ export class ClimbScene extends Phaser.Scene {
     this.bottles = save.pack.water ?? 0;
     this.encounters = placeEvents(this.m, Date.now(), this.bottles);
     this.body = freshBody(this.m.acclimatizedM);
-    Object.assign(this, { rises: [], ridges: [], groundChunks: [], clouds: [], drops: [], shown: new Set<string>() });
+    Object.assign(this, { rises: [], ridges: [], groundChunks: new Map(), clouds: [], skyText: [], signs: [], drops: [], shown: new Set<string>() });
     Object.assign(this, { x: 120, vy: 0, grounded: true, facing: 1, phase: 0, move: 0, minutes: DAY_START_MIN, maxAltM: this.m.startM, dayMaxM: this.m.startM, paused: false, ended: false, backTo: undefined, resting: false, layers: false, lastStep: 0, touchSprint: false, jumpQueued: false, restSec: 0, room: undefined, bagUi: undefined, eventUi: undefined });
   }
 
@@ -166,17 +179,17 @@ export class ClimbScene extends Phaser.Scene {
     this.buildRises();
     this.y = this.groundY(this.x);
 
-    this.sun = this.add.circle(this.scale.width - 180, 140, 34, PAL.sun, PAL.sunAlpha).setScrollFactor(0);
+    makeSky(this);
+    this.sun = makeSun(this, this.scale.width - 180, 140);
     this.peakGfx = drawPeak(this, PEAKS[this.m.peak], 330);
     for (let i = 0; i < 4; i++) this.clouds.push(makeCloud(this, 140 + i * 330, 110 + (i % 2) * 70, 70 + (i % 3) * 30));
     // Routes that start on the glacier are ringed by snow-covered ranges; on moraine, the nearer one is rock.
     const snow = this.m.startM >= (this.m.snowM ?? Infinity);
-    this.ridges.push(makeRidge(this, { y: 500, amp: 110, period: 1600, alpha: 0.22, factor: 0.08, seed: 3, viewW: this.scale.width, shape: this.m.land.backdrop, snow }));
+    this.ridges.push(makeRidge(this, { y: 500, amp: 110, period: 1600, near: false, factor: 0.08, seed: 3, viewW: this.scale.width, shape: this.m.land.backdrop, snow }));
     // The savanna lies far below; nearer, Kilimanjaro's own foothills.
     const near = this.m.land.backdrop === 'savanna' ? 'foothills' : this.m.land.backdrop;
-    this.ridges.push(makeRidge(this, { y: 520, amp: 130, period: 1100, alpha: 0.32, factor: 0.2, seed: 8, viewW: this.scale.width, shape: near, snow: snow && this.m.land.rock !== 'moraine' }));
+    this.ridges.push(makeRidge(this, { y: 520, amp: 130, period: 1100, near: true, factor: 0.2, seed: 8, viewW: this.scale.width, shape: near, snow: snow && this.m.land.rock !== 'moraine' }));
 
-    this.buildGround();
     this.buildStops();
     this.life = new TrailLife(this, {
       worldW: this.m.worldW,
@@ -194,14 +207,15 @@ export class ClimbScene extends Phaser.Scene {
       land: this.m.land,
       greetings: this.m.greetings,
     });
-    this.hikerGfx = this.add.graphics().setDepth(10);
+    this.hikerGfx = makeHiker(this).setDepth(10);
     this.breathGfx = this.add.graphics().setDepth(11);
-    this.dim = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.deep).setOrigin(0).setScrollFactor(0).setDepth(150).setAlpha(0);
+    this.dim = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.night).setOrigin(0).setScrollFactor(0).setDepth(150).setAlpha(0);
     this.breathText = text(this, 0, 0, '', isPhone(this) ? 24 : 16, PAL.muted).setOrigin(0.5).setDepth(11);
+    this.skyText.push([this.breathText, PAL.muted]);
 
     this.rainGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random() * this.scale.width, y: Math.random() * VIEW_H });
-    this.night = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.deep).setOrigin(0).setScrollFactor(0).setDepth(90).setAlpha(0);
+    this.night = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.night).setOrigin(0).setScrollFactor(0).setDepth(90).setAlpha(0);
     // Under the hiker: in a whiteout you still see yourself, not the trail ahead.
     this.fog = this.add.rectangle(0, 0, this.scale.width, VIEW_H, PAL.card).setOrigin(0).setScrollFactor(0).setDepth(9).setAlpha(0);
     this.buildHud();
@@ -226,9 +240,10 @@ export class ClimbScene extends Phaser.Scene {
     const top = this.groundY(this.m.worldW);
     cam.setBounds(0, top - 600, this.m.worldW, this.groundBottom() - top);
     this.hikerGfx.setPosition(this.x, this.y);
-    cam.startFollow(this.hikerGfx, true, 0.08, 0.08, -160, 150);
+    cam.startFollow(this.hikerGfx, true, 0.08, 0.08, CAM_LEAD, 150);
     cam.preRender();
     this.camStartY = cam.scrollY;
+    this.showGround();
     this.toast(`${this.m.route}, ${metres(this.m.startM)}. ${{ sun: 'Clear skies.', rain: 'It is raining.', wind: 'It is windy.', fog: 'It is foggy.', storm: 'A storm is blowing.' }[this.days[0].blocks[0]]}`);
   }
 
@@ -256,8 +271,8 @@ export class ClimbScene extends Phaser.Scene {
     const { full, inhale } = breath(sec);
     const y = feetY - 118;
     // The room's walls are the colour the circle has outdoors.
-    g.fillStyle(this.room ? PAL.sky : PAL.card, 0.55).fillCircle(x, y, 8 + 20 * full);
-    g.lineStyle(1.5, PAL.steel, 0.7).strokeCircle(x, y, 8 + 20 * full);
+    g.fillStyle(this.room ? PAL.ice : PAL.card, 0.6).fillCircle(x, y, 8 + 20 * full);
+    g.lineStyle(1.5, PAL.navy, 0.7).strokeCircle(x, y, 8 + 20 * full);
     this.breathText.setText(inhale ? 'breathe in' : 'breathe out').setPosition(x, y + 40);
   }
 
@@ -311,29 +326,49 @@ export class ClimbScene extends Phaser.Scene {
     return y;
   }
 
-  // Graphics are re-triangulated every frame, so the 20,000 px trail is split into
-  // chunks and only the ones on screen are drawn (matters on machines without a GPU).
-  private buildGround(): void {
-    for (let x0 = 0; x0 < this.m.worldW; x0 += GROUND_CHUNK) {
-      const x1 = Math.min(x0 + GROUND_CHUNK, this.m.worldW);
-      const surface: Phaser.Types.Math.Vector2Like[] = [];
-      for (let x = x0; x <= x1; x += 4) surface.push({ x, y: this.groundY(x) });
-      const g = this.add.graphics().setDepth(5);
-      for (const [offset, alpha] of [[0, 0.45], [30, 0.35], [80, 0.35]]) {
-        g.fillStyle(PAL.sky, alpha);
-        g.fillPoints([...surface.map((p) => ({ x: p.x, y: p.y + offset })), { x: x1, y: this.groundBottom() }, { x: x0, y: this.groundBottom() }], true);
-      }
+  /** The trail's own paint at x: green below the trees, then heath, then bare rock, then snow. */
+  private soil(x: number): number {
+    const { treelineM, shrublineM, snowM, land } = this.m;
+    const m = this.alt(x);
+    const past = (line: number) => Phaser.Math.Clamp((m - line) / 250 + 0.5, 0, 1);
+    const bare = land.rock === 'scoria' ? mix(PAL.rust, PAL.stone, 0.55) : mix(PAL.stone, PAL.straw, 0.35);
+    const heath = mix(mix(PAL.leaf, PAL.straw, 0.25), mix(PAL.ochre, PAL.straw, 0.35), past(treelineM));
+    return mix(mix(mix(heath, bare, past(shrublineM)), PAL.card, 0.22), mix(PAL.card, PAL.sky, 0.4), snowM === undefined ? 0 : past(snowM));
+  }
+
+  /** One stretch of trail: its plants, then the ground in front of them, then the pencil line of the path. */
+  private paintGround(x0: number): Phaser.GameObjects.Image {
+    // A few px over each end, so neighbours overlap instead of leaving a hairline between them.
+    const from = x0 - 4;
+    const to = Math.min(x0 + GROUND_CHUNK, this.m.worldW) + 4;
+    const surface: Pt[] = [];
+    for (let x = from; x <= to; x += 4) surface.push({ x, y: this.groundY(x) });
+    const top = Math.min(...surface.map((p) => p.y));
+    const bottom = Math.max(...surface.map((p) => p.y)) + GROUND_DEPTH;
+    const box: Box = { x: from, y: top - 130, w: to - from, h: bottom - top + 130 };
+    const under = (d: number): Pt[] => [...surface.map((p) => ({ x: p.x, y: p.y + d })), { x: to, y: bottom }, { x: from, y: bottom }];
+    return paint(this, box, (b) => {
+      this.life.paintFlora(b, from, to);
+      const wash = b.ctx.createLinearGradient(from, 0, to, 0);
+      for (let i = 0; i <= 8; i++) wash.addColorStop(i / 8, css(this.soil(from + ((to - from) * i) / 8)));
+      b.fillStyle(wash).fillPoints(under(0));
+      // The slope turns away from the light in soft steps.
+      for (const [d, alpha] of [[26, 0.05], [70, 0.06], [140, 0.07]]) b.fillStyle(PAL.navy, alpha).fillPoints(under(d));
+      const rnd = mulberry32(x0 + 5);
+      const snowM = this.m.snowM ?? Infinity;
+      b.within(under(0), () => {
+        for (let i = 0; i < 70; i++) {
+          const x = from + rnd() * (to - from - 118); // a streak ends before the edge, so none is cut off there
+          const p = { x, y: this.groundY(x) + 8 + rnd() * rnd() * 240 };
+          const len = 40 + rnd() * 70;
+          b.streaks([p], len, this.groundY(x + len) - this.groundY(x), i % 3 ? PAL.card : PAL.navy, i % 3 ? 0.3 : 0.12);
+        }
+      });
       // Snow and glacier lie on top of the ground above the snowline.
-      const snowM = this.m.snowM;
-      const snow = snowM === undefined ? [] : surface.filter((p) => this.alt(p.x) >= snowM);
-      if (snow.length > 1) {
-        g.fillStyle(PAL.card, 1);
-        g.fillPoints([...snow, ...snow.map((p) => ({ x: p.x, y: p.y + 14 })).reverse()], true);
-      }
-      g.lineStyle(3, PAL.steel, 1);
-      g.strokePoints(surface, false);
-      this.groundChunks.push({ g, x0, x1 });
-    }
+      const snow = surface.filter((p) => this.alt(p.x) >= snowM);
+      if (snow.length > 1) b.fillStyle(PAL.card, 1).fillPoints([...snow, ...snow.map((p) => ({ x: p.x, y: p.y + 15 + Math.sin(p.x / 8) * 3 })).reverse()]);
+      b.lineStyle(2, PAL.deep, 0.9).strokePoints(surface);
+    }).setDepth(5);
   }
 
   /**
@@ -341,35 +376,33 @@ export class ClimbScene extends Phaser.Scene {
    * footing, a row of windows, stones weighing the roof against the wind, and a curtained
    * door at each end: you go in one side and out the other.
    */
-  private drawHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number, rnd: () => number): void {
+  private drawHut(g: Brush, st: Stop, y: number, rnd: () => number): void {
     if (this.m.id !== 'fuji') return this.drawAlpineHut(g, st, y);
     const x0 = st.x - HUT_HALF;
     const x1 = st.x + HUT_HALF;
     const top = y - HUT_H;
-    g.fillStyle(PAL.steel, 0.35);
-    g.fillRect(x0 - 6, y - 6, x1 - x0 + 12, 24);
-    g.fillStyle(PAL.card, 1);
-    g.fillRect(x0, top, x1 - x0, HUT_H);
-    g.lineStyle(1, PAL.sky, 0.8);
+    g.fillStyle(mix(PAL.wood, PAL.straw, 0.4), 1).fillRect(x0, top, x1 - x0, HUT_H);
+    g.lineStyle(1, PAL.wood, 0.9);
     for (let x = x0 + 16; x < x1; x += 16) g.lineBetween(x, top, x, y);
     for (let x = x0 + 64; x <= x1 - 92; x += 52) {
-      g.fillStyle(PAL.sky, 0.7);
-      g.fillRect(x, top + 30, 28, 26);
-      g.lineStyle(1.5, PAL.steel, 1);
-      g.strokeRect(x, top + 30, 28, 26);
-      g.lineBetween(x + 14, top + 30, x + 14, top + 56);
+      g.fillStyle(PAL.sun, 1).fillRect(x, top + 30, 28, 26);
+      g.lineStyle(1.8, PAL.deep, 1).strokeRect(x, top + 30, 28, 26).lineBetween(x + 14, top + 30, x + 14, top + 56);
     }
-    g.lineStyle(1.5, PAL.steel, 1);
-    g.strokeRect(x0, top, x1 - x0, HUT_H);
-    g.fillStyle(PAL.steel, 1);
-    g.fillPoints([{ x: x0 - 14, y: top }, { x: x1 + 14, y: top }, { x: x1 + 4, y: top - 18 }, { x: x0 - 4, y: top - 18 }], true);
-    g.fillStyle(PAL.deep, 0.85);
-    for (let x = x0 + 8; x < x1; x += 18 + rnd() * 12) g.fillCircle(x, top - 21, 3.5 + rnd() * 2.5);
+    g.lineStyle(1.5, PAL.deep, 1).strokeRect(x0, top, x1 - x0, HUT_H);
+    // The stone footing, dug into the slope.
+    for (let x = x0 - 6; x < x1 + 4; x += 21) g.fillStyle(mix(PAL.stone, PAL.card, rnd() * 0.35), 1).lineStyle(1.1, PAL.deep, 0.9).fillRoundedRect(x, y - 3, 20, 11, 4).strokeRoundedRect(x, y - 3, 20, 11, 4);
+    // Under the eaves the wall is in shade.
+    g.fillStyle(PAL.navy, 0.22).fillRect(x0, top, x1 - x0, 10);
+    const roof = [{ x: x0 - 14, y: top }, { x: x1 + 14, y: top }, { x: x1 + 4, y: top - 18 }, { x: x0 - 4, y: top - 18 }];
+    g.fillStyle(PAL.navy, 1).fillPoints(roof).strokePoints(roof, true);
+    g.fillStyle(PAL.stone, 1).lineStyle(1, PAL.deep, 1);
+    for (let x = x0 + 8; x < x1; x += 18 + rnd() * 12) {
+      const r = 3.5 + rnd() * 2.5;
+      g.fillEllipse(x, top - 20, r * 2.3, r * 1.7).strokeEllipse(x, top - 20, r * 2.3, r * 1.7);
+    }
     for (const dx of this.hutDoors(st)) drawDoor(g, dx, y, 34, 92, true);
-    g.lineStyle(2, PAL.steel, 1);
-    g.lineBetween(x1 + 22, y - 12, x1 + 50, y - 12);
-    g.lineBetween(x1 + 26, y - 12, x1 + 26, y);
-    g.lineBetween(x1 + 46, y - 12, x1 + 46, y);
+    g.lineStyle(3, PAL.wood, 1).lineBetween(x1 + 22, y - 12, x1 + 50, y - 12);
+    g.lineStyle(2, PAL.wood, 1).lineBetween(x1 + 26, y - 12, x1 + 26, y).lineBetween(x1 + 46, y - 12, x1 + 46, y);
   }
 
   /** Only Fuji's long station huts stand across the trail; a refuge or camp sits beside it. */
@@ -391,75 +424,79 @@ export class ClimbScene extends Phaser.Scene {
    * An Alpine refuge: a stone ground floor, a wooden upper floor with small shuttered
    * windows, and a steep gable roof that sheds snow.
    */
-  private drawAlpineHut(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
+  private drawAlpineHut(g: Brush, st: Stop, y: number): void {
     // Two storeys well above a hiker's height, so the door is a real door.
     const x0 = st.x - 80;
     const x1 = st.x + 80;
-    g.fillStyle(PAL.sky, 1);
-    g.fillRect(x0, y - 56, x1 - x0, 56);
-    g.fillStyle(PAL.steel, 0.5);
-    for (let row = 0; row < 6; row++) for (let x = x0 + 4 + (row % 2) * 9; x < x1 - 8; x += 18) g.fillRoundedRect(x, y - 53 + row * 9, 14, 6, 2);
-    g.fillStyle(PAL.card, 1);
-    g.fillRect(x0, y - 112, x1 - x0, 56);
-    g.lineStyle(1.5, PAL.deep, 1);
-    g.strokeRect(x0, y - 112, x1 - x0, 112);
-    g.lineBetween(x0, y - 56, x1, y - 56);
-    g.fillStyle(PAL.deep, 0.85);
-    for (const wx of [x0 + 16, st.x - 26]) g.fillRect(wx, y - 102, 18, 16);
-    g.fillStyle(PAL.steel, 1);
-    g.fillTriangle(x0 - 12, y - 112, x1 + 12, y - 112, st.x, y - 176);
-    g.strokeTriangle(x0 - 12, y - 112, x1 + 12, y - 112, st.x, y - 176);
+    g.fillStyle(mix(PAL.stone, PAL.deep, 0.2), 1).fillRect(x0, y - 56, x1 - x0, 60);
+    for (let row = 0; row < 6; row++) {
+      for (let x = x0 + 4 + (row % 2) * 9; x < x1 - 8; x += 18) g.fillStyle(mix(PAL.stone, PAL.card, ((x * 7 + row * 5) % 5) * 0.1), 1).fillRoundedRect(x, y - 53 + row * 9, Math.min(15, x1 - 3 - x), 7, 2.5);
+    }
+    g.fillStyle(PAL.wood, 1).fillRect(x0, y - 112, x1 - x0, 56);
+    g.lineStyle(1, PAL.deep, 0.6);
+    for (let dy = 66; dy < 112; dy += 10) g.lineBetween(x0, y - dy, x1, y - dy);
+    g.fillStyle(PAL.navy, 0.22).fillRect(x0, y - 112, x1 - x0, 9);
+    g.lineStyle(1.5, PAL.deep, 1).strokeRect(x0, y - 112, x1 - x0, 112).lineBetween(x0, y - 56, x1, y - 56);
+    for (const wx of [x0 + 18, st.x - 24]) {
+      g.fillStyle(PAL.rust, 1).fillRect(wx - 7, y - 101, 7, 20).fillRect(wx + 18, y - 101, 7, 20);
+      g.fillStyle(PAL.sun, 1).fillRect(wx, y - 101, 18, 20).lineStyle(1.3, PAL.deep, 1).strokeRect(wx, y - 101, 18, 20).lineBetween(wx + 9, y - 101, wx + 9, y - 81);
+    }
+    const roof: [number, number, number, number, number, number] = [x0 - 14, y - 110, x1 + 14, y - 110, st.x, y - 178];
+    g.fillStyle(PAL.navy, 1).fillTriangle(...roof);
+    g.lineStyle(1.6, PAL.deep, 1).strokeTriangle(...roof);
     drawDoor(g, st.x + DOOR_DX, y, 30, 84, false);
   }
 
-  /** A crew camp: three tents, the nearest with an open door, and a flag. Dark edges keep them clear on snow. */
-  private drawCamp(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
+  /** A crew camp: three tents, the nearest with an open door, and a flag. */
+  private drawCamp(g: Brush, st: Stop, y: number): void {
     // A tent stands about two-thirds of a hiker's height.
-    for (const [dx, fill] of [[-80, PAL.sky], [-18, PAL.steel], [DOOR_DX, PAL.card]] as const) {
+    for (const [dx, color] of [[-80, PAL.ochre], [-18, PAL.green], [DOOR_DX, PAL.rust]] as const) {
       const x = st.x + dx;
-      g.fillStyle(fill, 1);
-      g.fillTriangle(x - 32, y, x + 32, y, x, y - 48);
-      g.lineStyle(2, PAL.deep, 1);
-      g.strokeTriangle(x - 32, y, x + 32, y, x, y - 48);
+      g.fillStyle(color, 1).fillTriangle(x - 32, y, x + 32, y, x, y - 48);
+      g.fillStyle(PAL.navy, 0.2).fillTriangle(x + 10, y, x + 32, y, x, y - 48);
+      g.lineStyle(1.6, PAL.deep, 1).strokeTriangle(x - 32, y, x + 32, y, x, y - 48);
+      g.lineStyle(1, PAL.deep, 0.8).lineBetween(x - 32, y, x - 40, y + 3).lineBetween(x + 32, y, x + 40, y + 3);
     }
-    g.fillStyle(PAL.deep, 0.85);
-    g.fillTriangle(st.x + DOOR_DX - 12, y, st.x + DOOR_DX + 12, y, st.x + DOOR_DX, y - 28);
-    g.lineStyle(2, PAL.deep, 1);
-    g.lineBetween(st.x + 80, y, st.x + 80, y - 44);
-    g.fillStyle(PAL.sky, 1);
-    g.fillTriangle(st.x + 80, y - 44, st.x + 96, y - 39, st.x + 80, y - 34);
+    g.fillStyle(PAL.deep, 1).fillTriangle(st.x + DOOR_DX - 12, y, st.x + DOOR_DX + 12, y, st.x + DOOR_DX, y - 28);
+    this.drawFlag(g, st.x + 84, y, 48);
+  }
+
+  private drawFlag(g: Brush, x: number, y: number, h: number): void {
+    const cloth = [{ x, y: y - h }, { x: x + 10, y: y - h + 2 }, { x: x + 20, y: y - h + 6 }, { x: x + 9, y: y - h + 10 }, { x, y: y - h + 13 }];
+    g.lineStyle(2.2, PAL.wood, 1).lineBetween(x, y, x, y - h);
+    g.fillStyle(PAL.rust, 1).fillPoints(cloth).lineStyle(1.1, PAL.deep, 1).strokePoints(cloth, true);
   }
 
   /** A landmark you pass: a stone cairn and a sign. */
-  private drawCairn(g: Phaser.GameObjects.Graphics, st: Stop, y: number): void {
-    g.fillStyle(PAL.steel, 1);
-    [[0, 6, 12], [-3, 17, 9], [2, 26, 7], [0, 33, 5]].forEach(([dx, dy, r]) => g.fillEllipse(st.x + dx, y - dy, r * 2.2, r * 1.4));
-    g.lineStyle(2, PAL.deep, 1);
-    g.lineBetween(st.x + 30, y, st.x + 30, y - 30);
-    g.fillStyle(PAL.card, 1);
-    g.fillRect(st.x + 18, y - 40, 26, 12);
-    g.strokeRect(st.x + 18, y - 40, 26, 12);
+  private drawCairn(g: Brush, st: Stop, y: number): void {
+    g.lineStyle(1.3, PAL.deep, 1);
+    for (const [dx, dy, r] of [[0, 6, 12], [-3, 17, 9], [2, 26, 7], [0, 33, 5]]) {
+      g.fillStyle(mix(PAL.stone, PAL.card, dy / 90), 1).fillEllipse(st.x + dx, y - dy, r * 2.2, r * 1.4).strokeEllipse(st.x + dx, y - dy, r * 2.2, r * 1.4);
+    }
+    g.lineStyle(2.6, PAL.wood, 1).lineBetween(st.x + 31, y, st.x + 31, y - 30);
+    g.fillStyle(PAL.straw, 1).fillRect(st.x + 18, y - 42, 28, 14).lineStyle(1.2, PAL.deep, 1).strokeRect(st.x + 18, y - 42, 28, 14).lineBetween(st.x + 23, y - 35, st.x + 41, y - 35);
   }
 
   private buildStops(): void {
-    const g = this.add.graphics().setDepth(6);
-    const label = (x: number, y: number, s: string) => text(this, x, y, s, 12, PAL.muted).setOrigin(0.5, 1).setDepth(6);
+    // Signs stand above the night's shade, so they can be read by it.
+    const label = (x: number, y: number, s: string) => {
+      const sign = text(this, x, y, s, 12, PAL.muted).setOrigin(0.5, 1).setDepth(91);
+      this.signs.push(sign);
+      this.skyText.push([sign, PAL.muted]);
+    };
     const rnd = mulberry32(11);
     for (const st of this.m.stops) {
       const y = this.groundY(st.x);
-      if (st.kind === 'hut') this.drawHut(g, st, y, rnd);
-      else if (st.kind === 'camp') this.drawCamp(g, st, y);
-      else this.drawCairn(g, st, y);
+      paint(this, { x: st.x - 175, y: y - 190, w: 390, h: 212 }, (b) => {
+        if (st.kind === 'hut') this.drawHut(b, st, y, rnd);
+        else if (st.kind === 'camp') this.drawCamp(b, st, y);
+        else this.drawCairn(b, st, y);
+      }).setDepth(6);
       label(st.x, y - (this.across(st) ? HUT_H + 34 : st.kind === 'hut' ? 186 : 80), `${st.name} · ${metres(st.m)}`); // above the hut's roof
     }
     const sx = this.m.summitX + 40;
     const sy = this.groundY(sx);
-    g.lineStyle(2, PAL.deep, 1);
-    g.lineBetween(sx, sy, sx, sy - 46);
-    g.fillStyle(PAL.accent, 1);
-    g.fillTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
-    g.lineStyle(1.2, PAL.deep, 1);
-    g.strokeTriangle(sx, sy - 46, sx + 18, sy - 40, sx, sy - 34);
+    paint(this, { x: sx - 6, y: sy - 56, w: 36, h: 60 }, (b) => this.drawFlag(b, sx, sy, 50)).setDepth(6);
     label(sx, sy - 84, `${this.m.summitName} · ${metres(this.m.summitM)}`); // above the tallest hiker's head
   }
 
@@ -471,13 +508,13 @@ export class ClimbScene extends Phaser.Scene {
     };
     const touch = isTouch(this);
     const phone = isPhone(this);
-    fixed(text(this, 40, 26, `${this.m.name} · ${this.m.route}`, phone ? 24 : 17, PAL.deep, '600'));
+    const name = fixed(title(this, 40, 24, `${this.m.name} · ${this.m.route}`, phone ? 25 : 19));
     this.clockText = fixed(text(this, 40, phone ? 60 : 56, '', phone ? 20 : 14, PAL.muted));
     this.altText = fixed(text(this, this.scale.width - 40, 26, '', phone ? 28 : 20, PAL.deep, '600').setOrigin(1, 0));
-    if (!phone) fixed(text(this, this.scale.width - 40, 58, `Summit ${metres(this.m.summitM)}`, 13, PAL.muted).setOrigin(1, 0));
+    const summit = fixed(text(this, this.scale.width - 40, 58, `Summit ${metres(this.m.summitM)}`, 13, PAL.muted).setOrigin(1, 0).setVisible(!phone));
 
     // No meters on the trail: a calm walk stays clear, and one line asks for care when it is needed.
-    this.hud = fixed(this.add.graphics());
+    this.hud = fixed(this.add.image(0, 0, '__WHITE').setVisible(false));
     this.needText = fixed(text(this, 40, phone ? 656 : 662, '', phone ? 30 : touch ? 20 : 17, PAL.deep, '600').setOrigin(0, 0.5).setPadding(phone ? 26 : 18, phone ? 18 : 12).setWordWrapWidth(phone ? 740 : 560).setVisible(false).setInteractive({ cursor: 'pointer' }));
     this.needText.on('pointerup', () => this.actOnNeed());
     // A pressable card: the action buttons on a touch screen.
@@ -488,7 +525,10 @@ export class ClimbScene extends Phaser.Scene {
       if (up) zone.on('pointerup', up).on('pointerout', up);
     };
     // Shown for the first moments of a climb, then gone: the pause menu keeps the full list.
-    const hint = (t: Phaser.GameObjects.Text) => this.tweens.add({ targets: fixed(t), alpha: 0, delay: 9000, duration: 1500 });
+    const hint = (t: Phaser.GameObjects.Text) => {
+      this.hintText = fixed(t);
+      this.tweens.add({ targets: t, alpha: 0, delay: 9000, duration: 1500 });
+    };
     if (touch) {
       const dx = this.scale.width - VIEW_W; // the thumb buttons keep to the right edge
       const label = (x: number, y: number, s: string) => fixed(text(this, x, y, s, phone ? 18 : 14, PAL.deep, '600').setOrigin(0.5));
@@ -507,8 +547,18 @@ export class ClimbScene extends Phaser.Scene {
       hint(text(this, 40, phone ? 112 : 92, 'Hold left or right\nof your hiker to walk', phone ? 22 : 15, PAL.muted).setLineSpacing(2));
     } else hint(text(this, 40, 80, 'A D / ← → walk · W / ↑ jump · Shift sprint · R sit / stand · B bag · L jacket · M sound · Esc pause', 13, PAL.muted)); // on the pale sky, not the green ground
     this.toastText = fixed(text(this, this.scale.width / 2, phone ? 216 : 110, '', phone ? 24 : 16, PAL.deep, '600').setOrigin(0.5).setAlign('center').setWordWrapWidth(phone ? 760 : 900).setAlpha(0));
-    this.doorPrompt = text(this, 0, 0, '', phone ? 20 : 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(20).setVisible(false).setPadding(phone ? 24 : 10).setInteractive({ cursor: 'pointer' });
+    this.skyText.push([name, PAL.deep], [this.altText, PAL.deep], [this.toastText, PAL.deep], [this.clockText, PAL.muted], [summit, PAL.muted]);
+    this.doorPrompt = text(this, 0, 0, '', phone ? 20 : 13, PAL.deep, '600').setOrigin(0.5, 1).setDepth(91).setVisible(false).setPadding(phone ? 24 : 10).setInteractive({ cursor: 'pointer' });
+    this.skyText.push([this.doorPrompt, PAL.deep]);
     this.doorPrompt.on('pointerup', () => this.toggleHut());
+  }
+
+  /** Pencil can't be read on a dark sky: there the words are chalk. */
+  private writeSky(chalk: boolean): void {
+    for (const [t, ink] of this.skyText) {
+      const color = css(chalk ? PAL.card : ink);
+      if (t.style.color !== color) t.setColor(color);
+    }
   }
 
   private missing(use: Use): number {
@@ -521,19 +571,15 @@ export class ClimbScene extends Phaser.Scene {
     this.clockText.setText(`Day ${Math.floor(this.minutes / 1440) + 1} · ${clock(this.minutes)} · ${names.length ? names.join(' · ') : 'Clear'}`);
     this.altText.setText(metres(this.alt(this.x)));
 
-    const g = this.hud;
-    g.clear();
     const need = this.need();
     this.needText.setVisible(!!need);
+    this.hud.setVisible(!!need);
     if (!need) return;
     const verb: Record<NeedAct, [string, string]> = { eat: ['Q', 'eat'], drink: ['E', 'drink'], heal: ['F', 'use first aid'], meds: ['G', 'take medicine'], jacketOn: ['L', 'put on your jacket'], jacketOff: ['L', 'take off your jacket'], sit: ['R', 'sit and rest'] };
     const how = need.act ? (hasKeys() ? `${verb[need.act][0]} · ${verb[need.act][1]}` : `tap to ${verb[need.act][1]}`) : need.advice;
     this.needText.setText(`${need.title} · ${how}`);
     const r = this.needText.getBounds();
-    g.fillStyle(PAL.card, 0.94);
-    g.fillRoundedRect(r.x, r.y, r.width, r.height, Math.min(r.height / 2, 28));
-    g.lineStyle(1.5, need.act ? PAL.steel : PAL.sky, 1);
-    g.strokeRoundedRect(r.x, r.y, r.width, r.height, Math.min(r.height / 2, 28));
+    bakeCard(this, this.hud, Math.round(r.width), Math.round(r.height)).setPosition(r.x, r.y);
   }
 
   private need() {
@@ -612,14 +658,13 @@ export class ClimbScene extends Phaser.Scene {
   /** The five meters, out of sight until the bag is open, with ticks marking comfortable warmth. */
   private addMeters(c: Phaser.GameObjects.Container, x: number, y: number, gap: number, size: number, bar: { dx: number; dy: number; w: number; h: number }): void {
     const b = this.body;
-    const g = this.add.graphics();
-    c.add(g);
     const rows: [string, number, boolean][] = [['Health', b.health, b.health < 30], ['Food', b.hunger, b.hunger < 30], ['Water', b.thirst, b.thirst < 30], ['Stamina', b.stamina, b.stamina < 15], ['Warmth', b.warmth, b.warmth < WARM_BAND[0] || b.warmth > WARM_BAND[1]]];
     rows.forEach(([label, v, low], i) => {
       c.add(text(this, x, y + i * gap, label, size, PAL.muted));
-      meter(g, x + bar.dx, y + i * gap + bar.dy, bar.w, bar.h, v / 100, low ? PAL.deep : PAL.steel);
+      c.add(meter(this, x + bar.dx, y + i * gap + bar.dy, bar.w, bar.h, v / 100, low ? PAL.rust : PAL.leaf));
     });
-    g.fillStyle(PAL.deep, 1);
+    const g = this.add.graphics().fillStyle(PAL.deep, 1);
+    c.add(g);
     for (const t of WARM_BAND) g.fillRect(x + bar.dx + (bar.w * t) / 100 - bar.h / 10, y + 4 * gap + bar.dy - bar.h * 0.3, bar.h / 5, bar.h * 1.6);
   }
 
@@ -638,9 +683,7 @@ export class ClimbScene extends Phaser.Scene {
   }
 
   private addItemRow(c: Phaser.GameObjects.Container, id: ItemId, x: number, y: number, name: string, detail: string): void {
-    const icon = this.add.graphics();
-    drawItemIcon(icon, id, x, y + 2);
-    c.add(icon);
+    c.add(itemIcon(this, id, x, y + 2));
     c.add(text(this, x + 44, y, name, 15, PAL.deep, '600'));
     c.add(text(this, x + 44, y + 20, detail, 12, PAL.muted));
   }
@@ -658,7 +701,7 @@ export class ClimbScene extends Phaser.Scene {
     const x0 = gear.length ? 140 : 360;
     const dx = x0 - 360;
     c.add(card(this, x0, top, gear.length ? 1000 : 560, Math.max(y0 - top + Math.max(ids.length, 1) * 42 + 64, 100 + gear.length * 42)));
-    c.add(text(this, 392 + dx, top + 24, 'Bag', 20, PAL.deep, '600'));
+    c.add(title(this, 392 + dx, top + 24, 'Bag', 21));
     this.addMeters(c, 392 + dx, top + 64, 24, 14, { dx: 88, dy: 4, w: 260, h: 10 });
     c.add(text(this, 392 + dx, top + 190, this.feeling(), 14, PAL.deep, '600').setWordWrapWidth(496));
     if (!ids.length) c.add(text(this, 392 + dx, y0 + 4, 'Nothing left. Huts sell food, water and first aid.', 14, PAL.muted));
@@ -669,7 +712,7 @@ export class ClimbScene extends Phaser.Scene {
     });
     if (gear.length) {
       const gx = x0 + 600;
-      c.add(text(this, gx, top + 24, 'Gear', 20, PAL.deep, '600'));
+      c.add(title(this, gx, top + 24, 'Gear', 21));
       c.add(text(this, gx, top + 52, 'Always with you. It works by itself.', 13, PAL.muted));
       gear.forEach((id, i) => {
         const y = top + 84 + i * 42;
@@ -692,11 +735,7 @@ export class ClimbScene extends Phaser.Scene {
         this.renderBag();
       }, { primary: this.bagTab === tab, size: 24 })));
     c.add(button(this, 930, 44, 160, 64, 'Close', () => this.toggleBag(), { size: 24 }));
-    const icon = (id: ItemId, x: number, y: number) => {
-      const g = this.add.graphics({ x, y }).setScale(1.5);
-      drawItemIcon(g, id, 0, 0);
-      c.add(g);
-    };
+    const icon = (id: ItemId, x: number, y: number) => c.add(itemIcon(this, id, x, y).setScale(1.5));
     if (this.bagTab === 'feel') {
       this.addMeters(c, 200, 150, 72, 28, { dx: 200, dy: 10, w: 640, h: 20 });
       c.add(text(this, 200, 530, this.feeling(), 30, PAL.deep, '600').setWordWrapWidth(880));
@@ -735,7 +774,7 @@ export class ClimbScene extends Phaser.Scene {
     if (!this.paused) return;
     const c = this.panel();
     c.add(card(this, 440, 170, 400, 380));
-    c.add(text(this, 470, 196, 'Paused', 20, PAL.deep, '600'));
+    c.add(title(this, 470, 196, 'Paused', 21));
     c.add(text(this, 470, 236, [wornGear(save.gear), '', keyHint('Food, water, first aid and how you feel are in your bag (B).\n\nA D / ← → walk · W / ↑ jump · Shift sprint · R sit · L jacket · M sound') || 'Food, water, first aid and how you feel are in your bag.'].join('\n'), 14, PAL.deep).setLineSpacing(4).setWordWrapWidth(340));
     c.add(button(this, 470, 486, 160, 40, `Resume${keyHint('  (Esc)')}`, () => this.togglePause(), { primary: true }));
     // Leave the climb for the title screen without reloading the page; the climb is not counted.
@@ -782,7 +821,7 @@ export class ClimbScene extends Phaser.Scene {
     this.ended = true;
     this.registry.remove('weather');
     sound.fadeOut();
-    const rgb = Phaser.Display.Color.IntegerToRGB(PAL.deep);
+    const rgb = Phaser.Display.Color.IntegerToRGB(PAL.night);
     this.cameras.main.fadeOut(4000, rgb.r, rgb.g, rgb.b);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Goodnight'));
   }
@@ -799,7 +838,7 @@ export class ClimbScene extends Phaser.Scene {
   private panel(dim = true): Phaser.GameObjects.Container {
     const dx = (this.scale.width - VIEW_W) / 2;
     const c = this.add.container(dx, 0).setScrollFactor(0).setDepth(200);
-    return dim ? c.add(this.add.rectangle(-dx, 0, this.scale.width, VIEW_H, PAL.deep, 0.25).setOrigin(0)) : c;
+    return dim ? c.add(this.add.rectangle(-dx, 0, this.scale.width, VIEW_H, PAL.night, 0.3).setOrigin(0)) : c;
   }
 
   private openEvent(id: EventId): void {
@@ -886,6 +925,8 @@ export class ClimbScene extends Phaser.Scene {
       onUse: () => this.toggleHut(true),
     });
     this.room = { st: door.st, ui };
+    this.writeSky(false); // the room is lit
+    this.hintText.setVisible(false); // it would lie across the beams
     // "There is a hut here" and other trail news don't belong inside.
     this.tweens.killTweensOf(this.toastText);
     this.toastText.setAlpha(0);
@@ -964,7 +1005,7 @@ export class ClimbScene extends Phaser.Scene {
     this.hutUi = c;
     const b = this.body;
     c.add(card(this, 360, 100, 560, 260));
-    c.add(text(this, 392, 126, `${st.name} · ${metres(st.m)}`, 20, PAL.deep, '600'));
+    c.add(title(this, 392, 126, `${st.name} · ${metres(st.m)}`, 21));
     c.add(text(this, 392, 158, 'Your crew has the tents up and is cooking. Meals are included.', 13, PAL.muted));
     c.add(text(this, 392, 190, `Food ${Math.round(b.hunger)} · Water ${Math.round(b.thirst)} · Stamina ${Math.round(b.stamina)} · Health ${Math.round(b.health)}${b.wet > 0.5 ? ' · Wet' : ''} · Used to ${metres(b.ceilingM)}`, 14, PAL.deep));
     c.add(text(this, 888, 126, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
@@ -987,7 +1028,7 @@ export class ClimbScene extends Phaser.Scene {
     const c = this.panel();
     this.hutUi = c;
     c.add(card(this, 360, 110, 560, 120 + CONSUMABLES.length * 42 + 56));
-    c.add(text(this, 392, 136, `${st.name} · hut shop`, 20, PAL.deep, '600'));
+    c.add(title(this, 392, 136, `${st.name} · hut shop`, 21));
     c.add(text(this, 392, 168, 'Everything here is carried up the mountain, so prices rise with altitude.', 13, PAL.muted));
     c.add(text(this, 888, 136, coins(save.coins), 16, PAL.deep, '600').setOrigin(1, 0));
     CONSUMABLES.forEach((id, i) => {
@@ -1031,14 +1072,22 @@ export class ClimbScene extends Phaser.Scene {
     this.tickStay(0);
   }
 
-  /** Only the ground chunks on screen are drawn; the camera may still be settling while you rest. */
+  /** Paints the trail in view, and lets go of what is far behind. The camera only catches up with the hiker as a frame is drawn, so where it is heading counts too. */
   private showGround(): void {
-    const cam = this.cameras.main;
-    for (const c of this.groundChunks) c.g.setVisible(c.x1 > cam.scrollX && c.x0 < cam.scrollX + this.scale.width);
+    const w = this.scale.width;
+    const views = [this.cameras.main.scrollX, this.x - CAM_LEAD - w / 2].map((x) => [x - 200, x + w + 200]);
+    const near = (x0: number, spare: number) => views.some(([left, right]) => x0 + GROUND_CHUNK > left - spare && x0 < right + spare);
+    for (const [x0, img] of this.groundChunks) {
+      if (near(x0, GROUND_CHUNK)) continue;
+      img.destroy();
+      this.groundChunks.delete(x0);
+    }
+    for (let x0 = 0; x0 < this.m.worldW; x0 += GROUND_CHUNK) {
+      if (near(x0, 0) && !this.groundChunks.has(x0)) this.groundChunks.set(x0, this.paintGround(x0));
+    }
   }
 
   private tickStay(dt: number): void {
-    this.showGround();
     const s = this.stay!;
     if (s.night) {
       s.elapsed += dt;
@@ -1120,6 +1169,7 @@ export class ClimbScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     this.windDown(deltaMs);
     if (this.stay || this.room) sound.quiet();
+    this.showGround(); // even while time stands still, the camera may be settling
     const dt = Math.min(deltaMs, 50) / 1000;
     if (this.stay) return this.tickStay(dt);
     if (this.room) return this.updateRoom(dt);
@@ -1212,7 +1262,7 @@ export class ClimbScene extends Phaser.Scene {
     if (door) {
       this.doorPrompt.setText(`${isTouch(this) ? 'Tap here' : 'S'} · ${door.st.kind === 'camp' ? 'Go to your tent' : 'Enter the hut'}`);
       // The tap padding adds room below the text.
-      this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : door.st.kind === 'hut' ? 112 : 88));
+      this.doorPrompt.setPosition(door.x, this.groundY(door.x) - (this.across(door.st) ? HUT_H + 54 : door.st.kind === 'hut' ? 204 : 88));
     }
     this.once('rain', rain, this.owns('rainJacket') ? 'Soft rain. Your jacket keeps you dry.' : 'Soft rain. A jacket would keep you dry.');
     this.once('snow', snow, this.owns('rainJacket') ? 'Snow is falling. Your jacket keeps it off.' : 'Snow is falling, settling on your shoulders.');
@@ -1251,8 +1301,7 @@ export class ClimbScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     const lift = Math.max(0, this.camStartY - cam.scrollY);
-    this.showGround();
-    this.life.update(dt, cam, this.x, { daylight: !dark, rain });
+    this.life.update(dt, cam, this.x, { daylight: !dark, rain, chalk: this.night.alpha > CHALK_GLOOM });
     for (const r of this.ridges) updateRidge(r, cam.scrollX, lift);
     this.peakGfx.setPosition(this.scale.width * 0.62 - cam.scrollX * PEAK_PARALLAX, PEAK_Y + lift * PEAK_PARALLAX);
     // The silhouette is the summit ahead, so it fades out before you stand on it.
@@ -1267,7 +1316,7 @@ export class ClimbScene extends Phaser.Scene {
     if (rain || snow || sky.wind) {
       const fall = rain ? 520 : snow ? 90 : 30;
       const blow = sky.wind ? 420 : rain ? 90 : 30;
-      this.rainGfx.lineStyle(1.5, PAL.steel, rain ? 0.45 : 0.3);
+      this.rainGfx.lineStyle(1.5, PAL.navy, rain ? 0.4 : 0.25);
       this.rainGfx.fillStyle(PAL.card, 0.9);
       for (const [i, d] of this.drops.entries()) {
         d.y += fall * dt;
@@ -1283,10 +1332,13 @@ export class ClimbScene extends Phaser.Scene {
       }
     }
     this.fog.setAlpha(sky.whiteout ? 0.8 : sky.fog ? 0.45 : snow ? 0.15 : 0);
+    for (const s of this.signs) s.setAlpha(1 - this.fog.alpha);
     // Darkness fades in from 17:30 and out again by 06:00.
     const darkness = Math.max(Phaser.Math.Clamp((hour - 17.5) / 1.5, 0, 1), Phaser.Math.Clamp((6 - hour) / 1.5, 0, 1));
-    this.night.setAlpha(darkness * (this.owns('headlamp') ? 0.3 : 0.55) + (rain || snow ? 0.05 : 0));
-    this.sun.setAlpha(rain || snow || sky.fog || sky.whiteout ? 0 : PAL.sunAlpha * (1 - darkness));
+    const gloom = darkness * (this.owns('headlamp') ? 0.3 : 0.68) + (rain || snow ? 0.05 : 0);
+    this.night.setAlpha(gloom);
+    this.writeSky(gloom > CHALK_GLOOM);
+    this.sun.setAlpha(rain || snow || sky.fog || sky.whiteout ? 0 : 1 - darkness);
     this.drawHud();
   }
 }
