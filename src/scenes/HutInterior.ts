@@ -1,15 +1,16 @@
 import Phaser from 'phaser';
-import { drawHiker, HIKERS, STANDING, type HikerDef } from '../art/hiker';
+import { drawHiker, HIKERS, makeHiker, STANDING, type HikerDef } from '../art/hiker';
 import { drawCounter, drawDoor, drawRoom, drawTable, type RoomPlan } from '../art/hut';
 import { drawItemIcon } from '../art/icons';
+import { paint } from '../art/paint';
 import { PAL } from '../art/palette';
 import { CONSUMABLES } from '../game/items';
-import { isPhone, text, VIEW_W } from '../ui/widgets';
+import { isPhone, text, VIEW_H, VIEW_W } from '../ui/widgets';
 
 export type Spot = 'leftDoor' | 'rightDoor' | 'counter' | 'table' | 'beds';
 
 const FLOOR = 492;
-const CEILING = 96;
+const CEILING = 116;
 const DOOR_W = 44;
 const DOOR_H = 124;
 /** How close to a door, the counter, the table or the beds the hiker has to stand to use it. */
@@ -35,7 +36,7 @@ const SPOTS: Record<Spot, number> = { leftDoor: 90, counter: 222, table: TABLE_X
 export class HutInterior {
   x: number;
   private readonly c: Phaser.GameObjects.Container;
-  private readonly hiker: Phaser.GameObjects.Graphics;
+  private readonly hiker: Phaser.GameObjects.Image;
   private readonly prompt: Phaser.GameObjects.Text;
   private readonly spots: Spot[];
   private facing: number;
@@ -53,30 +54,30 @@ export class HutInterior {
     const doors = o.twoDoors ? [SPOTS.leftDoor, SPOTS.rightDoor] : [SPOTS.leftDoor];
     const plan: RoomPlan = { left: -dx, right: o.width - dx, ceiling: CEILING, floor: FLOOR, doors, counter: COUNTER_X, beds: SPOTS.beds };
 
-    const back = scene.add.graphics();
-    drawRoom(back, plan);
-    for (const d of doors) drawDoor(back, d, FLOOR, DOOR_W, DOOR_H, false);
-    CONSUMABLES.forEach((id, i) => drawItemIcon(back, id, COUNTER_X - 108 + (i % 4) * 58, i < 4 ? FLOOR - 218 : FLOOR - 158));
-    this.c.add(back);
+    this.c.add(paint(scene, { x: plan.left, y: 0, w: o.width, h: VIEW_H }, (b) => {
+      drawRoom(b, plan);
+      for (const d of doors) drawDoor(b, d, FLOOR, DOOR_W, DOOR_H, false);
+      CONSUMABLES.forEach((id, i) => drawItemIcon(b, id, COUNTER_X - 108 + (i % 4) * 58, i < 4 ? FLOOR - 220 : FLOOR - 160));
+    }));
     this.c.add(text(scene, COUNTER_X, FLOOR - 236, 'Shop', 14, PAL.deep, '600').setOrigin(0.5, 1));
 
     const person = (def: HikerDef, x: number, y: number, flip: number, pose: { sitting?: boolean; asleep?: boolean }) => {
-      const g = scene.add.graphics();
+      const g = makeHiker(scene);
       drawHiker(g, def, { ...STANDING, ...pose });
       this.c.add(g.setPosition(x, y).setScale(flip * def.scale, def.scale));
     };
     // The keeper goes in before the counter, so stands behind it, on a step: shown from the chest up, feet out of sight.
     person(HIKERS[3], COUNTER_X - 40, FLOOR - 16, -1, {});
-    const front = scene.add.graphics();
-    drawCounter(front, COUNTER_X, FLOOR);
-    drawTable(front, TABLE_X, FLOOR);
-    this.c.add(front);
+    this.c.add(paint(scene, { x: COUNTER_X - 130, y: FLOOR - 80, w: TABLE_X - COUNTER_X + 240, h: 90 }, (b) => {
+      drawCounter(b, COUNTER_X, FLOOR);
+      drawTable(b, TABLE_X, FLOOR);
+    }));
     person(HIKERS[2], TABLE_X + 84, SEAT_Y, -1, { sitting: true });
     person(HIKERS[1], SPOTS.beds + 50, FLOOR - UPPER_DECK, 1, { sitting: true, asleep: true });
 
     this.x = o.fromRight ? SPOTS.rightDoor : SPOTS.leftDoor;
     this.facing = o.fromRight ? -1 : 1;
-    this.hiker = scene.add.graphics();
+    this.hiker = makeHiker(scene);
     this.c.add(this.hiker);
     // Its own scroll factor too: the container's doesn't reach a Text's click area.
     const phone = isPhone(scene);

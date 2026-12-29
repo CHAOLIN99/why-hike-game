@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
-import { drawHiker, HIKERS, STANDING } from '../art/hiker';
-import { drawItemIcon } from '../art/icons';
-import { PAL } from '../art/palette';
+import { drawHiker, HIKERS, makeHiker, STANDING } from '../art/hiker';
+import { itemIcon } from '../art/icons';
+import { paint } from '../art/paint';
+import { mix, PAL } from '../art/palette';
 import { sound, toggleSound } from '../audio/sound';
 import { isUnlocked, missingGear, mountain, MOUNTAINS, type MountainId } from '../game/mountains';
 import { drawPeak, PEAKS } from '../art/peaks';
+import { makeSky } from '../art/scenery';
 import { carried, fits, ITEMS, packCapacity, packWeight, shopItems, wear, wornGear, type ItemId } from '../game/items';
 import { save } from '../game/save';
 import { blockLabel, rollWeather, type DayWeather } from '../game/weather';
-import { button, card, centre, coins, keyHint, meter, metres, realMountain, text, VIEW_W } from '../ui/widgets';
+import { button, card, centre, coins, keyHint, meter, metres, realMountain, text, title, VIEW_W } from '../ui/widgets';
 
 type Add = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
 
@@ -27,6 +29,7 @@ export class BaseCampScene extends Phaser.Scene {
   create(): void {
     centre(this);
     this.cameras.main.setBackgroundColor(PAL.bg);
+    makeSky(this);
     sound.quiet();
     // One forecast per day: it stays the same until a climb uses it.
     this.weather = (this.registry.get('weather') as DayWeather | undefined) ?? rollWeather();
@@ -64,7 +67,7 @@ export class BaseCampScene extends Phaser.Scene {
       return o;
     };
 
-    add(text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600'));
+    add(title(this, 40, 28, 'Why Hike?', 28));
     const m = mountain(save.mountain);
     add(text(this, 40, 66, `Base camp · ${m.name}, ${m.startName}, ${metres(m.startM)}`, 15, PAL.muted));
     add(text(this, VIEW_W - 40, 34, coins(save.coins), 18, PAL.deep, '600').setOrigin(1, 0));
@@ -97,7 +100,7 @@ export class BaseCampScene extends Phaser.Scene {
     add(button(this, x + 12, y + 18, 40, 36, '‹', () => this.browse(-1), { enabled: i > 0 }));
     add(button(this, x + 728, y + 18, 40, 36, '›', () => this.browse(1), { enabled: i < MOUNTAINS.length - 1 }));
     add(drawPeak(this, p, 36).setScrollFactor(1).setPosition(x + 140, y + 60).setAlpha(open ? 1 : 0.5));
-    add(text(this, x + 190, y + 14, m.name, 17, PAL.deep, '600').setAlpha(open ? 1 : 0.55));
+    add(title(this, x + 190, y + 12, m.name, 19).setAlpha(open ? 1 : 0.55));
     add(text(this, x + 190, y + 40, `${metres(m.summitM)} · ${p.country} · ${m.route}`, 13, PAL.muted));
     const status = !open ? `Locked: summit ${mountain(m.unlockAfter!).name} first` : save.summits.includes(m.name) ? 'Summited' : 'Not yet summited';
     add(text(this, x + 712, y + 14, status, 13, open ? PAL.deep : PAL.muted, '600').setOrigin(1, 0));
@@ -107,8 +110,8 @@ export class BaseCampScene extends Phaser.Scene {
     const g = add(this.add.graphics());
     MOUNTAINS.forEach((o, k) => {
       const dx = x + 712 - (MOUNTAINS.length - 1 - k) * 16;
-      g.fillStyle(save.summits.includes(o.name) ? PAL.steel : PAL.card, 1).fillCircle(dx, y + 50, 4);
-      g.lineStyle(k === i ? 2 : 1, k === i ? PAL.deep : PAL.sky, 1).strokeCircle(dx, y + 50, k === i ? 6 : 4);
+      g.fillStyle(save.summits.includes(o.name) ? PAL.green : PAL.card, 1).fillCircle(dx, y + 50, 4);
+      g.lineStyle(k === i ? 2 : 1, k === i ? PAL.deep : PAL.stone, 1).strokeCircle(dx, y + 50, k === i ? 6 : 4);
     });
   }
 
@@ -122,12 +125,12 @@ export class BaseCampScene extends Phaser.Scene {
 
   private renderHikers(add: Add): void {
     const x = 40;
-    add(text(this, x, 110, 'Hiker', 17, PAL.deep, '600'));
+    add(title(this, x, 110, 'Hiker', 19));
     HIKERS.forEach((h, i) => {
       const y = 140 + i * 112;
       const selected = save.hiker === i;
       add(card(this, x, y, 320, 100, selected));
-      const g = add(this.add.graphics());
+      const g = add(makeHiker(this));
       drawHiker(g, h, STANDING);
       g.setPosition(x + 44, y + 86).setScale(h.scale);
       add(text(this, x + 90, y + 20, h.name, 16, PAL.deep, '600'));
@@ -145,7 +148,7 @@ export class BaseCampScene extends Phaser.Scene {
 
   private renderShop(add: Add): void {
     const x = 380;
-    add(text(this, x, 110, 'Shop', 17, PAL.deep, '600'));
+    add(title(this, x, 110, 'Shop', 19));
     add(card(this, x, 140, 460, 455));
     const gearTab = this.shopTab === 'gear';
     for (const [i, tab, label] of [[0, 'supplies', 'Food & aid'], [1, 'gear', 'Gear']] as const) {
@@ -163,7 +166,7 @@ export class BaseCampScene extends Phaser.Scene {
       add(card(this, tx, ty, 130, 116, needed.includes(id)));
       const show = () => detail.setText(`${item.name}: ${item.desc}${needed.includes(id) ? ` · needed for ${mountain(save.mountain).name}` : ''}`);
       add(this.add.zone(tx, ty, 130, 116).setOrigin(0).setInteractive()).on('pointerover', show).on('pointerup', show);
-      drawItemIcon(add(this.add.graphics()).setPosition(tx + 49, ty + 6), id, 0, 0);
+      add(itemIcon(this, id, tx + 47, ty + 5).setScale(1.12));
       add(text(this, tx + 65, ty + 46, item.name, 13, PAL.deep, '600').setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(118));
       const room = fits(save.pack, save.gear, HIKERS[save.hiker].trait, id);
       add(button(this, tx + 15, ty + 84, 100, 28, room ? `Buy · ${item.price}` : 'Pack full', () => this.buy(id), { enabled: room && save.coins >= item.price }));
@@ -173,7 +176,7 @@ export class BaseCampScene extends Phaser.Scene {
   private renderPack(add: Add): void {
     const x = 860;
     const trait = HIKERS[save.hiker].trait;
-    add(text(this, x, 110, 'Your pack', 17, PAL.deep, '600'));
+    add(title(this, x, 110, 'Your pack', 19));
     add(card(this, x, 140, 380, 250));
 
     const lines = carried(save.pack).map((id) => `${ITEMS[id].name} × ${save.pack[id]}`);
@@ -184,20 +187,23 @@ export class BaseCampScene extends Phaser.Scene {
 
     const kg = packWeight(save.pack, save.gear);
     const cap = packCapacity(trait, save.gear);
-    const g = add(this.add.graphics());
-    meter(g, x + 20, 328, 340, 10, kg / cap, kg > cap * 0.7 ? PAL.deep : PAL.steel);
+    add(meter(this, x + 20, 328, 340, 10, kg / cap, kg > cap * 0.7 ? PAL.rust : PAL.leaf));
     add(text(this, x + 20, 346, `${kg.toFixed(1)} of ${cap.toFixed(1)} kg${kg > cap * 0.7 ? ' · heavy: you will move slower' : ''}`, 13, PAL.muted));
 
     // Forecast: chance of rain per 2-hour block, and wind, fog or storms. Right most of the time, not always.
-    add(text(this, x, 410, 'Forecast for today', 17, PAL.deep, '600'));
+    add(title(this, x, 410, 'Forecast for today', 19));
     add(card(this, x, 440, 380, 160));
-    const fg = add(this.add.graphics());
-    this.weather.forecast.forEach((p, i) => {
+    add(paint(this, { x: 0, y: 0, w: 360, h: 84 }, (b) => {
+      this.weather.forecast.forEach((p, i) => {
+        const bx = 2 + i * 39;
+        b.fillStyle(PAL.sky, 0.5).fillRoundedRect(bx, 2, 30, 80, 6);
+        const h = Math.max(6, (80 * p) / 100);
+        b.fillStyle(mix(PAL.navy, PAL.ice, 0.35), 1).fillRoundedRect(bx, 82 - h, 30, h, Math.min(6, h / 2));
+        b.lineStyle(1, PAL.navy, 0.6).strokeRoundedRect(bx, 2, 30, 80, 6);
+      });
+    }).setPosition(x + 18, 460));
+    this.weather.forecast.forEach((_, i) => {
       const bx = x + 20 + i * 39;
-      fg.fillStyle(PAL.sky, 0.25);
-      fg.fillRoundedRect(bx, 462, 30, 80, 6);
-      fg.fillStyle(PAL.steel, 1);
-      fg.fillRoundedRect(bx, 462 + 80 * (1 - p / 100), 30, Math.max(6, (80 * p) / 100), 6);
       add(text(this, bx + 15, 548, blockLabel(i).slice(0, 2), 11, PAL.muted).setOrigin(0.5, 0));
       const look = this.weather.outlook[i];
       if (look !== 'sun') add(text(this, bx + 15, 447, look, 10, PAL.deep, '600').setOrigin(0.5, 0));

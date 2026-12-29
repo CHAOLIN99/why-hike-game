@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { PAL } from '../art/palette';
+import { makeSky } from '../art/scenery';
 import { sound } from '../audio/sound';
 import { mountain, type MountainId } from '../game/mountains';
 import { payout, type RunResult } from '../game/run';
 import { save } from '../game/save';
-import { button, card, centre, coins, keyHint, metres, realMountain, text } from '../ui/widgets';
+import { button, card, centre, coins, keyHint, metres, realMountain, text, title } from '../ui/widgets';
 
 /** Shows how the climb went, pays out coins once, and returns to base camp. */
 export class ResultScene extends Phaser.Scene {
@@ -22,13 +23,14 @@ export class ResultScene extends Phaser.Scene {
     if (r.summited && !save.summits.includes(m.name)) save.summits.push(m.name);
 
     this.cameras.main.setBackgroundColor(PAL.bg);
+    makeSky(this);
     sound.quiet();
-    const title = r.summited ? 'You reached the summit' : 'You turned back';
-    text(this, 40, 30, 'Why Hike?', 26, PAL.deep, '600');
+    const heading = r.summited ? 'You reached the summit' : 'You turned back';
+    title(this, 40, 28, 'Why Hike?', 28);
     text(this, 40, 66, `${m.name} · ${m.route}`, 15, PAL.muted);
 
     card(this, 340, 130, 600, 470);
-    text(this, 380, 160, title, 24, PAL.deep, '600');
+    title(this, 380, 158, heading, 27);
     const hours = Math.floor(r.hours);
     const mins = Math.round((r.hours - hours) * 60);
     text(this, 380, 200, `Highest point ${metres(r.reachedM)} · ${hours} h ${mins} min on the mountain`, 14, PAL.muted);
